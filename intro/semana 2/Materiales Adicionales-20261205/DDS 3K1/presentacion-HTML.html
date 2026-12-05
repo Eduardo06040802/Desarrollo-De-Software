@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · Clase 03 — Desarrollo Web & HTML</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap');
+
+:root {
+  --bg:    #080d18; --surf:  #0f1829; --surf2: #172035;
+  --bd:    rgba(255,255,255,.07);
+  --acc:   #3b82f6; --acc2:  #22d3ee; --acc3:  #f59e0b;
+  --green: #10b981; --red:   #ef4444; --purple:#a78bfa;
+  --txt:   #e2e8f0; --muted: #64748b;
+  --mono:  'JetBrains Mono', monospace;
+  --sans:  'Sora', sans-serif;
+  --c-tag: #7ee787; --c-attr:#79c0ff; --c-val: #ffa657;
+  --c-cmt: #8b949e; --c-str: #a5d6ff; --c-kw:  #ff7b72;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--sans);background:var(--bg);color:var(--txt)}
+
+/* ── progress ── */
+#progress{position:fixed;top:0;left:0;height:3px;z-index:200;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* ── deck / slides ── */
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;padding:46px 66px;
+  opacity:0;pointer-events:none;transform:translateX(56px);
+  transition:opacity .48s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.4,0,.2,1)
+}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0)}
+.slide.out{transform:translateX(-56px)}
+
+/* ── nav ── */
+#nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(15,24,41,.92);backdrop-filter:blur(14px);border:1px solid rgba(59,130,246,.2);border-radius:999px;padding:8px 20px;z-index:100}
+#nav button{background:none;border:none;color:var(--muted);font-size:17px;cursor:pointer;transition:color .15s;display:flex;align-items:center}
+#nav button:hover{color:var(--acc2)}
+#snum{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:40px;text-align:center}
+
+/* ── typography ── */
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+.stitle{font-size:clamp(1.6rem,3vw,2.5rem);font-weight:800;line-height:1.15;margin-bottom:24px}
+.stitle::after{content:'';display:block;height:3px;width:44px;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:2px;margin-top:12px}
+
+/* ── pills ── */
+.pill{display:inline-flex;align-items:center;font-family:var(--mono);font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;margin:3px;white-space:nowrap}
+.pb{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.1);color:var(--acc2);border:1px solid rgba(34,211,238,.25)}
+.pa{background:rgba(245,158,11,.12);color:var(--acc3);border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+
+/* ── cards ── */
+.grid{display:grid;gap:12px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.ci{font-size:1.5rem;margin-bottom:8px}.ct{font-weight:700;font-size:.9rem;margin-bottom:5px}.cd{font-size:.78rem;color:var(--muted);line-height:1.55}
+
+/* ── code blocks ── */
+pre.cb{background:#0d1117;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:16px 20px;font-family:var(--mono);font-size:.78rem;line-height:1.85;color:#c9d1d9;overflow-x:auto;width:100%;white-space:pre;tab-size:2}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .c{color:var(--c-cmt);font-style:italic} pre.cb .k{color:var(--c-kw);font-weight:700} pre.cb .s{color:var(--c-str)}
+pre.cb .hl{background:rgba(56,139,253,.12);display:inline-block;width:100%;border-left:2px solid var(--acc);padding-left:6px;margin-left:-6px}
+.code-file{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--bd);border-bottom:none;border-radius:8px 8px 0 0;font-family:var(--mono);font-size:10px;color:var(--muted);padding:5px 14px}
+.code-file+pre.cb{border-top-left-radius:0}
+
+/* ── layout helpers ── */
+.two-col{display:flex;gap:32px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0}.col-sm{flex:0 0 280px}.col-md{flex:0 0 340px}
+
+/* ── animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pktRight{0%{left:-5%;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:105%;opacity:0}}
+@keyframes pktLeft{0%{right:-5%;opacity:0}8%{opacity:1}92%{opacity:1}100%{right:105%;opacity:0}}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes blink{0%,100%{border-color:transparent}50%{border-color:var(--acc2)}}
+
+.slide.active .eyebrow{animation:fadeUp .3s ease both}
+.slide.active .stitle{animation:fadeUp .36s ease both .06s}
+.slide.active .card{animation:fadeUp .38s ease both}
+.slide.active .card:nth-child(2){animation-delay:.09s}
+.slide.active .card:nth-child(3){animation-delay:.17s}
+.slide.active .card:nth-child(4){animation-delay:.25s}
+.slide.active .card:nth-child(5){animation-delay:.33s}
+.slide.active pre.cb{animation:fadeIn .5s ease both .12s}
+.slide.active .tl-row{animation:fadeUp .35s ease both}
+.slide.active .tl-row:nth-child(1){animation-delay:.05s}
+.slide.active .tl-row:nth-child(2){animation-delay:.13s}
+.slide.active .tl-row:nth-child(3){animation-delay:.21s}
+.slide.active .tl-row:nth-child(4){animation-delay:.29s}
+.slide.active .tl-row:nth-child(5){animation-delay:.37s}
+.slide.active .ani-1{animation:fadeUp .38s ease both .05s}
+.slide.active .ani-2{animation:fadeUp .38s ease both .14s}
+.slide.active .ani-3{animation:fadeUp .38s ease both .23s}
+.slide.active .ani-4{animation:fadeUp .38s ease both .32s}
+
+/* ── COVER ── */
+.cover{background:radial-gradient(ellipse 80% 60% at 65% 40%,rgba(30,60,120,.55) 0%,transparent 70%),var(--bg);text-align:center}
+.dot-bg{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(59,130,246,.12) 1px,transparent 1px);background-size:34px 34px}
+.cover-badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--acc2);border:1px solid rgba(34,211,238,.3);padding:4px 14px;border-radius:4px;margin-bottom:26px;animation:fadeIn .5s ease both .1s}
+.cover-h1{font-size:clamp(3rem,7vw,5rem);font-weight:800;line-height:1.0;background:linear-gradient(135deg,#e2e8f0 0%,#93c5fd 50%,var(--acc2) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:18px;animation:fadeUp .5s ease both .2s}
+.cover-sub{font-size:1.05rem;color:var(--muted);margin-bottom:32px;animation:fadeUp .5s ease both .3s}
+.cover-meta{font-family:var(--mono);font-size:11px;color:var(--muted);animation:fadeIn .5s ease both .5s}
+
+/* ── AGENDA ── */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:9px;width:100%;max-width:540px}
+.agenda-list li{display:flex;align-items:center;gap:13px;background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:12px 18px;font-size:.9rem;animation:fadeUp .35s ease both}
+.agenda-list li:nth-child(1){animation-delay:.05s}.agenda-list li:nth-child(2){animation-delay:.1s}.agenda-list li:nth-child(3){animation-delay:.15s}.agenda-list li:nth-child(4){animation-delay:.2s}.agenda-list li:nth-child(5){animation-delay:.25s}.agenda-list li:nth-child(6){animation-delay:.3s}.agenda-list li:nth-child(7){animation-delay:.35s}.agenda-list li:nth-child(8){animation-delay:.4s}
+.anum{font-family:var(--mono);font-size:.78rem;color:var(--acc);min-width:22px}
+
+/* ── HTTP MEGA DIAGRAM ── */
+.http-mega{display:flex;gap:0;width:100%;height:100%;position:relative}
+.hm-client,.hm-server{flex:0 0 260px;display:flex;flex-direction:column;gap:8px}
+.hm-network{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 18px}
+.browser-window{background:#0d1117;border:1px solid rgba(59,130,246,.3);border-radius:10px;overflow:hidden}
+.browser-chrome{background:#1a2235;padding:6px 10px;display:flex;gap:5px;align-items:center}
+.browser-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.address-bar{flex:1;background:#0d1117;border-radius:4px;padding:3px 8px;font-family:var(--mono);font-size:9px;color:#94a3b8;display:flex;align-items:center;gap:5px;border:1px solid transparent;animation:blink 3s ease-in-out infinite}
+.browser-viewport{padding:10px;min-height:58px;display:flex;flex-direction:column;gap:4px}
+.vp-line{height:7px;background:rgba(255,255,255,.07);border-radius:3px}
+.dns-box,.render-box,.port-box{background:var(--surf);border-radius:8px;padding:10px 12px}
+.dns-box{border:1px solid rgba(245,158,11,.3)}
+.render-box{border:1px solid rgba(16,185,129,.3)}
+.port-box{border:1px solid rgba(167,139,250,.3)}
+.box-ttl{font-family:var(--mono);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:5px}
+.dns-flow{font-family:var(--mono);font-size:.73rem;line-height:1.6}
+/* wire */
+.wire{width:100%;height:14px;position:relative;display:flex;align-items:center}
+.wire-line{flex:1;height:1.5px;position:relative;overflow:hidden}
+.wire-req .wire-line{background:linear-gradient(90deg,rgba(59,130,246,.6),rgba(59,130,246,.2))}
+.wire-res .wire-line{background:linear-gradient(90deg,rgba(34,211,238,.2),rgba(34,211,238,.6))}
+.wire-label{font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:1px;white-space:nowrap}
+.wire-req .wire-label{color:var(--acc)}
+.wire-res .wire-label{color:var(--acc2)}
+.wire-arrow{font-size:10px;flex-shrink:0}
+.pkt{position:absolute;width:8px;height:8px;border-radius:50%;top:-3.5px}
+.pkt-r{background:var(--acc);box-shadow:0 0 6px var(--acc);animation:pktRight 2.6s ease-in-out infinite}
+.pkt-l{background:var(--acc2);box-shadow:0 0 6px var(--acc2);animation:pktLeft 2.6s ease-in-out infinite;animation-delay:1.3s}
+/* response badges */
+.res-types{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:3px}
+.rtag{font-size:9px;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-weight:700}
+/* server box */
+.server-box{background:#0d1117;border:1px solid rgba(34,211,238,.25);border-radius:10px;overflow:hidden;flex:1;display:flex;flex-direction:column}
+.server-header{background:rgba(34,211,238,.1);padding:7px 14px;font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px}
+.server-body{padding:10px;display:flex;flex-direction:column;gap:7px;flex:1}
+.srv-layer{border-radius:6px;padding:8px 10px}
+.srv-ttl{font-family:var(--mono);font-size:9px;letter-spacing:1px;margin-bottom:3px}
+.srv-sub{font-size:.7rem;color:#64748b}
+.srv-web{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2)}.srv-web .srv-ttl{color:var(--acc)}
+.srv-app{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2)}.srv-app .srv-ttl{color:var(--acc3)}
+.srv-db{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2)}.srv-db .srv-ttl{color:var(--green)}
+.srv-api{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2)}.srv-api .srv-ttl{color:var(--red)}
+.srv-arrow{text-align:center;font-size:.8rem;color:#334155;font-family:var(--mono)}
+
+/* ── HOUSE ── */
+.house-wrap{display:flex;gap:40px;width:100%;align-items:center}
+.house-svg{flex:0 0 300px}
+.house-legend{flex:1;display:flex;flex-direction:column;gap:12px}
+.leg-item{display:flex;gap:14px;align-items:flex-start;background:var(--surf);border-radius:10px;padding:14px 16px}
+.leg-dot{width:14px;height:14px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.leg-ttl{font-weight:700;font-size:.9rem;margin-bottom:4px}
+.leg-dsc{font-size:.78rem;color:var(--muted);line-height:1.5}
+.leg-tags{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+
+/* ── TIMELINE ── */
+.timeline{display:flex;flex-direction:column;gap:0;width:100%}
+.tl-row{display:flex;gap:16px;padding-bottom:14px;position:relative}
+.tl-row::before{content:'';position:absolute;left:15px;top:33px;bottom:0;width:1px;background:rgba(255,255,255,.07)}
+.tl-row:last-child::before{display:none}
+.tl-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;font-family:var(--mono);font-size:9px;font-weight:700;background:rgba(59,130,246,.18);color:#60a5fa;border:1px solid rgba(59,130,246,.35)}
+.tl-dot.star{background:rgba(34,211,238,.18);color:var(--acc2);border-color:rgba(34,211,238,.4)}
+.tl-yr{font-family:var(--mono);font-size:10px;color:var(--acc2);margin-bottom:2px}
+.tl-ttl{font-weight:700;font-size:.88rem;margin-bottom:3px}
+.tl-dsc{font-size:.77rem;color:var(--muted);line-height:1.5;margin-bottom:5px}
+.tl-tags{display:flex;gap:4px;flex-wrap:wrap}
+.tl-tag{font-family:var(--mono);font-size:9px;padding:2px 7px;background:rgba(59,130,246,.12);color:#60a5fa;border:1px solid rgba(59,130,246,.25);border-radius:4px}
+.tl-tag.c{background:rgba(34,211,238,.08);color:var(--acc2);border-color:rgba(34,211,238,.2)}
+.tl-tag.g{background:rgba(16,185,129,.08);color:var(--green);border-color:rgba(16,185,129,.2)}
+
+/* ── TAG ANATOMY ── */
+.anatomy-wrap{width:100%;max-width:760px}
+.anatomy-code{font-family:var(--mono);font-size:1.1rem;line-height:1;padding:22px 28px;background:#0d1117;border-radius:10px;display:flex;align-items:center;gap:0;flex-wrap:nowrap;white-space:nowrap;overflow-x:auto;border:1px solid rgba(255,255,255,.1)}
+.anatomy-labels{display:flex;justify-content:space-around;margin-top:8px;padding:0 28px}
+.anatomy-arrows{display:flex;padding:0 28px;gap:0;margin-top:4px}
+.ana-group{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.ana-line{width:1px;height:18px;background:rgba(255,255,255,.2)}
+.ana-badge{font-family:var(--mono);font-size:9px;padding:3px 10px;border-radius:999px;font-weight:700;text-align:center;white-space:nowrap}
+.ana-desc{font-size:.72rem;color:var(--muted);text-align:center;line-height:1.4;max-width:100px}
+.anatomy-detail{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px;width:100%;max-width:760px}
+.adet{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px 16px}
+.adet-ttl{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+.adet-ex{font-family:var(--mono);font-size:.8rem;line-height:1.7}
+
+/* ── COMMON ATTRS ── */
+.attr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.attr-card{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px 16px}
+.attr-name{font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--acc);margin-bottom:6px}
+.attr-desc{font-size:.77rem;color:var(--muted);line-height:1.5;margin-bottom:6px}
+.attr-ex{font-family:var(--mono);font-size:.73rem;color:#94a3b8;background:#0d1117;padding:5px 8px;border-radius:5px;display:block}
+
+/* ── SEMÁNTICA ── */
+.sem-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
+.sem-lbl{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px}
+pre.cb.sem-bad{border-left:3px solid var(--red)}
+pre.cb.sem-ok{border-left:3px solid var(--green)}
+.sem-note{font-size:.77rem;margin-top:8px;color:var(--muted)}
+
+/* ── FORMS ── */
+.fc-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;width:100%}
+.fc-card{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:15px}
+.fc-ttl{font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:11px}
+.fc-card input[type="text"],.fc-card input[type="email"],.fc-card input[type="password"],
+.fc-card input[type="tel"],.fc-card input[type="date"],.fc-card input[type="number"],
+.fc-card select,.fc-card textarea{width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none;margin-bottom:5px;transition:border-color .15s}
+.fc-card input:focus,.fc-card select:focus,.fc-card textarea:focus{border-color:var(--acc)}
+.fc-card select option{background:#1a2235}
+.fc-card textarea{resize:none;height:58px}
+.fc-label{font-size:.72rem;color:var(--muted);display:block;margin-bottom:3px}
+.fc-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;font-size:.78rem;color:#94a3b8;cursor:pointer;line-height:1.2}
+.fc-row input[type="radio"],.fc-row input[type="checkbox"]{width:14px;height:14px;min-width:14px;margin:0;padding:0;accent-color:var(--acc);cursor:pointer;flex-shrink:0}
+
+/* ── STORAGE ── */
+.storage-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
+.storage-card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;overflow:hidden}
+.storage-header{padding:10px 16px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.storage-body{padding:14px 16px}
+.storage-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:.78rem}
+.storage-row:last-child{border-bottom:none}
+.storage-row .sk{color:var(--muted)}.storage-row .sv{font-family:var(--mono);font-size:.72rem}
+.sv.good{color:var(--green)}.sv.bad{color:var(--red)}
+
+/* ── DEVTOOLS ── */
+.dt-window{background:#1e1e1e;border:1px solid rgba(255,255,255,.12);border-radius:10px;overflow:hidden;width:100%;font-family:var(--mono);font-size:.74rem}
+.dt-tabs{display:flex;background:#2d2d2d;padding:0 8px;gap:2px}
+.dt-tab{padding:7px 14px;font-size:.71rem;cursor:pointer;border-bottom:2px solid transparent;color:#9e9e9e}
+.dt-tab.on{color:#ccc;border-color:var(--acc2)}
+.dt-pane{padding:12px 14px;color:#c9d1d9;line-height:1.8;min-height:150px}
+.dt-t{color:#7ee787}.dt-a{color:#79c0ff}.dt-v{color:#ffa657}.dt-c{color:#8b949e;font-style:italic}
+.dt-indent1{padding-left:16px;display:block}
+.dt-indent2{padding-left:32px;display:block}
+.dt-indent3{padding-left:48px;display:block}
+kbd{background:#2d2d2d;border:1px solid rgba(255,255,255,.15);border-radius:4px;padding:2px 8px;font-family:var(--mono);font-size:.78rem;box-shadow:0 2px 0 rgba(0,0,0,.4)}
+
+/* ── VS CODE ── */
+.vsc-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
+.vsc-section{display:flex;flex-direction:column;gap:10px}
+.vsc-ttl{font-family:var(--mono);font-size:10px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.emmet-row{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;font-size:.78rem}
+.emmet-in{font-family:var(--mono);color:var(--acc3);min-width:150px;font-size:.76rem}
+.emmet-arrow{color:var(--muted);flex-shrink:0}
+.emmet-out{font-family:var(--mono);color:var(--green);font-size:.74rem}
+.shortcut-row{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;font-size:.78rem}
+.shortcut-desc{color:var(--muted);font-size:.76rem;flex:1}
+.ext-row{display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:9px 12px;font-size:.78rem}
+.ext-icon{font-size:1.1rem;flex-shrink:0}
+.ext-name{font-weight:600;font-size:.8rem;margin-bottom:2px}
+.ext-desc{font-size:.72rem;color:var(--muted)}
+
+/* ── HTTP METHODS ── */
+.req-box,.res-box{flex:1;background:#0d1117;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.1)}
+.box-header{padding:8px 16px;font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.req-box .box-header{background:rgba(59,130,246,.2);color:#60a5fa}
+.res-box .box-header{background:rgba(34,211,238,.15);color:var(--acc2)}
+.box-body{padding:12px 14px}
+.mrow{display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.mrow:last-child{border-bottom:none}
+.mv{font-family:var(--mono);font-size:.77rem;font-weight:700;min-width:68px;padding:3px 8px;border-radius:4px;text-align:center}
+.mg{background:rgba(16,185,129,.15);color:var(--green)}.mp{background:rgba(59,130,246,.15);color:#60a5fa}
+.mpu{background:rgba(245,158,11,.12);color:var(--acc3)}.md{background:rgba(239,68,68,.12);color:var(--red)}
+.mh{background:rgba(34,211,238,.1);color:var(--acc2)}.mo{background:rgba(148,163,184,.08);color:var(--muted)}
+.mdesc{font-size:.76rem;color:var(--muted)}
+.sc-mini-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin-top:10px}
+.sc{border-radius:8px;padding:9px 5px;text-align:center}
+.sc .scc{font-family:var(--mono);font-size:.95rem;font-weight:700}.sc .scd{font-size:.62rem;margin-top:3px;color:rgba(255,255,255,.5)}
+.sc-1{background:rgba(148,163,184,.08);border:1px solid rgba(148,163,184,.2)}
+.sc-2{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3)}.sc-2 .scc{color:var(--green)}
+.sc-3{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.3)}.sc-3 .scc{color:var(--acc3)}
+.sc-4{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3)}.sc-4 .scc{color:var(--red)}
+.sc-5{background:rgba(239,68,68,.14);border:1px solid rgba(239,68,68,.4)}.sc-5 .scc{color:#ff7070}
+
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ═══════════════════════════════════════ SLIDE 1 · PORTADA -->
+<div class="slide cover" data-i="0">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">UTN · FRC · Desarrollo de Software</div>
+  <h1 class="cover-h1">Desarrollo Web<br>&amp; HTML</h1>
+  <p class="cover-sub">Clase 03 — Fundamentos, estructura, formularios y DevTools</p>
+  <div class="cover-meta">DDS · Cátedra Desarrollo de Software · 2025</div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 2 · AGENDA -->
+<div class="slide" data-i="1">
+  <div class="eyebrow">00 · Agenda</div>
+  <h2 class="stitle">¿Qué veremos hoy?</h2>
+  <ul class="agenda-list">
+    <li><span class="anum">01</span>Desarrollo Web — conceptos y panorama</li>
+    <li><span class="anum">02</span>Protocolo HTTP — cómo funciona la web</li>
+    <li><span class="anum">03</span>HTML — estructura, etiquetas y atributos</li>
+    <li><span class="anum">04</span>Semántica HTML5 · Atributos comunes</li>
+    <li><span class="anum">05</span>Formularios — input, select, textarea</li>
+    <li><span class="anum">06</span>Almacenamiento — Cookies y LocalStorage</li>
+    <li><span class="anum">07</span>DevTools del navegador</li>
+    <li><span class="anum">08</span>VS Code — tips y atajos para HTML</li>
+  </ul>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 3 · DEV WEB -->
+<div class="slide" data-i="2">
+  <div class="eyebrow">01 · Desarrollo Web</div>
+  <h2 class="stitle">¿Qué es el Desarrollo Web?</h2>
+  <div class="grid g3">
+    <div class="card">
+      <div class="ci">📄</div>
+      <div class="ct">Sitio Web Estático</div>
+      <div class="cd">Páginas fijas; todos los usuarios ven el mismo contenido. Solo necesita frontend (HTML+CSS).</div>
+    </div>
+    <div class="card" style="border-color:rgba(34,211,238,.25)">
+      <div class="ci">⚡</div>
+      <div class="ct">Aplicación Web Dinámica</div>
+      <div class="cd">Contenido personalizado por usuario. Requiere backend, base de datos y APIs.</div>
+    </div>
+    <div class="card">
+      <div class="ci">🏗️</div>
+      <div class="ct">Stack Tecnológico</div>
+      <div class="cd">HTML · CSS · JS en el frontend.<br>PHP, Node, .NET, Python en el backend.</div>
+    </div>
+  </div>
+  <div class="ani-3" style="margin-top:18px;background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:13px 18px;font-size:.86rem;color:#94a3b8;width:100%;">
+    💡 La analogía: <strong style="color:var(--txt)">HTML</strong> = esqueleto &nbsp;·&nbsp; <strong style="color:var(--txt)">CSS</strong> = apariencia &nbsp;·&nbsp; <strong style="color:var(--txt)">JavaScript</strong> = comportamiento
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 4 · VENTAJAS -->
+<div class="slide" data-i="3">
+  <div class="eyebrow">01 · Desarrollo Web</div>
+  <h2 class="stitle">Ventajas de las Aplicaciones Web</h2>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:11px">
+    <div class="card"><div class="ci">🌐</div><div class="ct">Multiplataforma</div><div class="cd">Cualquier dispositivo con navegador. Sin instalación.</div></div>
+    <div class="card"><div class="ci">🔄</div><div class="ct">Actualización instantánea</div><div class="cd">Los cambios llegan a todos en tiempo real.</div></div>
+    <div class="card"><div class="ci">⚡</div><div class="ct">Rendimiento</div><div class="cd">HTML/CSS/JS en caché. Solo datos AJAX/JSON al servidor.</div></div>
+    <div class="card"><div class="ci">🛠️</div><div class="ct">Frameworks modernos</div><div class="cd">React, Angular, Vue — sobre bases de HTML + JS.</div></div>
+    <div class="card"><div class="ci">🔗</div><div class="ct">Integración</div><div class="cd">Bases de datos, webservices, APIs REST y más.</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 5 · HTTP MEGA MAP -->
+<div class="slide" data-i="4" style="padding:38px 52px;">
+  <div class="eyebrow">02 · Protocolo HTTP</div>
+  <h2 class="stitle" style="margin-bottom:14px;">¿Cómo funciona la Web? — mapa completo</h2>
+
+  <div style="display:flex;gap:14px;width:100%;flex:1;min-height:0">
+
+    <!-- ── CLIENT SIDE ── -->
+    <div class="hm-client ani-1">
+
+      <!-- Browser window -->
+      <div class="browser-window">
+        <div class="browser-chrome">
+          <div class="browser-dot" style="background:#ef4444"></div>
+          <div class="browser-dot" style="background:#f59e0b"></div>
+          <div class="browser-dot" style="background:#10b981"></div>
+          <div class="address-bar">
+            <span style="color:#10b981;font-size:10px;">🔒</span>
+            <span style="color:#e2e8f0;">www.google.com</span>
+          </div>
+        </div>
+        <div class="browser-viewport">
+          <div class="vp-line" style="width:75%"></div>
+          <div class="vp-line" style="width:55%"></div>
+          <div class="vp-line" style="width:65%"></div>
+          <div class="vp-line" style="width:40%"></div>
+        </div>
+      </div>
+
+      <!-- DNS -->
+      <div class="dns-box ani-2">
+        <div class="box-ttl" style="color:var(--acc3)">① DNS LOOKUP</div>
+        <div class="dns-flow">
+          <span style="color:#94a3b8">www.google.com</span><br>
+          <span style="color:var(--muted)">↓ DNS resuelve</span><br>
+          <span style="color:var(--green)">142.250.80.4</span>
+        </div>
+      </div>
+
+      <!-- Port -->
+      <div class="port-box ani-3">
+        <div class="box-ttl" style="color:var(--purple)">② PUERTO TCP</div>
+        <div style="font-size:.75rem;color:#94a3b8;line-height:1.6;font-family:var(--mono)">
+          HTTP  → <strong style="color:var(--purple)">:80</strong><br>
+          HTTPS → <strong style="color:var(--purple)">:443</strong>
+        </div>
+      </div>
+
+      <!-- Rendering -->
+      <div class="render-box ani-4">
+        <div class="box-ttl" style="color:var(--green)">⑤ RENDERING</div>
+        <div style="font-size:.72rem;color:#94a3b8;line-height:1.6;font-family:var(--mono)">
+          HTML → DOM<br>
+          CSS → CSSOM<br>
+          JS  → Events<br>
+          <span style="color:var(--green)">→ Página visual</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NETWORK ── -->
+    <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:0 10px;">
+
+      <!-- Request wire -->
+      <div>
+        <div style="font-family:var(--mono);font-size:8px;color:var(--acc);letter-spacing:1.5px;text-align:center;margin-bottom:3px;">③ HTTP REQUEST</div>
+        <div style="width:100%;height:2px;position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(59,130,246,.5),rgba(59,130,246,.2))">
+          <div class="pkt pkt-r"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:3px;">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--muted)">GET /index.html</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--muted)">▶</div>
+        </div>
+      </div>
+
+      <!-- Response wire -->
+      <div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;">
+          <div style="font-family:var(--mono);font-size:8px;color:var(--muted)">◀</div>
+          <div style="font-family:var(--mono);font-size:8px;color:var(--muted)">HTTP/1.1 200 OK</div>
+        </div>
+        <div style="width:100%;height:2px;position:relative;overflow:hidden;background:linear-gradient(90deg,rgba(34,211,238,.2),rgba(34,211,238,.5))">
+          <div class="pkt pkt-l"></div>
+        </div>
+        <div style="font-family:var(--mono);font-size:8px;color:var(--acc2);letter-spacing:1.5px;text-align:center;margin-top:3px;">④ HTTP RESPONSE</div>
+      </div>
+
+      <!-- Response types -->
+      <div style="background:rgba(34,211,238,.05);border:1px solid rgba(34,211,238,.15);border-radius:8px;padding:8px 10px;">
+        <div style="font-family:var(--mono);font-size:8px;color:var(--acc2);letter-spacing:1px;margin-bottom:6px;text-align:center;">TIPOS DE RESPUESTA</div>
+        <div class="res-types">
+          <span class="rtag" style="background:rgba(59,130,246,.15);color:#60a5fa">HTML</span>
+          <span class="rtag" style="background:rgba(245,158,11,.12);color:var(--acc3)">CSS</span>
+          <span class="rtag" style="background:rgba(16,185,129,.12);color:var(--green)">JS</span>
+          <span class="rtag" style="background:rgba(34,211,238,.1);color:var(--acc2)">JSON</span>
+          <span class="rtag" style="background:rgba(239,68,68,.1);color:var(--red)">IMG</span>
+          <span class="rtag" style="background:rgba(167,139,250,.1);color:var(--purple)">🎵 MP3</span>
+          <span class="rtag" style="background:rgba(148,163,184,.08);color:#94a3b8">🎬 MP4</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SERVER SIDE ── -->
+    <div class="ani-2" style="flex:0 0 260px;display:flex;flex-direction:column;">
+      <div class="server-box">
+        <div class="server-header">SERVIDOR · 142.250.80.4:443</div>
+        <div class="server-body">
+          <div class="srv-layer srv-web">
+            <div class="srv-ttl">🌐 WEB SERVER</div>
+            <div class="srv-sub">Nginx · Apache · IIS</div>
+          </div>
+          <div class="srv-arrow">↓</div>
+          <div class="srv-layer srv-app">
+            <div class="srv-ttl">⚙️ APP LOGIC</div>
+            <div class="srv-sub">PHP · Node.js · Python</div>
+          </div>
+          <div style="display:flex;gap:6px;margin-top:2px;">
+            <div style="flex:1;text-align:center;font-size:.7rem;color:#334155;font-family:var(--mono)">↙</div>
+            <div style="flex:1;text-align:center;font-size:.7rem;color:#334155;font-family:var(--mono)">↘</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <div class="srv-layer srv-db" style="flex:1">
+              <div class="srv-ttl">🗄️ DATABASE</div>
+              <div class="srv-sub">MySQL · Mongo</div>
+            </div>
+            <div class="srv-layer srv-api" style="flex:1">
+              <div class="srv-ttl">🔗 EXT. APIs</div>
+              <div class="srv-sub">REST · GraphQL</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 6 · MÉTODOS + CÓDIGOS -->
+<div class="slide" data-i="5">
+  <div class="eyebrow">02 · Protocolo HTTP</div>
+  <h2 class="stitle">Métodos HTTP &amp; Códigos de Estado</h2>
+  <div class="two-col" style="gap:18px;">
+    <div class="req-box ani-1">
+      <div class="box-header">▲ REQUEST</div>
+      <div class="box-body">
+        <pre class="cb" style="margin-bottom:10px;font-size:.72rem;padding:9px 12px;border-radius:6px;"><span class="k">GET</span> /index.html HTTP/1.1
+<span class="a">Host:</span> <span class="v">www.example.com</span></pre>
+        <div class="mrow"><span class="mv mg">GET</span><span class="mdesc">Obtener un recurso del servidor</span></div>
+        <div class="mrow"><span class="mv mp">POST</span><span class="mdesc">Enviar datos al servidor</span></div>
+        <div class="mrow"><span class="mv mpu">PUT</span><span class="mdesc">Reemplazar recurso completo</span></div>
+        <div class="mrow"><span class="mv mpu">PATCH</span><span class="mdesc">Actualización parcial</span></div>
+        <div class="mrow"><span class="mv md">DELETE</span><span class="mdesc">Eliminar un recurso</span></div>
+        <div class="mrow"><span class="mv mh">HEAD</span><span class="mdesc">Solo headers, sin body</span></div>
+      </div>
+    </div>
+    <div class="res-box ani-2">
+      <div class="box-header">▼ RESPONSE</div>
+      <div class="box-body">
+        <pre class="cb" style="margin-bottom:10px;font-size:.72rem;padding:9px 12px;border-radius:6px;"><span class="k">HTTP/1.1 200 OK</span>
+<span class="a">Content-Type:</span> <span class="v">text/html</span>
+&nbsp;
+<span class="t">&lt;html&gt;</span>...<span class="t">&lt;/html&gt;</span></pre>
+        <div class="sc-mini-grid">
+          <div class="sc sc-1"><div class="scc">1xx</div><div class="scd">Info</div></div>
+          <div class="sc sc-2"><div class="scc">2xx</div><div class="scd">Éxito ✓</div></div>
+          <div class="sc sc-3"><div class="scc">3xx</div><div class="scd">Redirección</div></div>
+          <div class="sc sc-4"><div class="scc">4xx</div><div class="scd">Error cliente</div></div>
+          <div class="sc sc-5"><div class="scc">5xx</div><div class="scd">Error servidor</div></div>
+        </div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;">
+          <span class="pill pg">200 OK</span>
+          <span class="pill pa">301 Moved</span>
+          <span class="pill pr">404 Not Found</span>
+          <span class="pill pr">500 Server Error</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 7 · HTML + CASA (VISUAL) -->
+<div class="slide" data-i="6">
+  <div class="eyebrow">03 · HTML</div>
+  <h2 class="stitle">¿Qué es HTML? — La analogía de la casa</h2>
+  <div class="house-wrap">
+
+    <!-- SVG HOUSE -->
+    <div class="house-svg ani-1">
+      <svg viewBox="0 0 320 280" xmlns="http://www.w3.org/2000/svg" style="width:100%;filter:drop-shadow(0 8px 32px rgba(0,0,0,.5))">
+        <!-- Foundation -->
+        <rect x="20" y="250" width="280" height="16" rx="3" fill="#1e3a5f" stroke="#3b82f6" stroke-width="1.5"/>
+        <!-- Walls (HTML - blue) -->
+        <rect x="40" y="150" width="240" height="102" fill="#0f1829" stroke="#3b82f6" stroke-width="2"/>
+        <!-- Roof (HTML - blue) -->
+        <polygon points="160,28 18,152 302,152" fill="#172035" stroke="#3b82f6" stroke-width="2"/>
+        <!-- Chimney -->
+        <rect x="220" y="55" width="28" height="55" fill="#1a2235" stroke="#3b82f6" stroke-width="1.5"/>
+
+        <!-- Windows (CSS - amber) -->
+        <rect x="58" y="175" width="58" height="48" rx="3" fill="#0d1117" stroke="#f59e0b" stroke-width="1.5"/>
+        <line x1="87" y1="175" x2="87" y2="223" stroke="#f59e0b" stroke-width="1" opacity=".5"/>
+        <line x1="58" y1="199" x2="116" y2="199" stroke="#f59e0b" stroke-width="1" opacity=".5"/>
+        <rect x="204" y="175" width="58" height="48" rx="3" fill="#0d1117" stroke="#f59e0b" stroke-width="1.5"/>
+        <line x1="233" y1="175" x2="233" y2="223" stroke="#f59e0b" stroke-width="1" opacity=".5"/>
+        <line x1="204" y1="199" x2="262" y2="199" stroke="#f59e0b" stroke-width="1" opacity=".5"/>
+
+        <!-- Door (HTML) -->
+        <rect x="135" y="200" width="50" height="52" rx="3" fill="#172035" stroke="#3b82f6" stroke-width="1.5"/>
+        <circle cx="178" cy="226" r="3" fill="#f59e0b"/>
+
+        <!-- JS elements: light in window (glowing) -->
+        <rect x="60" y="177" width="54" height="44" rx="2" fill="rgba(245,158,11,.12)"/>
+        <rect x="206" y="177" width="54" height="44" rx="2" fill="rgba(245,158,11,.1)"/>
+
+        <!-- JS: doorbell -->
+        <circle cx="128" cy="226" r="5" fill="#22d3ee" stroke="#172035" stroke-width="1" opacity=".8"/>
+
+        <!-- JS: wifi signal on roof -->
+        <path d="M152,70 Q160,62 168,70" fill="none" stroke="#22d3ee" stroke-width="2" opacity=".7"/>
+        <path d="M145,78 Q160,62 175,78" fill="none" stroke="#22d3ee" stroke-width="1.5" opacity=".5"/>
+        <circle cx="160" cy="88" r="3" fill="#22d3ee" opacity=".8"/>
+
+        <!-- Labels -->
+        <text x="160" y="144" text-anchor="middle" font-family="'JetBrains Mono',monospace" font-size="9" fill="#3b82f6" opacity=".8">◀── HTML: ESTRUCTURA ──▶</text>
+        <text x="14" y="225" text-anchor="start" font-family="'JetBrains Mono',monospace" font-size="8" fill="#f59e0b" opacity=".9">CSS</text>
+        <text x="14" y="235" text-anchor="start" font-family="'JetBrains Mono',monospace" font-size="8" fill="#f59e0b" opacity=".9">estilo</text>
+        <text x="200" y="96" text-anchor="start" font-family="'JetBrains Mono',monospace" font-size="8" fill="#22d3ee" opacity=".9">JS</text>
+        <text x="200" y="106" text-anchor="start" font-family="'JetBrains Mono',monospace" font-size="8" fill="#22d3ee" opacity=".9">lógica</text>
+      </svg>
+    </div>
+
+    <!-- LEGEND -->
+    <div class="house-legend">
+      <div class="leg-item ani-1" style="border-left:3px solid var(--acc)">
+        <div class="leg-dot" style="background:var(--acc)"></div>
+        <div>
+          <div class="leg-ttl">HTML — Estructura</div>
+          <div class="leg-dsc">Las paredes, el techo y los cimientos. Define <em>qué</em> elementos existen en la página y cómo se organizan. Sin HTML, no hay nada.</div>
+          <div class="leg-tags"><span class="pill pb" style="font-size:9px">&lt;header&gt;</span><span class="pill pb" style="font-size:9px">&lt;section&gt;</span><span class="pill pb" style="font-size:9px">&lt;p&gt;</span><span class="pill pb" style="font-size:9px">&lt;img&gt;</span></div>
+        </div>
+      </div>
+      <div class="leg-item ani-2" style="border-left:3px solid var(--acc3)">
+        <div class="leg-dot" style="background:var(--acc3)"></div>
+        <div>
+          <div class="leg-ttl">CSS — Apariencia</div>
+          <div class="leg-dsc">La pintura, las ventanas y la decoración. Define <em>cómo</em> se ven los elementos: colores, tipografías, tamaños y disposición.</div>
+          <div class="leg-tags"><span class="pill pa" style="font-size:9px">color</span><span class="pill pa" style="font-size:9px">font-size</span><span class="pill pa" style="font-size:9px">flexbox</span><span class="pill pa" style="font-size:9px">grid</span></div>
+        </div>
+      </div>
+      <div class="leg-item ani-3" style="border-left:3px solid var(--acc2)">
+        <div class="leg-dot" style="background:var(--acc2)"></div>
+        <div>
+          <div class="leg-ttl">JavaScript — Comportamiento</div>
+          <div class="leg-dsc">La electricidad, la alarma y el WiFi. Define <em>qué pasa</em> cuando el usuario interactúa: clics, formularios, animaciones, datos dinámicos.</div>
+          <div class="leg-tags"><span class="pill pc" style="font-size:9px">onClick</span><span class="pill pc" style="font-size:9px">fetch()</span><span class="pill pc" style="font-size:9px">DOM API</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 8 · EVOLUCIÓN HTML -->
+<div class="slide" data-i="7">
+  <div class="eyebrow">03 · HTML</div>
+  <h2 class="stitle">Evolución de HTML</h2>
+  <div style="display:flex;gap:28px;width:100%;align-items:flex-start;">
+
+    <!-- Timeline -->
+    <div class="timeline" style="flex:1;">
+      <div class="tl-row">
+        <div class="tl-dot">1.0</div>
+        <div>
+          <div class="tl-yr">1991</div><div class="tl-ttl">HTML 1.0 — La web nace</div>
+          <div class="tl-dsc">Solo texto y enlaces básicos. Propuesta de Tim Berners-Lee en el CERN.</div>
+          <div class="tl-tags"><span class="tl-tag">&lt;h1&gt;</span><span class="tl-tag">&lt;p&gt;</span><span class="tl-tag">&lt;a&gt;</span><span class="tl-tag">&lt;ul&gt;</span><span class="tl-tag">&lt;li&gt;</span></div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-dot">2.0</div>
+        <div>
+          <div class="tl-yr">1995</div><div class="tl-ttl">HTML 2.0 — Formularios y tablas</div>
+          <div class="tl-dsc">Primera versión estandarizada. Agrega capacidad de enviar datos al servidor.</div>
+          <div class="tl-tags"><span class="tl-tag">&lt;form&gt;</span><span class="tl-tag">&lt;input&gt;</span><span class="tl-tag">&lt;table&gt;</span><span class="tl-tag">&lt;img&gt;</span><span class="tl-tag">&lt;select&gt;</span></div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-dot">4.0</div>
+        <div>
+          <div class="tl-yr">1999</div><div class="tl-ttl">HTML 4.01 — CSS y accesibilidad</div>
+          <div class="tl-dsc">Separación de contenido y presentación. Soporte formal para CSS y scripts.</div>
+          <div class="tl-tags"><span class="tl-tag">&lt;div&gt;</span><span class="tl-tag">&lt;span&gt;</span><span class="tl-tag">&lt;script&gt;</span><span class="tl-tag">&lt;link&gt;</span><span class="tl-tag">&lt;meta&gt;</span></div>
+        </div>
+      </div>
+      <div class="tl-row">
+        <div class="tl-dot star">5</div>
+        <div>
+          <div class="tl-yr" style="color:var(--acc2)">2014 ★ Versión de referencia</div>
+          <div class="tl-ttl">HTML5 — Multimedia, semántica y APIs</div>
+          <div class="tl-dsc">Etiquetas semánticas, multimedia nativa, APIs de browser, nuevos tipos de input.</div>
+          <div class="tl-tags">
+            <span class="tl-tag c">&lt;header&gt;</span><span class="tl-tag c">&lt;nav&gt;</span><span class="tl-tag c">&lt;main&gt;</span><span class="tl-tag c">&lt;article&gt;</span><span class="tl-tag c">&lt;footer&gt;</span>
+            <span class="tl-tag g">&lt;video&gt;</span><span class="tl-tag g">&lt;audio&gt;</span><span class="tl-tag g">&lt;canvas&gt;</span><span class="tl-tag g">&lt;svg&gt;</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel derecho: Living Standard + CanIUse -->
+    <div style="flex:0 0 310px;display:flex;flex-direction:column;gap:12px;">
+
+      <!-- HTML Living Standard -->
+      <div class="ani-2" style="background:var(--surf);border:1px solid rgba(34,211,238,.3);border-radius:12px;overflow:hidden;">
+        <div style="background:rgba(34,211,238,.12);padding:9px 16px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:1.1rem;">🔄</span>
+          <span style="font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--acc2);text-transform:uppercase;">HTML Living Standard</span>
+        </div>
+        <div style="padding:12px 16px;">
+          <p style="font-size:.78rem;color:#94a3b8;line-height:1.6;margin-bottom:8px;">
+            Desde 2019 el estándar ya no tiene número de versión. El <strong style="color:var(--txt)">WHATWG</strong> (Apple, Mozilla, Google, Microsoft) mantiene HTML como un documento <em>vivo</em> que se actualiza continuamente.
+          </p>
+          <p style="font-size:.78rem;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
+            Ya no existe "HTML6". Las nuevas funcionalidades se incorporan de forma incremental al Living Standard.
+          </p>
+          <div style="background:#0d1117;border-radius:6px;padding:7px 12px;font-family:var(--mono);font-size:.72rem;color:#60a5fa;">
+            html.spec.whatwg.org
+          </div>
+        </div>
+      </div>
+
+      <!-- CanIUse -->
+      <div class="ani-3" style="background:var(--surf);border:1px solid rgba(245,158,11,.3);border-radius:12px;overflow:hidden;">
+        <div style="background:rgba(245,158,11,.1);padding:9px 16px;display:flex;align-items:center;gap:8px;">
+          <span style="font-size:1.1rem;">🌐</span>
+          <span style="font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:2px;color:var(--acc3);text-transform:uppercase;">CanIUse.com</span>
+        </div>
+        <div style="padding:12px 16px;">
+          <p style="font-size:.78rem;color:#94a3b8;line-height:1.6;margin-bottom:10px;">
+            Antes de usar una etiqueta o API nueva, consultá si los navegadores la soportan. Muestra el porcentaje de cobertura global por feature y versión de browser.
+          </p>
+          <!-- mini table mockup -->
+          <div style="background:#0d1117;border-radius:6px;padding:8px 10px;font-family:var(--mono);font-size:.68rem;">
+            <div style="display:flex;justify-content:space-between;color:var(--muted);margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.06);padding-bottom:5px;">
+              <span>Feature</span><span style="color:#60a5fa">Chrome</span><span style="color:#ff7b72">FF</span><span style="color:#94a3b8">Safari</span><span style="color:var(--green)">Cob.</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:#c9d1d9;margin-bottom:4px;">
+              <span style="color:var(--c-tag)">&lt;dialog&gt;</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">96%</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:#c9d1d9;margin-bottom:4px;">
+              <span style="color:var(--c-tag)">&lt;details&gt;</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">98%</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;color:#c9d1d9;">
+              <span style="color:var(--c-tag)">input color</span><span style="color:var(--green)">✓</span><span style="color:var(--green)">✓</span><span style="color:var(--acc3)">~</span><span style="color:var(--acc3)">89%</span>
+            </div>
+          </div>
+          <div style="background:#0d1117;border-radius:6px;padding:7px 12px;font-family:var(--mono);font-size:.72rem;color:var(--acc3);margin-top:8px;">
+            caniuse.com
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 9 · ESTRUCTURA -->
+<div class="slide" data-i="8">
+  <div class="eyebrow">03 · HTML</div>
+  <h2 class="stitle">Estructura Básica de un Documento</h2>
+  <div class="two-col" style="gap:30px;">
+    <div class="col-sm">
+      <div style="display:flex;flex-direction:column;gap:11px;" class="ani-1">
+        <div><span class="pill pa">&lt;!DOCTYPE html&gt;</span><p style="font-size:.76rem;color:var(--muted);margin-top:5px;line-height:1.45;">Indica al navegador que el documento es HTML5. Va siempre al inicio.</p></div>
+        <div><span class="pill pb">&lt;html&gt;</span><p style="font-size:.76rem;color:var(--muted);margin-top:5px;line-height:1.45;">Elemento raíz. Contiene todo el documento. Atributo <code style="color:var(--acc2)">lang</code> para el idioma.</p></div>
+        <div><span class="pill pc">&lt;head&gt;</span><p style="font-size:.76rem;color:var(--muted);margin-top:5px;line-height:1.45;">Metadatos no visibles: charset, título, CSS, scripts, SEO.</p></div>
+        <div><span class="pill pg">&lt;body&gt;</span><p style="font-size:.76rem;color:var(--muted);margin-top:5px;line-height:1.45;">Todo el contenido visible: texto, imágenes, formularios, etc.</p></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="code-file">📄 index.html</div>
+<pre class="cb"><span class="t">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="v">"es"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;head&gt;</span>
+    <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="v">"UTF-8"</span><span class="t">&gt;</span>
+    <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="v">"viewport"</span>
+          <span class="a">content</span>=<span class="v">"width=device-width"</span><span class="t">&gt;</span>
+    <span class="t">&lt;title&gt;</span>Mi Página<span class="t">&lt;/title&gt;</span>
+    <span class="t">&lt;link</span> <span class="a">rel</span>=<span class="v">"stylesheet"</span>
+          <span class="a">href</span>=<span class="v">"style.css"</span><span class="t">&gt;</span>
+  <span class="t">&lt;/head&gt;</span>
+
+  <span class="t">&lt;body&gt;</span>
+    <span class="c">&lt;!-- Contenido visible --&gt;</span>
+    <span class="t">&lt;h1&gt;</span>Hola Mundo<span class="t">&lt;/h1&gt;</span>
+    <span class="t">&lt;p&gt;</span>Mi primer párrafo.<span class="t">&lt;/p&gt;</span>
+  <span class="t">&lt;/body&gt;</span>
+
+<span class="t">&lt;/html&gt;</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 10 · ANATOMÍA DE TAG -->
+<div class="slide" data-i="9">
+  <div class="eyebrow">03 · HTML</div>
+  <h2 class="stitle">Anatomía de una Etiqueta</h2>
+
+  <!-- Code line with annotations -->
+  <div class="anatomy-wrap ani-1">
+    <div class="anatomy-code">
+      <span style="color:var(--c-tag)">&lt;a</span>&nbsp;<span style="color:var(--c-attr)">href</span>=<span style="color:var(--c-val)">"https://utn.edu.ar"</span>&nbsp;<span style="color:var(--c-attr)">target</span>=<span style="color:var(--c-val)">"_blank"</span><span style="color:var(--c-tag)">&gt;</span><span style="color:#c9d1d9;">Visitar&nbsp;UTN</span><span style="color:var(--c-tag)">&lt;/a&gt;</span>
+    </div>
+    <!-- Bracket line under code -->
+    <div style="padding:0 20px;display:flex;align-items:flex-start;gap:0;font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:2px;">
+      <span style="border:1px solid rgba(59,130,246,.4);border-top:none;padding:4px 8px;flex:0 0 auto;color:var(--acc);border-radius:0 0 4px 4px;">etiqueta apertura + atributos</span>
+      <span style="flex:1"></span>
+      <span style="border:1px solid rgba(34,211,238,.4);border-top:none;padding:4px 8px;flex:0 0 auto;color:var(--acc2);border-radius:0 0 4px 4px;">contenido</span>
+      <span style="flex:0 0 8px"></span>
+      <span style="border:1px solid rgba(239,68,68,.4);border-top:none;padding:4px 8px;flex:0 0 auto;color:var(--red);border-radius:0 0 4px 4px;">etiqueta cierre</span>
+    </div>
+  </div>
+
+  <div class="anatomy-detail ani-2">
+    <!-- Etiqueta de apertura -->
+    <div class="adet" style="border-top:3px solid var(--acc)">
+      <div class="adet-ttl" style="color:var(--acc)">Etiqueta de Apertura</div>
+      <div class="adet-ex"><span style="color:var(--c-tag)">&lt;a&gt;</span>  &nbsp;<span style="color:var(--c-tag)">&lt;p&gt;</span>  &nbsp;<span style="color:var(--c-tag)">&lt;div&gt;</span>
+<span style="color:var(--c-tag)">&lt;h1&gt;</span> &nbsp;<span style="color:var(--c-tag)">&lt;ul&gt;</span> &nbsp;<span style="color:var(--c-tag)">&lt;form&gt;</span></div>
+      <p style="font-size:.74rem;color:var(--muted);margin-top:8px;line-height:1.5;">Marca dónde empieza el elemento. Los atributos siempre van aquí.</p>
+    </div>
+
+    <!-- Atributos -->
+    <div class="adet" style="border-top:3px solid var(--acc3)">
+      <div class="adet-ttl" style="color:var(--acc3)">Atributos (en apertura)</div>
+      <div class="adet-ex"><span style="color:var(--c-attr)">nombre</span>=<span style="color:var(--c-val)">"valor"</span>
+&nbsp;
+<span style="color:var(--c-attr)">href</span>=<span style="color:var(--c-val)">"url"</span>
+<span style="color:var(--c-attr)">class</span>=<span style="color:var(--c-val)">"card"</span>
+<span style="color:var(--c-attr)">id</span>=<span style="color:var(--c-val)">"menu"</span></div>
+      <p style="font-size:.74rem;color:var(--muted);margin-top:8px;line-height:1.5;">Información adicional del elemento. Siempre van en la etiqueta de apertura.</p>
+    </div>
+
+    <!-- Etiqueta de cierre + vacíos -->
+    <div class="adet" style="border-top:3px solid var(--red)">
+      <div class="adet-ttl" style="color:var(--red)">Cierre y elementos vacíos</div>
+      <div class="adet-ex"><span style="color:var(--c-tag)">&lt;/a&gt;</span> <span style="color:var(--c-cmt)"> ← cierre</span>
+<span style="color:var(--c-tag)">&lt;/p&gt;</span> <span style="color:var(--c-tag)">&lt;/div&gt;</span>
+&nbsp;
+<span style="color:var(--c-cmt)">/* Elementos vacíos */</span>
+<span style="color:var(--c-tag)">&lt;br&gt;</span> <span style="color:var(--c-tag)">&lt;hr&gt;</span>
+<span style="color:var(--c-tag)">&lt;img&gt;</span> <span style="color:var(--c-tag)">&lt;input&gt;</span></div>
+      <p style="font-size:.74rem;color:var(--muted);margin-top:8px;line-height:1.5;">Los elementos vacíos no tienen contenido ni etiqueta de cierre.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 11 · ATRIBUTOS COMUNES -->
+<div class="slide" data-i="10">
+  <div class="eyebrow">03 · HTML</div>
+  <h2 class="stitle">Atributos comunes a varios elementos</h2>
+  <div class="attr-grid">
+
+    <!-- id -->
+    <div class="attr-card ani-1" style="border-top:2px solid var(--acc)">
+      <div class="attr-name">id</div>
+      <div class="attr-desc">Identificador <strong>único</strong> en toda la página. Lo usa CSS con <code>#id</code> y JS con <code>getElementById()</code>. Dos elementos no pueden tener el mismo id.</div>
+      <code class="attr-ex"><span style="color:var(--c-tag)">&lt;nav</span> <span style="color:var(--c-attr)">id</span>=<span style="color:var(--c-val)">"menu-principal"</span><span style="color:var(--c-tag)">&gt;&lt;/nav&gt;</span>
+<span style="color:var(--c-tag)">&lt;h1</span> <span style="color:var(--c-attr)">id</span>=<span style="color:var(--c-val)">"titulo"</span><span style="color:var(--c-tag)">&gt;</span>DDS<span style="color:var(--c-tag)">&lt;/h1&gt;</span></code>
+    </div>
+
+    <!-- class -->
+    <div class="attr-card ani-1" style="border-top:2px solid var(--acc2)">
+      <div class="attr-name">class</div>
+      <div class="attr-desc">Clase CSS reutilizable. Múltiples elementos pueden compartir la misma clase. Se pueden asignar varias clases separadas por espacio.</div>
+      <code class="attr-ex"><span style="color:var(--c-tag)">&lt;p</span> <span style="color:var(--c-attr)">class</span>=<span style="color:var(--c-val)">"card destacado"</span><span style="color:var(--c-tag)">&gt;&lt;/p&gt;</span>
+<span style="color:var(--c-tag)">&lt;div</span> <span style="color:var(--c-attr)">class</span>=<span style="color:var(--c-val)">"card"</span><span style="color:var(--c-tag)">&gt;&lt;/div&gt;</span></code>
+    </div>
+
+    <!-- name -->
+    <div class="attr-card ani-2" style="border-top:2px solid var(--acc3)">
+      <div class="attr-name">name</div>
+      <div class="attr-desc">Nombre del control en un formulario. Es el identificador del campo que llega al servidor. En radios y checkboxes agrupa los controles del mismo grupo.</div>
+      <code class="attr-ex"><span style="color:var(--c-tag)">&lt;input</span> <span style="color:var(--c-attr)">name</span>=<span style="color:var(--c-val)">"email"</span><span style="color:var(--c-tag)">&gt;</span>
+<span style="color:var(--c-tag)">&lt;select</span> <span style="color:var(--c-attr)">name</span>=<span style="color:var(--c-val)">"pais"</span><span style="color:var(--c-tag)">&gt;&lt;/select&gt;</span></code>
+    </div>
+
+    <!-- type / value -->
+    <div class="attr-card ani-2" style="border-top:2px solid var(--green)">
+      <div class="attr-name">type · value</div>
+      <div class="attr-desc"><strong>type</strong>: define el comportamiento del elemento (input, button, script…). <strong>value</strong>: valor actual o por defecto que se envía al servidor.</div>
+      <code class="attr-ex"><span style="color:var(--c-tag)">&lt;input</span> <span style="color:var(--c-attr)">type</span>=<span style="color:var(--c-val)">"email"</span> <span style="color:var(--c-attr)">value</span>=<span style="color:var(--c-val)">"a@b.com"</span><span style="color:var(--c-tag)">&gt;</span>
+<span style="color:var(--c-tag)">&lt;button</span> <span style="color:var(--c-attr)">type</span>=<span style="color:var(--c-val)">"submit"</span><span style="color:var(--c-tag)">&gt;</span>Enviar<span style="color:var(--c-tag)">&lt;/button&gt;</span></code>
+    </div>
+
+    <!-- placeholder / required -->
+    <div class="attr-card ani-3" style="border-top:2px solid var(--purple)">
+      <div class="attr-name">placeholder · required</div>
+      <div class="attr-desc"><strong>placeholder</strong>: texto de ayuda visible cuando el campo está vacío, desaparece al escribir. <strong>required</strong>: el campo es obligatorio; el browser valida antes de enviar.</div>
+      <code class="attr-ex"><span style="color:var(--c-tag)">&lt;input</span> <span style="color:var(--c-attr)">placeholder</span>=<span style="color:var(--c-val)">"ej: juan@mail.com"</span>
+       <span style="color:var(--c-attr)">required</span><span style="color:var(--c-tag)">&gt;</span>
+<span style="color:var(--c-tag)">&lt;textarea</span> <span style="color:var(--c-attr)">placeholder</span>=<span style="color:var(--c-val)">"Mensaje..."</span><span style="color:var(--c-tag)">&gt;&lt;/textarea&gt;</span></code>
+    </div>
+
+    <!-- style / disabled -->
+    <div class="attr-card ani-3" style="border-top:2px solid var(--red)">
+      <div class="attr-name">style · disabled</div>
+      <div class="attr-desc"><strong>style</strong>: CSS aplicado directamente (inline) sobre el elemento. <strong>disabled</strong>: deshabilita el control; no es interactivo ni se envía en el form.</div>
+      <code class="attr-ex"><span style="color:var(--c-tag)">&lt;p</span> <span style="color:var(--c-attr)">style</span>=<span style="color:var(--c-val)">"color:red; font-size:1.2rem"</span><span style="color:var(--c-tag)">&gt;&lt;/p&gt;</span>
+<span style="color:var(--c-tag)">&lt;input</span> <span style="color:var(--c-attr)">type</span>=<span style="color:var(--c-val)">"text"</span> <span style="color:var(--c-attr)">disabled</span><span style="color:var(--c-tag)">&gt;</span></code>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 12 · SEMÁNTICA -->
+<div class="slide" data-i="11">
+  <div class="eyebrow">04 · HTML5 Semántico</div>
+  <h2 class="stitle">HTML Semántico — div vs. etiquetas semánticas</h2>
+  <div class="sem-grid">
+    <div>
+      <div class="sem-lbl" style="color:var(--red)">❌ Sin semántica — difícil de leer</div>
+<pre class="cb sem-bad"><span class="t">&lt;div</span> <span class="a">id</span>=<span class="v">"header"</span><span class="t">&gt;</span>
+  <span class="t">&lt;div</span> <span class="a">id</span>=<span class="v">"nav"</span><span class="t">&gt;</span>
+    <span class="t">&lt;a</span> <span class="a">href</span>=<span class="v">"#"</span><span class="t">&gt;</span>Inicio<span class="t">&lt;/a&gt;</span>
+  <span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;div</span> <span class="a">id</span>=<span class="v">"content"</span><span class="t">&gt;</span>
+  <span class="t">&lt;div</span> <span class="a">id</span>=<span class="v">"post"</span><span class="t">&gt;</span>
+    <span class="t">&lt;h2&gt;</span>Artículo<span class="t">&lt;/h2&gt;</span>
+    <span class="t">&lt;p&gt;</span>Contenido...<span class="t">&lt;/p&gt;</span>
+  <span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;div</span> <span class="a">id</span>=<span class="v">"footer"</span><span class="t">&gt;</span>...<span class="t">&lt;/div&gt;</span></pre>
+      <p class="sem-note">✗ SEO pobre &nbsp;·&nbsp; ✗ Accesibilidad baja &nbsp;·&nbsp; ✗ Difícil de mantener</p>
+    </div>
+    <div>
+      <div class="sem-lbl" style="color:var(--green)">✅ Con semántica HTML5 — auto-documentado</div>
+<pre class="cb sem-ok"><span class="t">&lt;header&gt;</span>
+  <span class="t">&lt;nav&gt;</span>
+    <span class="t">&lt;a</span> <span class="a">href</span>=<span class="v">"#"</span><span class="t">&gt;</span>Inicio<span class="t">&lt;/a&gt;</span>
+  <span class="t">&lt;/nav&gt;</span>
+<span class="t">&lt;/header&gt;</span>
+<span class="t">&lt;main&gt;</span>
+  <span class="t">&lt;article&gt;</span>
+    <span class="t">&lt;h2&gt;</span>Artículo<span class="t">&lt;/h2&gt;</span>
+    <span class="t">&lt;p&gt;</span>Contenido...<span class="t">&lt;/p&gt;</span>
+  <span class="t">&lt;/article&gt;</span>
+<span class="t">&lt;/main&gt;</span>
+<span class="t">&lt;footer&gt;</span>...<span class="t">&lt;/footer&gt;</span></pre>
+      <p class="sem-note" style="color:var(--green)">✓ Mejor SEO &nbsp;·&nbsp; ✓ Accesible &nbsp;·&nbsp; ✓ Google lo entiende</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 13 · FORMULARIOS + INPUT TYPES -->
+<div class="slide" data-i="12">
+  <div class="eyebrow">05 · Formularios</div>
+  <h2 class="stitle">Formularios HTML — &lt;form&gt; e &lt;input&gt;</h2>
+  <div class="two-col" style="gap:22px;">
+    <div class="col">
+<pre class="cb"><span class="t">&lt;form</span>
+  <span class="a">action</span>=<span class="v">"/procesar"</span>
+  <span class="a">method</span>=<span class="v">"POST"</span><span class="t">&gt;</span>
+
+  <span class="c">&lt;!-- label vinculado al input por id --&gt;</span>
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"nombre"</span><span class="t">&gt;</span>Nombre:<span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;input</span>
+    <span class="a">type</span>=<span class="v">"text"</span>
+    <span class="a">id</span>=<span class="v">"nombre"</span>
+    <span class="a">name</span>=<span class="v">"nombre"</span>
+    <span class="a">placeholder</span>=<span class="v">"Juan García"</span>
+    <span class="a">required</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+      <div style="display:flex;gap:8px;margin-top:10px;">
+        <div style="flex:1;background:var(--surf);border:1px solid rgba(59,130,246,.25);border-radius:8px;padding:10px;">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--acc);letter-spacing:1.5px;margin-bottom:5px;">GET</div>
+          <div style="font-size:.73rem;color:var(--muted);line-height:1.45;">Datos en URL. Cacheable. Para búsquedas.</div>
+        </div>
+        <div style="flex:1;background:var(--surf);border:1px solid rgba(34,211,238,.25);border-radius:8px;padding:10px;">
+          <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:1.5px;margin-bottom:5px;">POST</div>
+          <div style="font-size:.73rem;color:var(--muted);line-height:1.45;">Datos en el body. Para datos sensibles.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">input type=&quot;...&quot;</div>
+      <div class="fc-grid" style="grid-template-columns:1fr 1fr 1fr;gap:8px;">
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">text</div>
+          <input type="text" placeholder="Juan García">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">password</div>
+          <input type="password" placeholder="••••••••">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">email</div>
+          <input type="email" placeholder="a@b.com">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">tel</div>
+          <input type="tel" placeholder="+54 351...">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">number</div>
+          <input type="number" placeholder="0" style="width:100%">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">date</div>
+          <input type="date">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">range</div>
+          <input type="range" min="1" max="10" value="6" style="width:100%;accent-color:var(--acc)">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">color</div>
+          <input type="color" value="#3b82f6" style="width:44px;height:28px;padding:2px;cursor:pointer">
+        </div>
+        <div class="fc-card" style="padding:10px">
+          <div class="fc-ttl" style="font-size:8px">hidden</div>
+          <div style="font-size:.7rem;color:var(--muted);line-height:1.4;">No visible. Envía valor oculto.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 14 · TEXTAREA Y SELECT -->
+<div class="slide" data-i="13">
+  <div class="eyebrow">05 · Formularios</div>
+  <h2 class="stitle">Formularios — &lt;textarea&gt; y &lt;select&gt;</h2>
+  <div class="two-col" style="gap:24px;">
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">&lt;textarea&gt; — texto multilínea</div>
+<pre class="cb"><span class="t">&lt;form</span> <span class="a">action</span>=<span class="v">"/procesar"</span> <span class="a">method</span>=<span class="v">"POST"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"msg"</span><span class="t">&gt;</span>Mensaje:<span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;textarea</span>
+    <span class="a">id</span>=<span class="v">"msg"</span>
+    <span class="a">name</span>=<span class="v">"mensaje"</span>
+    <span class="a">rows</span>=<span class="v">"5"</span>
+    <span class="a">cols</span>=<span class="v">"40"</span>
+    <span class="a">placeholder</span>=<span class="v">"Escriba aquí..."</span>
+    <span class="a">minlength</span>=<span class="v">"10"</span>
+    <span class="a">required</span><span class="t">&gt;</span>
+  <span class="t">&lt;/textarea&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px;">
+        <div class="fc-ttl">Vista previa</div>
+        <span class="fc-label">Mensaje</span>
+        <textarea placeholder="Escriba su mensaje aquí..." style="height:70px;width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none;resize:none"></textarea>
+      </div>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">&lt;select&gt; — lista desplegable</div>
+<pre class="cb"><span class="t">&lt;form</span> <span class="a">action</span>=<span class="v">"/procesar"</span> <span class="a">method</span>=<span class="v">"POST"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"pais"</span><span class="t">&gt;</span>País:<span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;select</span>
+    <span class="a">id</span>=<span class="v">"pais"</span>
+    <span class="a">name</span>=<span class="v">"pais"</span>
+    <span class="a">required</span><span class="t">&gt;</span>
+    <span class="c">&lt;!-- value="" actúa de placeholder --&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">""</span><span class="t">&gt;</span>— Seleccionar —<span class="t">&lt;/option&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"AR"</span><span class="t">&gt;</span>Argentina<span class="t">&lt;/option&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"MX"</span><span class="t">&gt;</span>México<span class="t">&lt;/option&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"ES"</span><span class="t">&gt;</span>España<span class="t">&lt;/option&gt;</span>
+  <span class="t">&lt;/select&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px;">
+        <div class="fc-ttl">Vista previa</div>
+        <span class="fc-label">País de residencia</span>
+        <select style="width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none">
+          <option value="">— Seleccionar —</option>
+          <option value="AR">Argentina</option>
+          <option value="MX">México</option>
+          <option value="ES">España</option>
+        </select>
+        <p style="font-size:.72rem;color:var(--muted);margin-top:8px;line-height:1.5;">💡 El <strong style="color:var(--txt)">value</strong> de cada option es lo que llega al servidor, no el texto visible.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 15 · RADIO Y CHECKBOX -->
+<div class="slide" data-i="14">
+  <div class="eyebrow">05 · Formularios</div>
+  <h2 class="stitle">input type="radio" &amp; input type="checkbox"</h2>
+  <div class="two-col" style="gap:24px;">
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">input type="radio" — selección única</div>
+<pre class="cb"><span class="t">&lt;form</span> <span class="a">action</span>=<span class="v">"/procesar"</span> <span class="a">method</span>=<span class="v">"POST"</span><span class="t">&gt;</span>
+
+  <span class="c">&lt;!-- mismo "name" = mismo grupo --&gt;</span>
+  <span class="c">&lt;!-- solo uno del grupo puede estar activo --&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span>
+      <span class="a">type</span>=<span class="v">"radio"</span>
+      <span class="a">name</span>=<span class="v">"documento"</span>
+      <span class="a">value</span>=<span class="v">"dni"</span>
+      <span class="a">checked</span><span class="t">&gt;</span>
+    DNI
+  <span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span>
+      <span class="a">type</span>=<span class="v">"radio"</span>
+      <span class="a">name</span>=<span class="v">"documento"</span>
+      <span class="a">value</span>=<span class="v">"pasaporte"</span><span class="t">&gt;</span>
+    Pasaporte
+  <span class="t">&lt;/label&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">Vista previa</div>
+        <label class="fc-row"><input type="radio" name="d1" checked> DNI</label>
+        <label class="fc-row"><input type="radio" name="d1"> Pasaporte</label>
+        <label class="fc-row"><input type="radio" name="d1"> Libreta Cívica</label>
+      </div>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;">input type="checkbox" — selección múltiple</div>
+<pre class="cb"><span class="t">&lt;form</span> <span class="a">action</span>=<span class="v">"/procesar"</span> <span class="a">method</span>=<span class="v">"POST"</span><span class="t">&gt;</span>
+
+  <span class="c">&lt;!-- cada checkbox es independiente --&gt;</span>
+  <span class="c">&lt;!-- pueden estar varios activos a la vez --&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span>
+      <span class="a">type</span>=<span class="v">"checkbox"</span>
+      <span class="a">name</span>=<span class="v">"extras"</span>
+      <span class="a">value</span>=<span class="v">"airbag"</span>
+      <span class="a">checked</span><span class="t">&gt;</span>
+    Airbag
+  <span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span>
+      <span class="a">type</span>=<span class="v">"checkbox"</span>
+      <span class="a">name</span>=<span class="v">"acepto"</span>
+      <span class="a">value</span>=<span class="v">"si"</span>
+      <span class="a">required</span><span class="t">&gt;</span>
+    Acepto los términos
+  <span class="t">&lt;/label&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">Vista previa</div>
+        <label class="fc-row"><input type="checkbox" checked> Airbag</label>
+        <label class="fc-row"><input type="checkbox" checked> Dirección asistida</label>
+        <label class="fc-row"><input type="checkbox"> GPS integrado</label>
+        <label class="fc-row" style="margin-top:8px;border-top:1px solid var(--bd);padding-top:8px;"><input type="checkbox" required> Acepto los términos y condiciones</label>
+      </div>
+    </div>
+  </div>
+  <div style="margin-top:14px;background:rgba(34,211,238,.07);border:1px solid rgba(34,211,238,.2);border-radius:8px;padding:10px 14px;font-size:.8rem;color:#94a3b8;width:100%">
+    💡 <strong style="color:var(--txt)">Clave:</strong> siempre envolver el <code style="color:var(--acc2)">&lt;input&gt;</code> dentro del <code style="color:var(--acc2)">&lt;label&gt;</code> — así al hacer clic en el texto también se activa el control.
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 16 · COOKIES / LOCALSTORAGE / SESSIONSTORAGE -->
+<div class="slide" data-i="15" style="padding:38px 52px;">
+  <div class="eyebrow">06 · Almacenamiento en el Browser</div>
+  <h2 class="stitle" style="margin-bottom:16px;">Cookies · LocalStorage · SessionStorage</h2>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;width:100%;">
+
+    <!-- COOKIES -->
+    <div class="storage-card ani-1" style="border-top:3px solid var(--acc3)">
+      <div class="storage-header" style="background:rgba(245,158,11,.1);color:var(--acc3)">🍪 Cookie</div>
+      <div class="storage-body" style="padding:10px 14px;">
+        <div class="storage-row"><span class="sk">Acceso desde</span><span class="sv good">Servidor + JS</span></div>
+        <div class="storage-row"><span class="sk">Viaja al servidor</span><span class="sv good">✓ En cada request</span></div>
+        <div class="storage-row"><span class="sk">Tamaño</span><span class="sv bad">~4 KB</span></div>
+        <div class="storage-row"><span class="sk">Expiración</span><span class="sv">Configurable</span></div>
+        <div class="storage-row"><span class="sk">Cierre de tab</span><span class="sv good">Persiste</span></div>
+        <div class="storage-row"><span class="sk">Uso típico</span><span class="sv" style="font-size:.68rem">Sesión, auth, tracking</span></div>
+<pre class="cb" style="margin-top:10px;font-size:.68rem;padding:9px 12px;line-height:1.7"><span class="c">// Crear desde JS</span>
+document.cookie =
+  <span class="v">"user=Juan; path=/; max-age=3600"</span>;
+
+<span class="c">// Leer</span>
+console.log(document.cookie);
+<span class="c">// "user=Juan; tema=dark"</span>
+
+<span class="c">// Servidor la puede crear:</span>
+<span class="c">// Set-Cookie: sid=abc; HttpOnly</span></pre>
+      </div>
+    </div>
+
+    <!-- LOCAL STORAGE -->
+    <div class="storage-card ani-2" style="border-top:3px solid var(--acc2)">
+      <div class="storage-header" style="background:rgba(34,211,238,.1);color:var(--acc2)">💾 LocalStorage</div>
+      <div class="storage-body" style="padding:10px 14px;">
+        <div class="storage-row"><span class="sk">Acceso desde</span><span class="sv">Solo JavaScript</span></div>
+        <div class="storage-row"><span class="sk">Viaja al servidor</span><span class="sv bad">✗ Nunca</span></div>
+        <div class="storage-row"><span class="sk">Tamaño</span><span class="sv good">5–10 MB</span></div>
+        <div class="storage-row"><span class="sk">Expiración</span><span class="sv good">Nunca expira</span></div>
+        <div class="storage-row"><span class="sk">Cierre de tab</span><span class="sv good">Persiste</span></div>
+        <div class="storage-row"><span class="sk">Uso típico</span><span class="sv" style="font-size:.68rem">Preferencias, carrito</span></div>
+<pre class="cb" style="margin-top:10px;font-size:.68rem;padding:9px 12px;line-height:1.7"><span class="c">// Guardar</span>
+localStorage.setItem(<span class="v">"tema"</span>, <span class="v">"dark"</span>);
+
+<span class="c">// Recuperar</span>
+<span class="k">const</span> t = localStorage.getItem(<span class="v">"tema"</span>);
+
+<span class="c">// Eliminar</span>
+localStorage.removeItem(<span class="v">"tema"</span>);
+
+<span class="c">// DevTools → Application</span>
+<span class="c">//   → Local Storage</span></pre>
+      </div>
+    </div>
+
+    <!-- SESSION STORAGE -->
+    <div class="storage-card ani-3" style="border-top:3px solid var(--purple)">
+      <div class="storage-header" style="background:rgba(167,139,250,.1);color:var(--purple)">🗂️ SessionStorage</div>
+      <div class="storage-body" style="padding:10px 14px;">
+        <div class="storage-row"><span class="sk">Acceso desde</span><span class="sv">Solo JavaScript</span></div>
+        <div class="storage-row"><span class="sk">Viaja al servidor</span><span class="sv bad">✗ Nunca</span></div>
+        <div class="storage-row"><span class="sk">Tamaño</span><span class="sv good">5–10 MB</span></div>
+        <div class="storage-row"><span class="sk">Expiración</span><span class="sv bad">Al cerrar la pestaña</span></div>
+        <div class="storage-row"><span class="sk">Cierre de tab</span><span class="sv bad">Se borra</span></div>
+        <div class="storage-row"><span class="sk">Uso típico</span><span class="sv" style="font-size:.68rem">Wizard, pasos de form</span></div>
+<pre class="cb" style="margin-top:10px;font-size:.68rem;padding:9px 12px;line-height:1.7"><span class="c">// Misma API que localStorage</span>
+sessionStorage.setItem(<span class="v">"paso"</span>, <span class="v">"2"</span>);
+
+<span class="k">const</span> p = sessionStorage.getItem(<span class="v">"paso"</span>);
+
+sessionStorage.removeItem(<span class="v">"paso"</span>);
+
+<span class="c">// Diferencia clave: los datos</span>
+<span class="c">// desaparecen al cerrar la tab</span></pre>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 17 · MULTIMEDIA -->
+<div class="slide" data-i="16">
+  <div class="eyebrow">06 · HTML5 Multimedia</div>
+  <h2 class="stitle">Audio, Video &amp; Canvas / SVG</h2>
+  <div class="two-col" style="gap:24px;">
+    <div class="col">
+<pre class="cb"><span class="c">&lt;!-- Video con controles nativos --&gt;</span>
+<span class="t">&lt;video</span>
+  <span class="a">width</span>=<span class="v">"640"</span>
+  <span class="a">height</span>=<span class="v">"360"</span>
+  <span class="a">controls</span><span class="t">&gt;</span>
+  <span class="t">&lt;source</span>
+    <span class="a">src</span>=<span class="v">"pelicula.mp4"</span>
+    <span class="a">type</span>=<span class="v">"video/mp4"</span><span class="t">&gt;</span>
+  <span class="t">&lt;source</span>
+    <span class="a">src</span>=<span class="v">"pelicula.ogg"</span>
+    <span class="a">type</span>=<span class="v">"video/ogg"</span><span class="t">&gt;</span>
+<span class="t">&lt;/video&gt;</span>
+
+<span class="c">&lt;!-- Audio con controles --&gt;</span>
+<span class="t">&lt;audio</span> <span class="a">controls</span><span class="t">&gt;</span>
+  <span class="t">&lt;source</span>
+    <span class="a">src</span>=<span class="v">"musica.mp3"</span>
+    <span class="a">type</span>=<span class="v">"audio/mpeg"</span><span class="t">&gt;</span>
+<span class="t">&lt;/audio&gt;</span></pre>
+    </div>
+    <div class="col">
+<pre class="cb"><span class="c">&lt;!-- SVG: gráfico vectorial inline --&gt;</span>
+<span class="t">&lt;svg</span>
+  <span class="a">width</span>=<span class="v">"100"</span>
+  <span class="a">height</span>=<span class="v">"100"</span><span class="t">&gt;</span>
+  <span class="t">&lt;circle</span>
+    <span class="a">cx</span>=<span class="v">"50"</span> <span class="a">cy</span>=<span class="v">"50"</span> <span class="a">r</span>=<span class="v">"40"</span>
+    <span class="a">fill</span>=<span class="v">"#3b82f6"</span><span class="t">/&gt;</span>
+<span class="t">&lt;/svg&gt;</span>
+
+<span class="c">&lt;!-- Canvas: se dibuja con JavaScript --&gt;</span>
+<span class="t">&lt;canvas</span>
+  <span class="a">id</span>=<span class="v">"miCanvas"</span>
+  <span class="a">width</span>=<span class="v">"200"</span>
+  <span class="a">height</span>=<span class="v">"100"</span><span class="t">&gt;</span>
+<span class="t">&lt;/canvas&gt;</span>
+
+<span class="c">// JS para dibujar en Canvas:</span>
+<span class="k">const</span> ctx = document
+  .getElementById(<span class="v">"miCanvas"</span>)
+  .getContext(<span class="v">"2d"</span>);
+ctx.fillStyle = <span class="v">"#3b82f6"</span>;
+ctx.fillRect(<span class="v">10</span>, <span class="v">10</span>, <span class="v">180</span>, <span class="v">80</span>);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 18 · DEVTOOLS -->
+<div class="slide" data-i="17">
+  <div class="eyebrow">07 · DevTools</div>
+  <h2 class="stitle">DevTools del Navegador</h2>
+  <div class="two-col" style="gap:22px;">
+    <div class="col-sm">
+      <div class="grid g2" style="gap:10px;margin-bottom:14px;">
+        <div class="card" style="padding:13px"><div class="ct" style="font-size:.82rem">🔍 Elements</div><div class="cd" style="font-size:.74rem">Inspeccionar y editar el DOM en vivo.</div></div>
+        <div class="card" style="padding:13px"><div class="ct" style="font-size:.82rem">🌐 Network</div><div class="cd" style="font-size:.74rem">Ver requests HTTP, payloads y tiempos.</div></div>
+        <div class="card" style="padding:13px"><div class="ct" style="font-size:.82rem">⚙️ Console</div><div class="cd" style="font-size:.74rem">Ejecutar JS, ver errores y logs.</div></div>
+        <div class="card" style="padding:13px"><div class="ct" style="font-size:.82rem">💾 Application</div><div class="cd" style="font-size:.74rem">LocalStorage, Cookies, IndexedDB.</div></div>
+      </div>
+      <div style="font-size:.79rem;color:var(--muted);line-height:1.75;">
+        Abrir: <kbd>F12</kbd> · <kbd>Ctrl+Shift+I</kbd><br>
+        Inspeccionar: <kbd>Ctrl+Shift+C</kbd><br>
+        Consola rápida: <kbd>Ctrl+Shift+J</kbd>
+      </div>
+    </div>
+    <div class="col">
+      <div class="dt-window">
+        <div class="dt-tabs">
+          <div class="dt-tab on">Elements</div>
+          <div class="dt-tab">Network</div>
+          <div class="dt-tab">Console</div>
+          <div class="dt-tab">Application</div>
+        </div>
+        <div class="dt-pane">
+<span class="dt-t">&lt;!DOCTYPE html&gt;</span>
+<span class="dt-t">&lt;html</span> <span class="dt-a">lang</span>=<span class="dt-v">"es"</span><span class="dt-t">&gt;</span>
+<span class="dt-indent1"><span class="dt-t">&lt;head&gt;</span></span>
+<span class="dt-indent2"><span class="dt-t">&lt;meta</span> <span class="dt-a">charset</span>=<span class="dt-v">"UTF-8"</span><span class="dt-t">&gt;</span></span>
+<span class="dt-indent2"><span class="dt-t">&lt;title&gt;</span>DDS 2025<span class="dt-t">&lt;/title&gt;</span></span>
+<span class="dt-indent1"><span class="dt-t">&lt;/head&gt;</span></span>
+<span class="dt-indent1">▶ <span class="dt-t">&lt;body&gt;</span> <span class="dt-c">== $0</span></span>
+<span class="dt-indent2">▶ <span class="dt-t">&lt;header&gt;</span>...<span class="dt-t">&lt;/header&gt;</span></span>
+<span class="dt-indent2">▼ <span class="dt-t">&lt;main&gt;</span></span>
+<span class="dt-indent3"><span class="dt-t">&lt;h1&gt;</span>Hola Mundo<span class="dt-t">&lt;/h1&gt;</span></span>
+<span class="dt-indent3"><span class="dt-t">&lt;p&gt;</span>Primer párrafo<span class="dt-t">&lt;/p&gt;</span></span>
+<span class="dt-indent2"><span class="dt-t">&lt;/main&gt;</span></span>
+<span class="dt-indent2">▶ <span class="dt-t">&lt;footer&gt;</span>...<span class="dt-t">&lt;/footer&gt;</span></span>
+<span class="dt-indent1"><span class="dt-t">&lt;/body&gt;</span></span>
+<span class="dt-t">&lt;/html&gt;</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 19 · VS CODE TIPS -->
+<div class="slide" data-i="18">
+  <div class="eyebrow">08 · VS Code</div>
+  <h2 class="stitle">VS Code — Tips y atajos para HTML</h2>
+  <div class="vsc-grid">
+
+    <!-- EMMET -->
+    <div class="vsc-section">
+      <div class="vsc-ttl">⚡ Emmet — abreviaciones HTML</div>
+      <div class="emmet-row ani-1"><span class="emmet-in">!</span><span class="emmet-arrow">Tab →</span><span class="emmet-out">Esqueleto HTML5 completo</span></div>
+      <div class="emmet-row ani-1"><span class="emmet-in">div.card</span><span class="emmet-arrow">Tab →</span><span class="emmet-out">&lt;div class="card"&gt;&lt;/div&gt;</span></div>
+      <div class="emmet-row ani-2"><span class="emmet-in">ul&gt;li*3</span><span class="emmet-arrow">Tab →</span><span class="emmet-out">&lt;ul&gt; con 3 &lt;li&gt;</span></div>
+      <div class="emmet-row ani-2"><span class="emmet-in">a[href="#"]</span><span class="emmet-arrow">Tab →</span><span class="emmet-out">&lt;a href="#"&gt;&lt;/a&gt;</span></div>
+      <div class="emmet-row ani-3"><span class="emmet-in">form&gt;input+button</span><span class="emmet-arrow">Tab →</span><span class="emmet-out">form con input y button</span></div>
+      <div class="emmet-row ani-3"><span class="emmet-in">h1{Título}</span><span class="emmet-arrow">Tab →</span><span class="emmet-out">&lt;h1&gt;Título&lt;/h1&gt;</span></div>
+    </div>
+
+    <!-- SHORTCUTS + EXTENSIONS -->
+    <div class="vsc-section">
+      <div class="vsc-ttl">⌨️ Atajos útiles</div>
+      <div class="shortcut-row ani-1"><kbd>Alt+Shift+F</kbd><span class="emmet-arrow"></span><span class="shortcut-desc">Formatear el documento completo</span></div>
+      <div class="shortcut-row ani-1"><kbd>Ctrl+D</kbd><span class="emmet-arrow"></span><span class="shortcut-desc">Seleccionar la siguiente ocurrencia igual</span></div>
+      <div class="shortcut-row ani-2"><kbd>Ctrl+/</kbd><span class="emmet-arrow"></span><span class="shortcut-desc">Comentar / descomentar línea</span></div>
+      <div class="shortcut-row ani-2"><kbd>Alt+↑↓</kbd><span class="emmet-arrow"></span><span class="shortcut-desc">Mover línea hacia arriba / abajo</span></div>
+      <div class="shortcut-row ani-3"><kbd>Ctrl+`</kbd><span class="emmet-arrow"></span><span class="shortcut-desc">Abrir/cerrar terminal integrada</span></div>
+
+      <div class="vsc-ttl" style="margin-top:14px;">🧩 Extensiones recomendadas</div>
+      <div class="ext-row ani-1"><div class="ext-icon">🌐</div><div><div class="ext-name">Live Server</div><div class="ext-desc">Recarga automática al guardar (Alt+L Alt+O)</div></div></div>
+      <div class="ext-row ani-2"><div class="ext-icon">🏷️</div><div><div class="ext-name">Auto Rename Tag</div><div class="ext-desc">Renombra la etiqueta de cierre al cambiar la apertura</div></div></div>
+      <div class="ext-row ani-3"><div class="ext-icon">✨</div><div><div class="ext-name">Prettier</div><div class="ext-desc">Formatea HTML/CSS/JS con un estilo consistente</div></div></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ SLIDE 20 · CIERRE -->
+<div class="slide cover" data-i="19">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">Recursos &amp; Próxima clase</div>
+  <h1 class="cover-h1" style="font-size:3.5rem">¿Preguntas?</h1>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin:22px 0;animation:fadeIn .5s ease both .3s">
+    <span class="pill pb">MDN Web Docs</span>
+    <span class="pill pc">W3Schools</span>
+    <span class="pill pa">VS Code + Live Server</span>
+    <span class="pill pg">labsys.frc.utn.edu.ar</span>
+  </div>
+  <p class="cover-sub">Próxima clase: <strong style="color:var(--txt)">CSS — Selectores, Box Model y Layouts</strong></p>
+  <div class="cover-meta">Demo: formulario de contacto &nbsp;·&nbsp; Ejercicio disponible en el repositorio</div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV -->
+<div id="nav">
+  <button id="bp">&#8592;</button>
+  <span id="snum">1 / 20</span>
+  <button id="bn">&#8594;</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total  = slides.length;
+const bar    = document.getElementById('progress');
+const num    = document.getElementById('snum');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  num.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+}
+
+document.getElementById('bn').onclick = () => goto(cur + 1);
+document.getElementById('bp').onclick = () => goto(cur - 1);
+
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); goto(cur + 1); }
+  if (['ArrowLeft','ArrowUp'].includes(e.key))         { e.preventDefault(); goto(cur - 1); }
+});
+
+let tx = 0;
+document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+document.addEventListener('touchend',   e => {
+  const d = tx - e.changedTouches[0].clientX;
+  if (Math.abs(d) > 50) goto(d > 0 ? cur + 1 : cur - 1);
+});
+
+goto(0);
+</script>
+</body>
+</html>
