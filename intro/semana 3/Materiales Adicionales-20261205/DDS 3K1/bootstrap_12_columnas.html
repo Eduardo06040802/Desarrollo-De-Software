@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bootstrap: sistema de 12 columnas</title>
+  <style>
+    :root{
+      --bg:#0f172a;
+      --card:#ffffff;
+      --text:#0f172a;
+      --muted:#475569;
+      --blue:#2563eb;
+      --cyan:#06b6d4;
+      --green:#10b981;
+      --orange:#f59e0b;
+      --pink:#ec4899;
+      --violet:#8b5cf6;
+      --gray:#e2e8f0;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg,#0f172a,#1e293b 45%,#111827);
+      color:#fff;
+    }
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:20;
+      background:rgba(15,23,42,.88);
+      backdrop-filter: blur(10px);
+      border-bottom:1px solid rgba(255,255,255,.12);
+      padding:12px 20px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      flex-wrap:wrap;
+    }
+    .topbar h1{
+      font-size:18px;
+      margin:0;
+    }
+    .nav{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+    .nav a{
+      color:white;
+      text-decoration:none;
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(255,255,255,.10);
+      font-size:14px;
+    }
+    .nav a:hover{background:rgba(255,255,255,.18)}
+    .deck{
+      width:min(1100px, calc(100% - 32px));
+      margin:24px auto 60px;
+      display:grid;
+      gap:26px;
+    }
+    .slide{
+      min-height:80vh;
+      background:#fff;
+      color:var(--text);
+      border-radius:28px;
+      padding:44px;
+      box-shadow:0 30px 80px rgba(0,0,0,.28);
+      position:relative;
+      overflow:hidden;
+    }
+    .slide::after{
+      content:attr(data-slide);
+      position:absolute;
+      right:22px;
+      bottom:18px;
+      font-size:14px;
+      color:#64748b;
+      font-weight:bold;
+    }
+    .eyebrow{
+      display:inline-block;
+      padding:8px 14px;
+      border-radius:999px;
+      font-size:14px;
+      font-weight:bold;
+      color:white;
+      margin-bottom:18px;
+    }
+    .eyebrow.blue{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+    .eyebrow.green{background:linear-gradient(90deg,var(--green),#34d399)}
+    .eyebrow.orange{background:linear-gradient(90deg,var(--orange),#fb7185)}
+    .eyebrow.pink{background:linear-gradient(90deg,var(--pink),var(--violet))}
+    h2{
+      margin:0 0 12px 0;
+      font-size:42px;
+      line-height:1.08;
+    }
+    p.lead{
+      font-size:22px;
+      color:var(--muted);
+      margin:0 0 24px 0;
+    }
+    p, li{font-size:20px; line-height:1.5}
+    .grid-12{
+      display:grid;
+      grid-template-columns:repeat(12,1fr);
+      gap:8px;
+      margin:26px 0 18px;
+    }
+    .cell{
+      background:linear-gradient(180deg,#93c5fd,#3b82f6);
+      color:white;
+      text-align:center;
+      padding:18px 0;
+      border-radius:14px;
+      font-weight:bold;
+      font-size:20px;
+      box-shadow: inset 0 -8px 16px rgba(0,0,0,.08);
+    }
+    .example-stack{
+      display:grid;
+      gap:18px;
+      margin-top:20px;
+    }
+    .example-row{
+      display:grid;
+      gap:10px;
+      align-items:center;
+    }
+    .label{
+      font-size:18px;
+      font-weight:bold;
+      color:#334155;
+      margin-bottom:4px;
+    }
+    .bar12{
+      display:grid;
+      grid-template-columns:repeat(12,1fr);
+      gap:8px;
+    }
+    .seg{
+      padding:18px 10px;
+      border-radius:14px;
+      color:white;
+      text-align:center;
+      font-weight:bold;
+      font-size:18px;
+    }
+    .blue{background:linear-gradient(90deg,#3b82f6,#2563eb)}
+    .green{background:linear-gradient(90deg,#10b981,#059669)}
+    .orange{background:linear-gradient(90deg,#f59e0b,#ea580c)}
+    .pink{background:linear-gradient(90deg,#ec4899,#db2777)}
+    .violet{background:linear-gradient(90deg,#8b5cf6,#7c3aed)}
+    .note{
+      margin-top:18px;
+      padding:18px 20px;
+      border-left:6px solid var(--orange);
+      background:#fff7ed;
+      border-radius:16px;
+      color:#7c2d12;
+      font-size:19px;
+    }
+    .breakpoints{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:16px;
+      margin-top:24px;
+    }
+    .bp{
+      border-radius:22px;
+      padding:22px 18px;
+      color:white;
+      min-height:190px;
+    }
+    .bp h3{margin:0 0 8px 0; font-size:34px}
+    .bp p{margin:6px 0; font-size:18px; color:rgba(255,255,255,.95)}
+    code, pre{
+      font-family: "Courier New", monospace;
+    }
+    pre{
+      background:#0f172a;
+      color:#e2e8f0;
+      padding:18px 20px;
+      border-radius:18px;
+      overflow:auto;
+      font-size:19px;
+      line-height:1.45;
+    }
+    .view-grid{
+      display:grid;
+      grid-template-columns:1.1fr .9fr;
+      gap:24px;
+      align-items:start;
+    }
+    .mini-demo{
+      display:grid;
+      gap:18px;
+    }
+    .phone,.tablet,.desktop,.wide{
+      border:2px solid #cbd5e1;
+      border-radius:22px;
+      padding:16px;
+      background:#f8fafc;
+    }
+    .demo-row{
+      display:grid;
+      gap:8px;
+      margin-top:10px;
+    }
+    .demo-col{
+      background:linear-gradient(90deg,#06b6d4,#2563eb);
+      color:white;
+      padding:14px;
+      border-radius:14px;
+      text-align:center;
+      font-weight:bold;
+    }
+    .phone .demo-row{grid-template-columns:1fr}
+    .tablet .demo-row{grid-template-columns:1fr 1fr}
+    .desktop .demo-row{grid-template-columns:1fr 1fr 1fr}
+    .wide .demo-row{grid-template-columns:1fr 1fr 1fr 1fr}
+    .mental{
+      display:grid;
+      grid-template-columns:repeat(5,1fr);
+      gap:14px;
+      margin-top:28px;
+    }
+    .mental .card{
+      border:2px solid var(--gray);
+      border-radius:22px;
+      padding:18px 16px;
+      background:linear-gradient(180deg,#ffffff,#f8fafc);
+      text-align:center;
+    }
+    .mental .card h3{
+      margin:0 0 8px 0;
+      font-size:28px;
+    }
+    .mental .card p{
+      font-size:18px;
+      color:var(--muted);
+      margin:0;
+    }
+    .footer-tip{
+      margin-top:26px;
+      padding:20px;
+      border-radius:20px;
+      background:linear-gradient(90deg,#eef2ff,#fdf2f8);
+      color:#312e81;
+      font-size:21px;
+      font-weight:bold;
+    }
+    @media (max-width: 900px){
+      .slide{padding:28px}
+      h2{font-size:34px}
+      p.lead{font-size:20px}
+      .breakpoints,.mental,.view-grid{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>Bootstrap: sistema de 12 columnas</h1>
+    <div class="nav">
+      <a href="#slide1">1</a>
+      <a href="#slide2">2</a>
+      <a href="#slide3">3</a>
+      <a href="#slide4">4</a>
+      <a href="#slide5">5</a>
+    </div>
+  </div>
+
+  <main class="deck">
+    <section class="slide" id="slide1" data-slide="Slide 1">
+      <span class="eyebrow blue">Bootstrap: el modelo de 12 columnas</span>
+      <h2>Cómo se distribuye el ancho y para qué sirven <strong>sm, md, lg y xl</strong></h2>
+      <p class="lead">Una fila = 12 espacios disponibles</p>
+
+      <div class="grid-12">
+        <div class="cell">1</div><div class="cell">2</div><div class="cell">3</div><div class="cell">4</div>
+        <div class="cell">5</div><div class="cell">6</div><div class="cell">7</div><div class="cell">8</div>
+        <div class="cell">9</div><div class="cell">10</div><div class="cell">11</div><div class="cell">12</div>
+      </div>
+
+      <ul>
+        <li>Bootstrap no posiciona elementos “a mano”.</li>
+        <li>Vos definís cuántas columnas ocupa cada bloque y desde qué tamaño de pantalla cambia.</li>
+        <li>Idea clave: en una misma fila podés repartir 12/12, 6+6, 4+4+4, 3+3+3+3.</li>
+      </ul>
+    </section>
+
+    <section class="slide" id="slide2" data-slide="Slide 2">
+      <span class="eyebrow green">Cómo se reparte la fila</span>
+      <h2>Cada bloque ocupa una parte de esas 12 columnas</h2>
+
+      <div class="example-stack">
+        <div class="example-row">
+          <div class="label">12 / 12</div>
+          <div class="bar12">
+            <div class="seg blue" style="grid-column: span 12;">col-12</div>
+          </div>
+        </div>
+
+        <div class="example-row">
+          <div class="label">6 + 6</div>
+          <div class="bar12">
+            <div class="seg green" style="grid-column: span 6;">col-6</div>
+            <div class="seg green" style="grid-column: span 6;">col-6</div>
+          </div>
+        </div>
+
+        <div class="example-row">
+          <div class="label">4 + 4 + 4</div>
+          <div class="bar12">
+            <div class="seg orange" style="grid-column: span 4;">col-4</div>
+            <div class="seg orange" style="grid-column: span 4;">col-4</div>
+            <div class="seg orange" style="grid-column: span 4;">col-4</div>
+          </div>
+        </div>
+
+        <div class="example-row">
+          <div class="label">3 + 3 + 3 + 3</div>
+          <div class="bar12">
+            <div class="seg pink" style="grid-column: span 3;">col-3</div>
+            <div class="seg pink" style="grid-column: span 3;">col-3</div>
+            <div class="seg pink" style="grid-column: span 3;">col-3</div>
+            <div class="seg pink" style="grid-column: span 3;">col-3</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="note">
+        Si la suma supera 12, Bootstrap baja el siguiente bloque a la línea de abajo.
+      </div>
+    </section>
+
+    <section class="slide" id="slide3" data-slide="Slide 3">
+      <span class="eyebrow orange">¿Para qué sirven sm, md, lg, xl?</span>
+      <h2>Son breakpoints: indican desde qué tamaño de pantalla aplicar un ancho</h2>
+
+      <div class="breakpoints">
+        <div class="bp blue">
+          <h3>sm</h3>
+          <p><strong>small</strong></p>
+          <p>Pantalla pequeña</p>
+        </div>
+        <div class="bp green">
+          <h3>md</h3>
+          <p><strong>medium</strong></p>
+          <p>Tablet / notebook chica</p>
+        </div>
+        <div class="bp orange">
+          <h3>lg</h3>
+          <p><strong>large</strong></p>
+          <p>Notebook / desktop</p>
+        </div>
+        <div class="bp violet">
+          <h3>xl</h3>
+          <p><strong>extra large</strong></p>
+          <p>Pantalla grande</p>
+        </div>
+      </div>
+
+      <pre>col-md-6  →  “desde tamaño md en adelante, esta columna ocupa 6 de 12”
+col-lg-3  →  “desde tamaño lg en adelante, esta columna ocupa 3 de 12”</pre>
+
+      <div class="note">
+        Importante: aplica desde ese breakpoint hacia arriba, hasta que otra clase lo reemplace.
+        O sea: no cambia el contenido; cambia el ancho de la columna según el dispositivo.
+      </div>
+    </section>
+
+    <section class="slide" id="slide4" data-slide="Slide 4">
+      <span class="eyebrow pink">Ejemplo real con breakpoints</span>
+      <h2>Un mismo bloque puede cambiar de ancho según crece la pantalla</h2>
+
+      <div class="view-grid">
+        <div>
+          <pre>&lt;div class="col-12 col-sm-6 col-md-4 col-lg-3"&gt;
+  Producto
+&lt;/div&gt;</pre>
+
+          <ul>
+            <li><strong>col-12</strong> → en celular ocupa todo el ancho</li>
+            <li><strong>col-sm-6</strong> → desde sm ocupa la mitad</li>
+            <li><strong>col-md-4</strong> → desde md ocupa 4 de 12</li>
+            <li><strong>col-lg-3</strong> → desde lg ocupa 3 de 12</li>
+          </ul>
+        </div>
+
+        <div class="mini-demo">
+          <div class="phone">
+            <strong>Celular</strong>
+            <div class="demo-row"><div class="demo-col">col-12 → 1 por fila</div></div>
+          </div>
+          <div class="tablet">
+            <strong>sm</strong>
+            <div class="demo-row">
+              <div class="demo-col">col-sm-6</div>
+              <div class="demo-col">col-sm-6</div>
+            </div>
+          </div>
+          <div class="desktop">
+            <strong>md</strong>
+            <div class="demo-row">
+              <div class="demo-col">col-md-4</div>
+              <div class="demo-col">col-md-4</div>
+              <div class="demo-col">col-md-4</div>
+            </div>
+          </div>
+          <div class="wide">
+            <strong>lg / xl</strong>
+            <div class="demo-row">
+              <div class="demo-col">col-lg-3</div>
+              <div class="demo-col">col-lg-3</div>
+              <div class="demo-col">col-lg-3</div>
+              <div class="demo-col">col-lg-3</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="slide" id="slide5" data-slide="Slide 5">
+      <span class="eyebrow blue">Regla mental para recordarlo</span>
+      <h2>Pensalo como <strong>“cuándo cambia el ancho”</strong></h2>
+
+      <div class="mental">
+        <div class="card">
+          <h3>col-12</h3>
+          <p>Siempre ocupa 12/12 → todo el ancho</p>
+        </div>
+        <div class="card">
+          <h3>col-sm-6</h3>
+          <p>Desde sm → la mitad</p>
+        </div>
+        <div class="card">
+          <h3>col-md-4</h3>
+          <p>Desde md → un tercio</p>
+        </div>
+        <div class="card">
+          <h3>col-lg-3</h3>
+          <p>Desde lg → un cuarto</p>
+        </div>
+        <div class="card">
+          <h3>col-xl-2</h3>
+          <p>Desde xl → 2 de 12</p>
+        </div>
+      </div>
+
+      <div class="footer-tip">
+        Resumen: sm, md, lg, xl sirven para definir desde qué tamaño de pantalla cambia el ancho de una columna.
+      </div>
+    </section>
+  </main>
+</body>
+</html>

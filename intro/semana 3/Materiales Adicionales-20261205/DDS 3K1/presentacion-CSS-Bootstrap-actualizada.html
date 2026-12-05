@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · Clase 04 — CSS, Maquetación Web y Bootstrap</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:46px 62px 74px; 
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .4s ease, transform .4s ease;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{
+  position:relative; font-size:clamp(2.7rem, 7vw, 4.8rem); line-height:1;
+  font-weight:900; margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.06rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.2rem; line-height:1.14; margin-bottom:22px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1000px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;
+}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}
+.card .cd{font-size:.87rem; color:var(--muted); line-height:1.55}
+.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}
+.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px;
+  padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.85rem; line-height:1.6;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:4px 10px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 6px 0 0; border:1px solid var(--line); color:var(--muted)}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.compare .box{border-radius:16px; padding:18px; border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%; border-collapse:separate; border-spacing:0 10px; font-size:.88rem}
+.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 6px}
+.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:13px 12px}
+.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.timeline{display:flex; flex-direction:column; gap:12px}
+.timeline .row{display:grid; grid-template-columns:70px 1fr; gap:14px; align-items:start}
+.timeline .yr{font-family:var(--mono); background:var(--surf2); color:var(--blue); padding:6px 10px; border-radius:999px; text-align:center; font-size:12px; border:1px solid var(--line)}
+.timeline .desc{background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+.mini-flex{display:flex; gap:12px; flex-wrap:wrap}
+.mini-flex .item{flex:1; min-width:180px; background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:16px}
+.bar{height:12px; border-radius:99px; overflow:hidden; background:rgba(255,255,255,.06); margin-top:10px}
+.bar span{display:block; height:100%; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.8rem}
+#nav{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;
+}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--cyan)}
+#num{font-family:var(--mono); color:var(--muted); min-width:42px; text-align:center; font-size:11px}
+.small{font-size:.82rem;color:var(--muted)}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)}
+@media (max-width: 1100px){
+  .g4,.g3,.g2,.compare{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  h2.stitle{font-size:1.8rem}
+  .slide{padding:34px 28px 80px}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">CSS, Maquetación Web<br>&amp; Bootstrap</div>
+  <p>Clase 04 · presentación visual, box model, display, flexbox y framework de interfaz</p>
+  <div class="meta">DDS · Cátedra Desarrollo de Software · Material adaptado desde Apunte05</div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Agenda</div>
+  <h2 class="stitle">Hoja de ruta de la clase</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">1. De HTML a CSS</div><div class="cd">Qué problema resuelve CSS y por qué la estructura semántica sigue siendo la base.</div></div>
+    <div class="card"><div class="ct">2. Sintaxis y selectores</div><div class="cd">Elemento, clase, id, combinadores y pseudo-clases introductorias.</div></div>
+    <div class="card"><div class="ct">3. Modelo de cajas</div><div class="cd">Contenido, padding, borde, margen y <code>box-sizing</code>.</div></div>
+    <div class="card"><div class="ct">4. Display y flujo</div><div class="cd">block, inline, inline-block y el salto a layouts más potentes.</div></div>
+    <div class="card"><div class="ct">5. Flexbox</div><div class="cd">Alineación, distribución y responsive básico para navegación y cards.</div></div>
+    <div class="card"><div class="ct">6. Bootstrap</div><div class="cd">CDN, grid, utilidades, formularios y comparación con CSS hecho a mano.</div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Idea central</div>
+  <h2 class="stitle">HTML estructura. CSS presentación. Bootstrap acelera.</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">HTML</div>
+      <p class="cd">Define el contenido y la semántica: <code>&lt;header&gt;</code>, <code>&lt;nav&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;section&gt;</code>, formularios y tablas.</p>
+      <div class="mini-flex" style="margin-top:12px">
+        <span class="pill">estructura</span><span class="pill">semántica</span><span class="pill">SEO</span><span class="pill">accesibilidad</span>
+      </div>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">CSS + Bootstrap</div>
+      <p class="cd">Controlan cómo se ve: tamaños, colores, tipografía, espaciado y disposición de cajas. Bootstrap ofrece clases listas para usar.</p>
+      <div class="mini-flex" style="margin-top:12px">
+        <span class="pill">color</span><span class="pill">márgenes</span><span class="pill">flex</span><span class="pill">grid</span><span class="pill">componentes</span>
+      </div>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">Todo en CSS tiene una caja alrededor. Entender esas cajas permite diseñar, alinear y depurar interfaces con criterio.</div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Sintaxis</div>
+  <h2 class="stitle">Una regla CSS tiene selector, propiedad y valor</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">styles.css</span>
+      <pre><span class="k">h1</span> {
+  <span class="k">color</span>: <span class="v">#2563eb</span>;
+  <span class="k">font-size</span>: <span class="v">2rem</span>;
+  <span class="k">margin-bottom</span>: <span class="v">12px</span>;
+}
+
+<span class="k">.card</span> {
+  <span class="k">background</span>: <span class="v">white</span>;
+  <span class="k">padding</span>: <span class="v">20px</span>;
+  <span class="k">border-radius</span>: <span class="v">12px</span>;
+}</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct">Selector</div><div class="cd">Indica a qué elemento o grupo de elementos se aplica la regla.</div></div>
+        <div class="card"><div class="ct">Propiedad</div><div class="cd">Qué aspecto visual se quiere modificar: color, tamaño, borde, alineación.</div></div>
+        <div class="card"><div class="ct">Valor</div><div class="cd">El dato concreto que recibe la propiedad: <code>blue</code>, <code>16px</code>, <code>flex</code>.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Selectores</div>
+  <h2 class="stitle">Arrancar simple: elemento, clase, id y descendencia</h2>
+  <table class="table">
+    <thead><tr><th>Selector</th><th>Ejemplo</th><th>Cuándo usarlo</th></tr></thead>
+    <tbody>
+      <tr><td>Elemento</td><td><code>p</code>, <code>h2</code>, <code>nav</code></td><td>Estilo general para un tipo de etiqueta.</td></tr>
+      <tr><td>Clase</td><td><code>.card</code>, <code>.boton</code></td><td>Estilo reutilizable en muchos elementos.</td></tr>
+      <tr><td>ID</td><td><code>#principal</code></td><td>Identificador único dentro de una página.</td></tr>
+      <tr><td>Descendencia</td><td><code>nav a</code></td><td>Solo enlaces que estén dentro de <code>nav</code>.</td></tr>
+      <tr><td>Pseudo-clase</td><td><code>a:hover</code></td><td>Estado del elemento cuando el usuario interactúa.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Box model</div>
+  <h2 class="stitle">Modelo de cajas: el mapa mental que más vas a usar</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="card" style="padding:24px">
+        <div style="border:18px solid rgba(77,163,255,.15); padding:18px; background:rgba(86,224,255,.08); border-radius:16px">
+          <div style="border:2px dashed rgba(245,158,11,.7); padding:22px; border-radius:12px">
+            <div style="background:rgba(34,197,94,.16); padding:28px; border-radius:10px; text-align:center; font-weight:800">CONTENT</div>
+            <div class="small" style="text-align:center; margin-top:10px"><span class="accent-green">contenido</span> · <span class="accent-amber">padding</span> · <span class="accent-blue">border</span> · margen externo</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <ul class="list">
+        <li><strong>Content:</strong> texto, imagen o contenido real del elemento.</li>
+        <li><strong>Padding:</strong> espacio interno entre contenido y borde.</li>
+        <li><strong>Border:</strong> límite visible de la caja.</li>
+        <li><strong>Margin:</strong> separación externa respecto a otras cajas.</li>
+        <li><strong>Regla práctica:</strong> aplicar <code>* { box-sizing: border-box; }</code> simplifica cálculos.</li>
+      </ul>
+      <span class="code-tab" style="margin-top:16px">recomendado</span>
+      <pre>* {
+  box-sizing: border-box;
+}
+
+.card {
+  width: 320px;
+  padding: 20px;
+  border: 1px solid #cbd5e1;
+}</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Flujo</div>
+  <h2 class="stitle">Block vs inline: cómo se comportan las cajas</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="ct accent-cyan">Block</div>
+      <div class="cd">Ocupa todo el ancho disponible, fuerza salto de línea y respeta <code>width</code> / <code>height</code>. Ejemplos: <code>&lt;div&gt;</code>, <code>&lt;p&gt;</code>, <code>&lt;section&gt;</code>.</div>
+      <div class="bar"><span style="width:100%"></span></div>
+    </div>
+    <div class="card">
+      <div class="ct accent-amber">Inline</div>
+      <div class="cd">No fuerza salto de línea y ocupa solo el ancho necesario. Ejemplos: <code>&lt;a&gt;</code>, <code>&lt;span&gt;</code>, <code>&lt;strong&gt;</code>.</div>
+      <div class="bar"><span style="width:36%; background:linear-gradient(90deg,var(--amber),#fcd34d)"></span></div>
+    </div>
+    <div class="card">
+      <div class="ct">inline-block</div>
+      <div class="cd">Permite que el elemento se comporte en línea, pero acepte dimensiones. Útil para chips, botones y cajas chicas.</div>
+    </div>
+    <div class="card">
+      <div class="ct">display cambia el juego</div>
+      <div class="cd">La propiedad <code>display</code> define el comportamiento externo de la caja y, en algunos casos, también la distribución interna de sus hijos.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Flexbox</div>
+  <h2 class="stitle">Cuando el contenedor pasa a ser flexible</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">layout.css</span>
+      <pre><span class="k">nav</span> {
+  <span class="k">display</span>: <span class="v">flex</span>;
+  <span class="k">justify-content</span>: <span class="v">space-between</span>;
+  <span class="k">align-items</span>: <span class="v">center</span>;
+  <span class="k">gap</span>: <span class="v">12px</span>;
+}
+
+<span class="k">.cards</span> {
+  <span class="k">display</span>: <span class="v">flex</span>;
+  <span class="k">flex-wrap</span>: <span class="v">wrap</span>;
+  <span class="k">gap</span>: <span class="v">16px</span>;
+}</pre>
+    </div>
+    <div class="col">
+      <div class="mini-flex">
+        <div class="item"><div class="ct">justify-content</div><div class="cd">Reparte el espacio en el eje principal.</div></div>
+        <div class="item"><div class="ct">align-items</div><div class="cd">Alinea ítems en el eje cruzado.</div></div>
+        <div class="item"><div class="ct">gap</div><div class="cd">Crea espacio limpio entre hijos.</div></div>
+        <div class="item"><div class="ct">flex-wrap</div><div class="cd">Permite bajar elementos a otra fila.</div></div>
+      </div>
+      <div class="footer-note">Idea didáctica: primero mostrar el problema visual; después resolverlo con dos o tres propiedades, no con veinte.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Responsive</div>
+  <h2 class="stitle">Responsive básico: una media query alcanza para entender el concepto</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">@media</span>
+      <pre>@media (<span class="k">max-width</span>: <span class="v">768px</span>) {
+  <span class="k">nav</span> {
+    <span class="k">flex-direction</span>: <span class="v">column</span>;
+    <span class="k">align-items</span>: <span class="v">stretch</span>;
+  }
+
+  <span class="k">.hero</span> {
+    <span class="k">padding</span>: <span class="v">24px 16px</span>;
+  }
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card"><div class="ct">Desktop first</div><div class="cd">Diseñás primero para escritorio y luego ajustás para anchos pequeños.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct">Señales de que falta responsive</div><div class="cd">Texto cortado, navegación horizontal imposible de usar, cards demasiado angostas o con overflow.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Demo visual</div>
+  <h2 class="stitle">Del HTML crudo a una interfaz prolija</h2>
+  <div class="timeline">
+    <div class="row"><div class="yr">01</div><div class="desc"><strong>Reset + tipografía</strong><div class="small">Agregar <code>box-sizing</code>, margen cero y una fuente base.</div></div></div>
+    <div class="row"><div class="yr">02</div><div class="desc"><strong>Header y navegación</strong><div class="small">Color de fondo, espaciado y disposición con flex.</div></div></div>
+    <div class="row"><div class="yr">03</div><div class="desc"><strong>Secciones tipo card</strong><div class="small">Borde, fondo, radio y sombra suave.</div></div></div>
+    <div class="row"><div class="yr">04</div><div class="desc"><strong>Formulario legible</strong><div class="small">Labels visibles, controles anchos y botón destacado.</div></div></div>
+    <div class="row"><div class="yr">05</div><div class="desc"><strong>Ajuste mobile</strong><div class="small">Stack vertical y reducción de padding con media query.</div></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Bootstrap</div>
+  <h2 class="stitle">Bootstrap: CSS y JS listos para acelerar la interfaz</h2>
+  <p class="lead">El apunte lo presenta como un framework con archivos CSS y JavaScript, instalable por CDN o manualmente. La clase lo usa como acelerador, no como reemplazo de comprender CSS.</p>
+  <span class="code-tab">CDN</span>
+  <pre>&lt;link href="<span class="v">https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css</span>" rel="stylesheet"&gt;
+&lt;script src="<span class="v">https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js</span>"&gt;&lt;/script&gt;</pre>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Bootstrap grid</div>
+  <h2 class="stitle">Container, row y columnas: el layout responsive en tres piezas</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">grid.html</span>
+      <pre>&lt;div class="<span class="v">container</span>"&gt;
+  &lt;div class="<span class="v">row g-3</span>"&gt;
+    &lt;div class="<span class="v">col-12 col-md-6 col-lg-4</span>"&gt;...&lt;/div&gt;
+    &lt;div class="<span class="v">col-12 col-md-6 col-lg-4</span>"&gt;...&lt;/div&gt;
+    &lt;div class="<span class="v">col-12 col-md-12 col-lg-4</span>"&gt;...&lt;/div&gt;
+  &lt;/div&gt;
+&lt;/div&gt;</pre>
+    </div>
+    <div class="col">
+      <div class="card"><div class="ct"><code>.container</code></div><div class="cd">Centra el contenido y agrega márgenes laterales coherentes.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct"><code>.row</code></div><div class="cd">Agrupa columnas y maneja gutters.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct"><code>.col-*</code></div><div class="cd">Define cuánto ocupa cada bloque según el breakpoint.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Bootstrap utilidades</div>
+  <h2 class="stitle">Mucho del trabajo repetitivo ya viene resuelto con clases</h2>
+  <div class="grid g4">
+    <div class="card"><div class="ct">Espaciado</div><div class="cd"><code>m-3</code>, <code>px-4</code>, <code>py-2</code></div></div>
+    <div class="card"><div class="ct">Display</div><div class="cd"><code>d-flex</code>, <code>d-none</code>, <code>d-md-block</code></div></div>
+    <div class="card"><div class="ct">Color</div><div class="cd"><code>text-primary</code>, <code>bg-light</code></div></div>
+    <div class="card"><div class="ct">Tipografía</div><div class="cd"><code>lead</code>, <code>fw-bold</code>, <code>text-center</code></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Formularios</div>
+  <h2 class="stitle">Bootstrap también mejora formularios sin escribir CSS desde cero</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">form-bootstrap.html</span>
+      <pre>&lt;label class="<span class="v">form-label</span>" for="email"&gt;Correo&lt;/label&gt;
+&lt;input class="<span class="v">form-control</span>" type="email" id="email"&gt;
+
+&lt;div class="<span class="v">form-check</span>"&gt;
+  &lt;input class="<span class="v">form-check-input</span>" type="checkbox" id="ok"&gt;
+  &lt;label class="<span class="v">form-check-label</span>" for="ok"&gt;Acepto términos&lt;/label&gt;
+&lt;/div&gt;
+
+&lt;button class="<span class="v">btn btn-primary</span>"&gt;Enviar&lt;/button&gt;</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct"><code>.form-control</code></div><div class="cd">Inputs, selects y textareas con ancho y espaciado consistentes.</div></div>
+        <div class="card"><div class="ct"><code>.form-check</code></div><div class="cd">Checkboxes y radios con estilos de framework.</div></div>
+        <div class="card"><div class="ct"><code>.btn</code></div><div class="cd">Botones con variantes como <code>btn-primary</code> o <code>btn-outline-secondary</code>.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · CSS vs Bootstrap</div>
+  <h2 class="stitle">No es una competencia: uno enseña, el otro acelera</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct">CSS escrito a mano</div>
+      <ul class="list">
+        <li>Control total del resultado.</li>
+        <li>Ideal para comprender box model, flujo y layout.</li>
+        <li>Más tiempo de implementación.</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct">Bootstrap</div>
+      <ul class="list">
+        <li>Mayor velocidad para prototipos y UIs estándar.</li>
+        <li>Reduce CSS repetitivo.</li>
+        <li>Si no entendés CSS, lo usás “a ciegas”.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · DevTools</div>
+  <h2 class="stitle">Cómo depurar estilos en vivo</h2>
+  <div class="grid g3">
+    <div class="card"><div class="ct">Elements</div><div class="cd">Inspeccionar el nodo, activar/desactivar reglas y editar propiedades al vuelo.</div></div>
+    <div class="card"><div class="ct">Computed</div><div class="cd">Ver el valor final que realmente aplica el navegador.</div></div>
+    <div class="card"><div class="ct">Box model</div><div class="cd">Confirmar padding, border y margin cuando “algo no cierra”.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Debugging CSS casi siempre es responder tres preguntas: qué regla aplica, qué regla fue sobreescrita y qué tamaño tiene realmente la caja.</div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Ejercicio</div>
+  <h2 class="stitle">Desafío de la clase</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">Parte A · CSS puro</div><div class="cd">Tomar el mini-sitio HTML de la clase anterior y crear <code>styles.css</code> con tipografía, colores, box model, navegación flex y responsive básico.</div></div>
+    <div class="card"><div class="ct">Parte B · Bootstrap</div><div class="cd">Rehacer una sección del sitio usando <code>container</code>, <code>row</code>, <code>col</code>, cards y un formulario con clases de Bootstrap.</div></div>
+    <div class="card"><div class="ct">Criterio</div><div class="cd">No solo que “se vea lindo”: que haya consistencia visual, uso correcto de selectores y explicación de decisiones.</div></div>
+    <div class="card"><div class="ct">Bonus</div><div class="cd">Comparar el mismo bloque resuelto en CSS propio vs Bootstrap y explicar ventajas y límites.</div></div>
+  </div>
+</section>
+
+
+<section class="slide">
+  <div class="eyebrow">04 · Repaso</div>
+  <h2 class="stitle">Preguntas para pensar</h2>
+
+  <div class="grid g2">
+    <div class="card">
+      <div class="ct">¿Qué diferencia hay entre <code>margin</code> y <code>padding</code>?</div>
+      <div class="cd">Pensar la caja desde adentro hacia afuera: contenido, padding, borde y margen.</div>
+    </div>
+
+    <div class="card">
+      <div class="ct">¿Cuándo conviene usar <code>class</code> y cuándo <code>id</code>?</div>
+      <div class="cd">Una se reutiliza; el otro identifica un elemento único dentro de la página.</div>
+    </div>
+
+    <div class="card">
+      <div class="ct">¿Qué resuelve <code>flexbox</code> mejor que <code>block</code> / <code>inline</code>?</div>
+      <div class="cd">Alineación, distribución y separación de elementos dentro de un contenedor.</div>
+    </div>
+
+    <div class="card">
+      <div class="ct">¿Qué hace Bootstrap que también podría hacerse con CSS puro?</div>
+      <div class="cd">Aporta componentes, grilla y utilidades ya resueltas para trabajar más rápido.</div>
+    </div>
+  </div>
+
+  <div class="footer-note">DDS · Clase 04 · CSS, Maquetación Web y Bootstrap</div>
+</section>
+
+<section class="slide">
+  <div class="eyebrow">04 · Cierre</div>
+  <h2 class="stitle">Qué se llevan hoy</h2>
+  <ul class="list">
+    <li>CSS no “pinta” elementos al azar: organiza cajas, espacio y jerarquía visual.</li>
+    <li><code>display</code> y flexbox son la puerta de entrada al layout moderno.</li>
+    <li>Bootstrap sirve mejor cuando antes entendés el problema con CSS puro.</li>
+    <li>La próxima práctica ideal: tomar una página HTML simple y vestirla de dos maneras distintas.</li>
+  </ul>
+  <div class="footer-note">Recursos sugeridos: MDN CSS, Flexbox Froggy, documentación oficial de Bootstrap.</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">◀</button>
+  <div id="num">1 / 16</div>
+  <button id="next">▶</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let i = 0;
+const num = document.getElementById('num');
+const progress = document.getElementById('progress');
+
+function show(n){
+  slides.forEach((s, idx) => {
+    s.classList.remove('active','out');
+    if(idx < n) s.classList.add('out');
+    if(idx === n) s.classList.add('active');
+  });
+  i = n;
+  num.textContent = `${i+1} / ${slides.length}`;
+  progress.style.width = `${((i+1)/slides.length)*100}%`;
+}
+document.getElementById('prev').onclick = () => show((i-1+slides.length)%slides.length);
+document.getElementById('next').onclick = () => show((i+1)%slides.length);
+window.addEventListener('keydown', e => {
+  if(['ArrowRight',' ','PageDown'].includes(e.key)){ e.preventDefault(); show((i+1)%slides.length); }
+  if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); show((i-1+slides.length)%slides.length); }
+  if(e.key === 'Home') show(0);
+  if(e.key === 'End') show(slides.length-1);
+});
+show(0);
+</script>
+</body>
+</html>

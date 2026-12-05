@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="es" id="html-root">
+<head>
+<meta charset="UTF-8" id="meta-charset">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" id="meta-viewport">
+<meta name="description" content="DDS Clase 05 — Maquetación Web y Bootstrap · UTN FRC 2026" id="meta-description">
+<meta name="author" content="Ing. Alejandro Rey Corvalán" id="meta-author">
+<title>DDS · Clase 05 — Maquetación Web &amp; Bootstrap</title>
+<style>
+/* ── DDS CLASE 05 · Variables globales ── */
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap');
+:root{
+  --bg:#080d18;--surf:#0f1829;--surf2:#172035;--surf3:#1e2d45;
+  --bd:rgba(255,255,255,.07);--bd2:rgba(255,255,255,.14);
+  --acc:#3b82f6;--acc2:#22d3ee;--acc3:#f59e0b;
+  --green:#10b981;--red:#ef4444;--purple:#a78bfa;
+  --txt:#e2e8f0;--muted:#64748b;--muted2:#94a3b8;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+  --c-tag:#7ee787;--c-attr:#79c0ff;--c-val:#ffa657;--c-cmt:#8b949e;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;font-family:var(--sans);background:var(--bg);color:var(--txt)}
+
+/* ── Zoom & Scroll controls ── */
+#view-controls{position:fixed;top:10px;right:14px;z-index:300;display:flex;align-items:center;gap:6px;background:rgba(15,24,41,.92);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.1);border-radius:999px;padding:5px 12px}
+.vc-btn{background:none;border:none;color:var(--muted2);font-size:.72rem;font-family:var(--mono);cursor:pointer;padding:2px 6px;border-radius:4px;transition:all .15s;white-space:nowrap}
+.vc-btn:hover{background:rgba(255,255,255,.08);color:var(--txt)}
+.vc-btn.active{background:rgba(34,211,238,.15);color:var(--acc2)}
+#zoom-level{font-family:var(--mono);font-size:.68rem;color:var(--acc3);min-width:32px;text-align:center}
+.vc-sep{color:var(--muted);font-size:.65rem;padding:0 2px}
+
+/* ── Scroll mode — slides become vertical flow ── */
+body.scroll-mode{overflow-y:auto;height:auto}
+body.scroll-mode #slide-deck{height:auto;position:relative}
+body.scroll-mode .slide{
+  position:relative;inset:auto;opacity:1 !important;
+  pointer-events:all;transform:none !important;
+  min-height:100vh;border-bottom:2px solid rgba(59,130,246,.15);
+  display:flex
+}
+body.scroll-mode .slide.out{display:flex}
+body.scroll-mode #slide-nav{display:none}
+body.scroll-mode #sidebar-toggle{display:none}
+
+/* ── Barra de progreso ── */
+#progress-bar{position:fixed;top:0;left:0;height:3px;z-index:200;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .5s cubic-bezier(.4,0,.2,1)}
+
+/* ── Deck de slides ── */
+#slide-deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  justify-content:center;align-items:center;padding:40px 60px;
+  opacity:0;pointer-events:none;transform:translateX(56px);
+  transition:opacity .45s cubic-bezier(.4,0,.2,1),transform .45s cubic-bezier(.4,0,.2,1)
+}
+.slide.active{opacity:1;pointer-events:all;transform:translateX(0)}
+.slide.out{transform:translateX(-56px)}
+
+/* ── Navegación ── */
+#slide-nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:14px;background:rgba(15,24,41,.92);backdrop-filter:blur(14px);border:1px solid rgba(59,130,246,.2);border-radius:999px;padding:8px 20px;z-index:100}
+#slide-nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;transition:color .15s}
+#slide-nav button:hover{color:var(--acc2)}
+#slide-counter{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:52px;text-align:center}
+
+/* ── Tipografía de slides ── */
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--acc);margin-bottom:9px;display:flex;align-items:center;gap:8px}
+.eyebrow::after{content:'';flex:1;height:1px;background:rgba(59,130,246,.2)}
+.stitle{font-size:clamp(1.4rem,2.6vw,2.2rem);font-weight:800;line-height:1.15;margin-bottom:16px}
+.stitle::after{content:'';display:block;height:3px;width:42px;background:linear-gradient(90deg,var(--acc),var(--acc2));border-radius:2px;margin-top:9px}
+
+/* ── Pills ── */
+.pill{display:inline-flex;align-items:center;font-family:var(--mono);font-size:.65rem;font-weight:700;padding:3px 9px;border-radius:999px;margin:2px;white-space:nowrap}
+.pb{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.1);color:var(--acc2);border:1px solid rgba(34,211,238,.25)}
+.pa{background:rgba(245,158,11,.12);color:var(--acc3);border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+
+/* ── Cards y grid ── */
+.grid{display:grid;gap:11px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:16px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.ci{font-size:1.4rem;margin-bottom:7px}.ct{font-weight:700;font-size:.88rem;margin-bottom:4px}.cd{font-size:.76rem;color:var(--muted);line-height:1.55}
+
+/* ── Código ── */
+pre.cb{background:#0d1117;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:13px 17px;font-family:var(--mono);font-size:.7rem;line-height:1.85;color:#c9d1d9;overflow-x:auto;width:100%;white-space:pre}
+pre.cb .t{color:var(--c-tag)}.cb .a{color:var(--c-attr)}.cb .v{color:var(--c-val)}.cb .c{color:var(--c-cmt);font-style:italic}.cb .k{color:#ff7b72;font-weight:700}
+.code-file{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--bd);border-bottom:none;border-radius:8px 8px 0 0;font-family:var(--mono);font-size:.68rem;color:var(--muted);padding:5px 13px}
+.code-file+pre.cb{border-top-left-radius:0}
+.good-code pre.cb{border-left:3px solid var(--green)}
+.bad-code pre.cb{border-left:3px solid var(--red)}
+
+/* ── Layout helpers ── */
+.two-col{display:flex;gap:20px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0}
+
+/* ── Callouts ── */
+.note{background:rgba(245,158,11,.07);border-left:3px solid var(--acc3);border-radius:0 8px 8px 0;padding:9px 13px;font-size:.72rem;color:var(--acc3);line-height:1.6;margin:10px 0;width:100%}
+.warn{background:rgba(239,68,68,.07);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:9px 13px;font-size:.72rem;color:var(--red);line-height:1.6;margin:10px 0;width:100%}
+.tip{background:rgba(16,185,129,.07);border-left:3px solid var(--green);border-radius:0 8px 8px 0;padding:9px 13px;font-size:.72rem;color:var(--green);line-height:1.6;margin:10px 0;width:100%}
+.devtip{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.25);border-radius:8px;padding:7px 12px;font-family:var(--mono);font-size:.65rem;color:var(--acc2);margin-top:8px;display:flex;align-items:center;gap:8px;width:100%}
+
+/* ── Animations ── */
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes barGrow{from{width:0}to{width:var(--bar-w)}}
+@keyframes pulse{0%,100%{opacity:.5}50%{opacity:1}}
+.slide.active .eyebrow{animation:fadeUp .28s ease both}
+.slide.active .stitle{animation:fadeUp .34s ease both .05s}
+.slide.active .card{animation:fadeUp .36s ease both}
+.slide.active .card:nth-child(2){animation-delay:.08s}
+.slide.active .card:nth-child(3){animation-delay:.16s}
+.slide.active .card:nth-child(4){animation-delay:.24s}
+.slide.active pre.cb{animation:fadeIn .4s ease both .1s}
+.slide.active .ani-1{animation:fadeUp .36s ease both .04s}
+.slide.active .ani-2{animation:fadeUp .36s ease both .12s}
+.slide.active .ani-3{animation:fadeUp .36s ease both .20s}
+.slide.active .ani-4{animation:fadeUp .36s ease both .28s}
+.slide.active .ani-5{animation:fadeUp .36s ease both .36s}
+
+/* ── Cover ── */
+.cover{background:radial-gradient(ellipse 80% 60% at 60% 40%,rgba(20,50,120,.6),transparent 70%),var(--bg);text-align:center}
+.dot-bg{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(59,130,246,.11) 1px,transparent 1px);background-size:34px 34px}
+.cover-badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--acc2);border:1px solid rgba(34,211,238,.3);padding:4px 14px;border-radius:4px;margin-bottom:24px;animation:fadeIn .5s ease both .1s}
+.cover-h1{font-size:clamp(2.8rem,6vw,4.6rem);font-weight:800;line-height:1.0;background:linear-gradient(135deg,#e2e8f0,#93c5fd 50%,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px;animation:fadeUp .5s ease both .2s}
+.cover-sub{font-size:1rem;color:var(--muted2);margin-bottom:24px;animation:fadeUp .5s ease both .3s}
+.cover-meta{font-family:var(--mono);font-size:11px;color:var(--muted);animation:fadeIn .5s ease both .5s}
+
+/* ── Agenda ── */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:7px;width:100%;max-width:640px}
+.agenda-list li{display:flex;align-items:center;gap:12px;background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:10px 16px;font-size:.86rem;animation:fadeUp .33s ease both}
+.agenda-list li:nth-child(1){animation-delay:.04s}.agenda-list li:nth-child(2){animation-delay:.09s}.agenda-list li:nth-child(3){animation-delay:.14s}.agenda-list li:nth-child(4){animation-delay:.19s}.agenda-list li:nth-child(5){animation-delay:.24s}.agenda-list li:nth-child(6){animation-delay:.29s}.agenda-list li:nth-child(7){animation-delay:.34s}.agenda-list li:nth-child(8){animation-delay:.39s}.agenda-list li:nth-child(9){animation-delay:.44s}
+.anum{font-family:var(--mono);font-size:.75rem;color:var(--acc);min-width:20px}
+
+/* ── Layout diagram ── */
+.lay-wrap{display:flex;flex-direction:column;gap:5px;width:100%}
+.lay-row{border-radius:7px;padding:8px 13px;font-family:var(--mono);font-size:.7rem;font-weight:700;text-align:center}
+.lay-header{background:rgba(59,130,246,.18);border:1.5px solid rgba(59,130,246,.4);color:#93c5fd}
+.lay-nav{background:rgba(167,139,250,.15);border:1.5px solid rgba(167,139,250,.35);color:#c4b5fd}
+.lay-main-row{display:flex;gap:5px}
+.lay-main{background:rgba(16,185,129,.12);border:1.5px solid rgba(16,185,129,.3);color:#6ee7b7;flex:1;border-radius:7px;padding:9px;font-family:var(--mono);font-size:.68rem;font-weight:700;text-align:center}
+.lay-aside{background:rgba(245,158,11,.12);border:1.5px solid rgba(245,158,11,.3);color:#fcd34d;width:90px;border-radius:7px;padding:8px 5px;font-family:var(--mono);font-size:.64rem;font-weight:700;text-align:center}
+.lay-article{background:rgba(34,211,238,.1);border:1.5px dashed rgba(34,211,238,.3);color:var(--acc2);border-radius:6px;padding:6px 10px;font-family:var(--mono);font-size:.64rem;margin:3px 0}
+.lay-footer{background:rgba(100,116,139,.15);border:1.5px solid rgba(100,116,139,.3);color:var(--muted)}
+
+/* ── Display table ── */
+.display-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.75rem}
+.display-table th{background:var(--surf2);padding:8px 12px;text-align:left;font-family:var(--mono);font-size:.66rem;color:var(--muted);font-weight:700;letter-spacing:1px}
+.display-table th:first-child{border-radius:8px 0 0 0}.display-table th:last-child{border-radius:0 8px 0 0}
+.display-table td{padding:8px 12px;border-top:1px solid var(--bd)}
+.display-table td:first-child{font-family:var(--mono);font-weight:700;font-size:.76rem}
+.display-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ── Box model diagram ── */
+.bm-diagram{position:relative;width:300px;height:250px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ── INTERACTIVE PLAYGROUNDS ── */
+.playground{background:var(--surf2);border:1px solid var(--bd2);border-radius:12px;padding:16px;width:100%;position:relative;overflow:hidden}
+.play-badge{position:absolute;top:10px;right:12px;font-family:var(--mono);font-size:.6rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--acc2);background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.25);padding:2px 8px;border-radius:999px}
+.play-title{font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+
+/* ── Units playground ── */
+.unit-slider-wrap{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.unit-slider-wrap label{font-family:var(--mono);font-size:.7rem;color:var(--muted2);white-space:nowrap;min-width:100px}
+.unit-slider{flex:1;accent-color:var(--acc);cursor:pointer}
+.unit-val{font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--acc);min-width:50px;text-align:right}
+.unit-track-group{display:flex;flex-direction:column;gap:7px}
+.unit-track{display:flex;align-items:center;gap:10px}
+.unit-label{font-family:var(--mono);font-size:.72rem;font-weight:700;min-width:36px;text-align:right}
+.unit-bar-wrap{flex:1;height:22px;background:rgba(255,255,255,.04);border-radius:4px;overflow:hidden;position:relative;border:1px solid var(--bd)}
+.unit-bar{height:100%;border-radius:4px;transition:width .3s cubic-bezier(.4,0,.2,1);display:flex;align-items:center;padding-left:7px;font-family:var(--mono);font-size:.65rem;font-weight:700;white-space:nowrap;overflow:hidden;min-width:0}
+.unit-bar-px{background:rgba(59,130,246,.5);color:#bfdbfe}
+.unit-bar-pct{background:rgba(245,158,11,.5);color:#fde68a}
+.unit-bar-rem{background:rgba(16,185,129,.5);color:#a7f3d0}
+.unit-bar-vw{background:rgba(167,139,250,.5);color:#e9d5ff}
+.unit-result{font-family:var(--mono);font-size:.65rem;color:var(--muted);min-width:110px;text-align:right}
+.unit-note{font-size:.66rem;color:var(--muted);margin-top:3px;line-height:1.4;font-style:italic}
+
+/* ── Flexbox playground ── */
+.flex-controls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:12px}
+.flex-ctrl-group{display:flex;flex-direction:column;gap:4px}
+.flex-ctrl-lbl{font-family:var(--mono);font-size:.6rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin-bottom:2px}
+.flex-btn-group{display:flex;flex-direction:column;gap:3px}
+.flex-btn{background:rgba(255,255,255,.05);border:1px solid var(--bd);border-radius:5px;color:var(--muted2);font-family:var(--mono);font-size:.6rem;padding:4px 6px;cursor:pointer;transition:all .15s;text-align:left;line-height:1.2}
+.flex-btn:hover{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.3);color:var(--acc)}
+.flex-btn.on{background:rgba(59,130,246,.2);border-color:var(--acc);color:var(--acc);font-weight:700}
+.flex-preview{background:#0d1117;border:1px solid rgba(255,255,255,.09);border-radius:8px;padding:10px;margin-bottom:8px;height:100px;overflow:hidden;transition:all .3s}
+.flex-box{background:rgba(59,130,246,.3);border:1px solid rgba(59,130,246,.5);border-radius:5px;min-width:32px;min-height:32px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.7rem;font-weight:700;color:#93c5fd;transition:all .3s}
+.flex-box:nth-child(2){background:rgba(34,211,238,.25);border-color:rgba(34,211,238,.5);color:var(--acc2)}
+.flex-box:nth-child(3){background:rgba(16,185,129,.25);border-color:rgba(16,185,129,.5);color:#6ee7b7}
+.flex-box:nth-child(4){background:rgba(245,158,11,.25);border-color:rgba(245,158,11,.5);color:#fcd34d}
+.flex-box:nth-child(5){background:rgba(167,139,250,.25);border-color:rgba(167,139,250,.5);color:#c4b5fd}
+.flex-output{background:#0d1117;border:1px solid rgba(255,255,255,.07);border-radius:7px;padding:9px 12px;font-family:var(--mono);font-size:.62rem;line-height:1.85;color:#c9d1d9}
+
+/* ── Media Queries playground ── */
+.mq-ruler{position:relative;height:28px;width:100%;margin-bottom:8px}
+.mq-ruler-track{position:absolute;top:14px;left:0;right:0;height:4px;background:var(--surf3);border-radius:2px;overflow:hidden}
+.mq-zone{position:absolute;height:100%;border-radius:2px;transition:opacity .2s}
+.mq-labels{position:absolute;top:0;left:0;right:0;height:14px}
+.mq-lbl{position:absolute;font-family:var(--mono);font-size:.55rem;transform:translateX(-50%);color:var(--muted);transition:color .2s}
+.mq-lbl.active-bp{color:var(--acc2);font-weight:700}
+.mq-slider-wrap{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.mq-slider{flex:1;accent-color:var(--acc);cursor:pointer}
+.mq-info{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.mq-px-display{font-family:var(--mono);font-size:1.2rem;font-weight:700;color:var(--acc)}
+.mq-bp-badge{font-family:var(--mono);font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid;transition:all .3s}
+.mq-preview{background:#fff;border-radius:8px;overflow:hidden;transition:all .3s;margin-bottom:8px}
+.mq-navbar{background:#212529;padding:6px 12px;display:flex;align-items:center;justify-content:space-between;font-family:sans-serif}
+.mq-cards{display:flex;flex-wrap:wrap;gap:5px;padding:8px 6px}
+.mq-card{border:1px solid #dee2e6;border-radius:5px;padding:7px 9px;font-family:sans-serif;transition:flex .3s,width .3s}
+.mq-footer{background:#212529;color:rgba(255,255,255,.6);text-align:center;padding:4px;font-size:.6rem;font-family:sans-serif}
+.mq-code-display{background:#0d1117;border:1px solid rgba(255,255,255,.07);border-radius:7px;padding:9px 12px;font-family:var(--mono);font-size:.64rem;line-height:1.75;color:#c9d1d9;min-height:70px}
+
+/* ── Bootstrap Icons demo ── */
+.icons-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.icon-item{display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 10px;background:var(--surf);border:1px solid var(--bd);border-radius:10px;min-width:70px;cursor:pointer;transition:all .15s}
+.icon-item:hover{border-color:rgba(59,130,246,.4);background:rgba(59,130,246,.08);transform:translateY(-2px)}
+.icon-item .icon-sym{font-size:1.4rem}
+.icon-item .icon-name{font-family:var(--mono);font-size:.56rem;color:var(--muted);text-align:center}
+
+/* ── Grid demo ── */
+.gd-row{display:flex;gap:4px;margin-bottom:4px;width:100%}
+.gd-col{border-radius:5px;padding:7px 4px;text-align:center;font-family:var(--mono);font-size:.6rem;font-weight:700;transition:all .25s}
+
+/* ── Best practices diff ── */
+.diff-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.diff-lbl{font-family:var(--mono);font-size:.65rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+
+/* ── Exercise card ── */
+.ex-card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:8px}
+.ex-num{font-family:var(--mono);font-size:.8rem;font-weight:700;color:var(--acc);min-width:22px}
+.ex-title{font-weight:700;font-size:.85rem;margin-bottom:3px}
+.ex-desc{font-size:.72rem;color:var(--muted);line-height:1.55}
+
+code{font-family:var(--mono);font-size:.82em;color:var(--acc2);background:rgba(34,211,238,.07);padding:2px 5px;border-radius:4px}
+
+/* ── SIDEBAR ── */
+#sidebar-toggle{
+  position:fixed;top:50%;left:0;transform:translateY(-50%);
+  z-index:300;background:var(--surf2);border:1px solid var(--bd2);
+  border-left:none;border-radius:0 8px 8px 0;
+  padding:14px 7px;cursor:pointer;color:var(--muted2);
+  display:flex;flex-direction:column;gap:4px;align-items:center;
+  transition:background .2s,color .2s;writing-mode:vertical-rl;
+  font-family:var(--mono);font-size:.6rem;letter-spacing:2px;
+  text-transform:uppercase;gap:8px
+}
+#sidebar-toggle:hover{background:var(--surf3);color:var(--acc2)}
+#sidebar-toggle .sb-arr{font-size:10px;writing-mode:horizontal-tb;transition:transform .3s}
+
+#sidebar-panel{
+  position:fixed;top:0;left:-268px;bottom:0;width:265px;
+  background:rgba(9,16,32,.97);backdrop-filter:blur(20px);
+  border-right:1px solid var(--bd2);z-index:299;
+  display:flex;flex-direction:column;
+  transition:left .35s cubic-bezier(.4,0,.2,1);
+  box-shadow:4px 0 32px rgba(0,0,0,.5)
+}
+#sidebar-panel.open{left:0}
+#sidebar-panel.open ~ #sidebar-toggle{left:265px}
+#sidebar-panel.open ~ #sidebar-toggle .sb-arr{transform:rotate(180deg)}
+
+.sb-head{padding:18px 16px 12px;border-bottom:1px solid var(--bd)}
+.sb-logo{font-family:var(--mono);font-size:8.5px;letter-spacing:2px;text-transform:uppercase;color:var(--acc2);margin-bottom:5px}
+.sb-title{font-weight:800;font-size:.9rem;line-height:1.25;color:var(--txt)}
+.sb-sub{font-size:.68rem;color:var(--muted);margin-top:3px}
+
+.sb-list{flex:1;overflow-y:auto;padding:8px 0}
+.sb-list::-webkit-scrollbar{width:3px}
+.sb-list::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+
+.sb-section-lbl{font-family:var(--mono);font-size:7.5px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:8px 14px 3px}
+
+.sb-item{
+  display:flex;align-items:center;gap:9px;
+  padding:7px 14px;cursor:pointer;
+  border-left:2px solid transparent;
+  transition:all .15s;text-decoration:none
+}
+.sb-item:hover{background:rgba(255,255,255,.04);color:var(--txt)}
+.sb-item.active{background:rgba(34,211,238,.07);border-left-color:var(--acc2)}
+.sb-item .sb-num{font-family:var(--mono);font-size:.6rem;color:var(--muted);min-width:18px}
+.sb-item .sb-lbl{font-size:.74rem;color:var(--muted2);line-height:1.3;transition:color .15s}
+.sb-item:hover .sb-lbl{color:var(--txt)}
+.sb-item.active .sb-lbl{color:var(--acc2);font-weight:600}
+.sb-item .sb-star{font-size:.55rem;color:var(--acc3);font-family:var(--mono);white-space:nowrap}
+
+.sb-foot{padding:12px 14px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.6rem;color:var(--muted);line-height:1.7}
+</style>
+</head>
+<body>
+<!-- ═══ VIEW CONTROLS (zoom + scroll mode) ═══ -->
+<div id="view-controls" role="toolbar" aria-label="Controles de vista">
+  <button class="vc-btn" id="btn-zoom-out" type="button" onclick="adjustZoom(-10)" title="Reducir zoom (Z-)">Z−</button>
+  <span id="zoom-level">100%</span>
+  <button class="vc-btn" id="btn-zoom-in"  type="button" onclick="adjustZoom(+10)" title="Aumentar zoom (Z+)">Z+</button>
+  <span class="vc-sep">|</span>
+  <button class="vc-btn" id="btn-scroll-mode" type="button" onclick="toggleScrollMode()" title="Alternar modo scroll (tecla S)">📜 Scroll</button>
+  <button class="vc-btn" id="btn-present-mode" type="button" onclick="toggleScrollMode(false)" title="Modo presentación (tecla S)" style="display:none">▶ Slides</button>
+</div>
+
+<!-- ═══ SIDEBAR ═══ -->
+<aside id="sidebar-panel" role="navigation" aria-label="Índice de slides">
+  <div class="sb-head">
+    <div class="sb-logo">UTN FRC · DDS 2026</div>
+    <div class="sb-title">Maquetación Web<br>&amp; Bootstrap</div>
+    <div class="sb-sub">Clase 05 · 18 slides</div>
+  </div>
+  <div class="sb-list" id="sb-slide-list" role="list">
+
+    <div class="sb-section-lbl">Intro</div>
+    <div class="sb-item active" id="sbi-0" role="listitem" tabindex="0" onclick="gotoFromSb(0)" onkeydown="if(event.key==='Enter')gotoFromSb(0)">
+      <span class="sb-num">—</span><span class="sb-lbl">Portada</span>
+    </div>
+    <div class="sb-item" id="sbi-1" role="listitem" tabindex="0" onclick="gotoFromSb(1)" onkeydown="if(event.key==='Enter')gotoFromSb(1)">
+      <span class="sb-num">—</span><span class="sb-lbl">Agenda</span>
+    </div>
+
+    <div class="sb-section-lbl">CSS — Fundamentos</div>
+    <div class="sb-item" id="sbi-2" role="listitem" tabindex="0" onclick="gotoFromSb(2)" onkeydown="if(event.key==='Enter')gotoFromSb(2)">
+      <span class="sb-num">00</span><span class="sb-lbl">¿Qué es CSS? + Anatomía regla</span>
+    </div>
+    <div class="sb-item" id="sbi-3" role="listitem" tabindex="0" onclick="gotoFromSb(3)" onkeydown="if(event.key==='Enter')gotoFromSb(3)">
+      <span class="sb-num">—</span><span class="sb-lbl">¿Dónde escribir CSS? — 3 formas</span>
+    </div>
+    <div class="sb-item" id="sbi-4" role="listitem" tabindex="0" onclick="gotoFromSb(4)" onkeydown="if(event.key==='Enter')gotoFromSb(4)">
+      <span class="sb-num">—</span><span class="sb-lbl">Tipos de selectores (11 tipos)</span>
+    </div>
+    <div class="sb-item" id="sbi-5" role="listitem" tabindex="0" onclick="gotoFromSb(5)" onkeydown="if(event.key==='Enter')gotoFromSb(5)">
+      <span class="sb-num">—</span><span class="sb-lbl">Especificidad · Variables · !important</span>
+    </div>
+
+    <div class="sb-section-lbl">Maquetación</div>
+    <div class="sb-item" id="sbi-6" role="listitem" tabindex="0" onclick="gotoFromSb(6)" onkeydown="if(event.key==='Enter')gotoFromSb(2)">
+      <span class="sb-num">01</span><span class="sb-lbl">Semántica HTML5</span>
+    </div>
+    <div class="sb-item" id="sbi-7" role="listitem" tabindex="0" onclick="gotoFromSb(7)" onkeydown="if(event.key==='Enter')gotoFromSb(3)">
+      <span class="sb-num">02</span><span class="sb-lbl">Display: block, flex, grid…</span>
+    </div>
+
+    <div class="sb-section-lbl">Modelo de Cajas</div>
+    <div class="sb-item" id="sbi-8" role="listitem" tabindex="0" onclick="gotoFromSb(8)" onkeydown="if(event.key==='Enter')gotoFromSb(4)">
+      <span class="sb-num">—</span><span class="sb-lbl">Las 4 capas + Calculadora</span>
+    </div>
+
+    <div class="sb-section-lbl">CSS Interactivo ★</div>
+    <div class="sb-item" id="sbi-9" role="listitem" tabindex="0" onclick="gotoFromSb(9)" onkeydown="if(event.key==='Enter')gotoFromSb(5)">
+      <span class="sb-num">03</span><span class="sb-lbl">Unidades CSS</span><span class="sb-star">★ LIVE</span>
+    </div>
+    <div class="sb-item" id="sbi-10" role="listitem" tabindex="0" onclick="gotoFromSb(10)" onkeydown="if(event.key==='Enter')gotoFromSb(6)">
+      <span class="sb-num">—</span><span class="sb-lbl">Cuadro comparativo px·em·rem·%·vw·mm</span><span class="sb-star">★</span>
+    </div>
+    <div class="sb-item" id="sbi-11" role="listitem" tabindex="0" onclick="gotoFromSb(11)" onkeydown="if(event.key==='Enter')gotoFromSb(6)">
+      <span class="sb-num">04</span><span class="sb-lbl">Flexbox playground</span><span class="sb-star">★ LIVE</span>
+    </div>
+    <div class="sb-item" id="sbi-12" role="listitem" tabindex="0" onclick="gotoFromSb(12)" onkeydown="if(event.key==='Enter')gotoFromSb(8)">
+      <span class="sb-num">05</span><span class="sb-lbl">Media Queries simulador</span><span class="sb-star">★ LIVE</span>
+    </div>
+
+    <div class="sb-section-lbl">Bootstrap</div>
+    <div class="sb-item" id="sbi-13" role="listitem" tabindex="0" onclick="gotoFromSb(13)" onkeydown="if(event.key==='Enter')gotoFromSb(9)">
+      <span class="sb-num">06</span><span class="sb-lbl">¿Qué es Bootstrap?</span>
+    </div>
+    <div class="sb-item" id="sbi-14" role="listitem" tabindex="0" onclick="gotoFromSb(14)" onkeydown="if(event.key==='Enter')gotoFromSb(10)">
+      <span class="sb-num">—</span><span class="sb-lbl">Instalación CDN / npm</span>
+    </div>
+    <div class="sb-item" id="sbi-15" role="listitem" tabindex="0" onclick="gotoFromSb(15)" onkeydown="if(event.key==='Enter')gotoFromSb(11)">
+      <span class="sb-num">—</span><span class="sb-lbl">Grid System 12 cols</span>
+    </div>
+    <div class="sb-item" id="sbi-16" role="listitem" tabindex="0" onclick="gotoFromSb(16)" onkeydown="if(event.key==='Enter')gotoFromSb(12)">
+      <span class="sb-num">—</span><span class="sb-lbl">Utilities + Bootstrap Icons</span>
+    </div>
+    <div class="sb-item" id="sbi-17" role="listitem" tabindex="0" onclick="gotoFromSb(17)" onkeydown="if(event.key==='Enter')gotoFromSb(13)">
+      <span class="sb-num">07</span><span class="sb-lbl">Componentes + Demo</span>
+    </div>
+
+    <div class="sb-section-lbl">Buenas prácticas</div>
+    <div class="sb-item" id="sbi-18" role="listitem" tabindex="0" onclick="gotoFromSb(18)" onkeydown="if(event.key==='Enter')gotoFromSb(14)">
+      <span class="sb-num">08</span><span class="sb-lbl">Buenas prácticas HTML</span>
+    </div>
+    <div class="sb-item" id="sbi-19" role="listitem" tabindex="0" onclick="gotoFromSb(19)" onkeydown="if(event.key==='Enter')gotoFromSb(15)">
+      <span class="sb-num">—</span><span class="sb-lbl">Buenas prácticas CSS</span>
+    </div>
+
+    <div class="sb-section-lbl">Práctica</div>
+    <div class="sb-item" id="sbi-20" role="listitem" tabindex="0" onclick="gotoFromSb(20)" onkeydown="if(event.key==='Enter')gotoFromSb(16)">
+      <span class="sb-num">09</span><span class="sb-lbl">Ejercicio integrador</span>
+    </div>
+    <div class="sb-item" id="sbi-21" role="listitem" tabindex="0" onclick="gotoFromSb(21)" onkeydown="if(event.key==='Enter')gotoFromSb(17)">
+      <span class="sb-num">—</span><span class="sb-lbl">Resumen</span>
+    </div>
+    <div class="sb-item" id="sbi-22" role="listitem" tabindex="0" onclick="gotoFromSb(22)" onkeydown="if(event.key==='Enter')gotoFromSb(18)">
+      <span class="sb-num">—</span><span class="sb-lbl">Cierre</span>
+    </div>
+  </div>
+  <div class="sb-foot">
+    Ing. Alejandro Rey Corvalán<br>
+    
+    UTN FRC · 2026
+  </div>
+</aside>
+
+<!-- Toggle button -->
+<button id="sidebar-toggle" type="button" aria-label="Abrir/cerrar índice de slides" aria-expanded="false" onclick="toggleSidebar()">
+  <span class="sb-arr">›</span>
+  <span>SLIDES</span>
+</button>
+
+<div id="progress-bar" role="progressbar" aria-label="Progreso de la presentación"></div>
+<div id="slide-deck" role="main" aria-label="Presentación DDS Clase 05">
+
+<!-- ═══ SLIDE 1 · COVER ═══ -->
+<div class="slide cover active" id="slide-01" data-i="0" data-slide-title="Portada">
+  <div class="dot-bg" aria-hidden="true"></div>
+  <div class="cover-badge">UTN FRC · Desarrollo de Software · 2026</div>
+  <h1 class="cover-h1">Maquetación Web<br>&amp; Bootstrap</h1>
+  <p class="cover-sub">Box Model · Unidades CSS · Flexbox · Media Queries · Bootstrap 5 · Buenas prácticas</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:16px 0;animation:fadeIn .5s ease both .35s">
+    <span class="pill pb">Box Model</span><span class="pill pc">Unidades CSS</span>
+    <span class="pill pa">Flexbox</span><span class="pill pg">Media Queries</span>
+    <span class="pill pr">Bootstrap 5</span><span class="pill pp">Best Practices</span>
+  </div>
+  <div class="cover-meta">Clase 05 &nbsp;·&nbsp; Ing. Alejandro Rey Corvalán &nbsp;·&nbsp; UTN FRC</div>
+</div>
+
+<!-- ═══ SLIDE 2 · AGENDA ═══ -->
+<div class="slide out" id="slide-02" data-i="1" data-slide-title="Agenda">
+  <div class="eyebrow">Agenda de hoy</div>
+  <h2 class="stitle">¿Qué vemos hoy?</h2>
+  <ul class="agenda-list" id="agenda-lista" role="list">
+    <li role="listitem"><span class="anum">01</span>Maquetación Web — semántica HTML5 &amp; estructura</li>
+    <li role="listitem"><span class="anum">02</span>Modelo de Cajas — block, inline, las 4 capas</li>
+    <li role="listitem"><span class="anum">03</span><strong>Unidades CSS</strong> — px, %, rem, vw &nbsp;<span class="pill pc" style="font-size:.55rem">★ INTERACTIVO</span></li>
+    <li role="listitem"><span class="anum">04</span><strong>Flexbox</strong> — playground en vivo &nbsp;<span class="pill pa" style="font-size:.55rem">★ INTERACTIVO</span></li>
+    <li role="listitem"><span class="anum">05</span><strong>Media Queries</strong> — simulador de viewport &nbsp;<span class="pill pg" style="font-size:.55rem">★ INTERACTIVO</span></li>
+    <li role="listitem"><span class="anum">06</span>Bootstrap 5 — instalación, Grid, Utilities, Íconos</li>
+    <li role="listitem"><span class="anum">07</span>Componentes Bootstrap — Navbar, Cards, Forms</li>
+    <li role="listitem"><span class="anum">08</span>Buenas prácticas HTML &amp; CSS</li>
+    <li role="listitem"><span class="anum">09</span>Ejercicio integrador</li>
+  </ul>
+</div>
+
+<!-- ═══ SLIDE CSS-A · QUÉ ES CSS + REGLA ═══ -->
+<div class="slide out" id="slide-csa" data-i="2" data-slide-title="¿Qué es CSS? — Regla de estilos">
+  <div class="eyebrow">00 · CSS — Fundamentos</div>
+  <h2 class="stitle">¿Qué es CSS? — <span style="background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">anatomía de una regla</span></h2>
+  <div class="two-col">
+    <div class="col">
+      <p style="font-size:.82rem;color:var(--muted2);line-height:1.7;margin-bottom:14px" class="ani-1"><strong>CSS</strong> (Cascade Style Sheets) se usa para <strong>estilizar elementos</strong> escritos en HTML. Separa el <em>contenido</em> de la <em>representación visual</em> del sitio.</p>
+      <div class="grid g2 ani-2" style="margin-bottom:12px">
+        <div class="card" style="padding:11px"><div class="ci">🎨</div><div class="ct">Control visual total</div><div class="cd">Colores, fuentes, márgenes, posición — desde un solo archivo.</div></div>
+        <div class="card" style="padding:11px"><div class="ci">🔧</div><div class="ct">Mantenimiento</div><div class="cd">Un cambio en el .css afecta todas las páginas. Sin CSS habría que editar cada elemento.</div></div>
+        <div class="card" style="padding:11px"><div class="ci">⚡</div><div class="ct">Rendimiento</div><div class="cd">El .css se descarga una vez y queda en caché. El HTML queda limpio y liviano.</div></div>
+        <div class="card" style="padding:11px"><div class="ci">♾️</div><div class="ct">Flexibilidad</div><div class="cd">Múltiples estilos en una misma página. Posibilidades de personalización casi infinitas.</div></div>
+      </div>
+    </div>
+    <div class="col ani-2">
+      <!-- Anatomy interactive diagram -->
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">▶ Anatomía de una regla CSS — pasá el mouse</div>
+      <div style="background:#0d1117;border:1px solid rgba(255,255,255,.09);border-radius:12px;padding:20px 24px;margin-bottom:12px">
+        <div style="font-family:var(--mono);font-size:1.15rem;line-height:2;display:flex;flex-wrap:wrap;gap:0;align-items:baseline">
+          <span id="ana-sel" style="color:#f87171;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('sel')" onmouseout="anaOut()">h1</span>
+          <span style="color:#e2e8f0">,&nbsp;</span>
+          <span id="ana-sel2" style="color:#f87171;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('sel')" onmouseout="anaOut()">#id1</span>
+          <span style="color:#e2e8f0">,&nbsp;</span>
+          <span id="ana-sel3" style="color:#f87171;font-weight:700;cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('sel')" onmouseout="anaOut()">.clas2</span>
+          <span style="color:#e2e8f0">&nbsp;{&nbsp;</span>
+          <span style="display:block;width:100%;height:0"></span>
+          <span style="padding-left:24px;display:flex;gap:6px;align-items:baseline;width:100%">
+            <span id="ana-prop" style="color:var(--c-attr);cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('prop')" onmouseout="anaOut()">font-size</span>
+            <span style="color:#e2e8f0">:&nbsp;</span>
+            <span id="ana-val" style="color:var(--c-val);cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('val')" onmouseout="anaOut()">22px</span>
+            <span style="color:#e2e8f0">;</span>
+          </span>
+          <span style="padding-left:24px;display:flex;gap:6px;align-items:baseline;width:100%">
+            <span id="ana-prop2" style="color:var(--c-attr);cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('prop')" onmouseout="anaOut()">color</span>
+            <span style="color:#e2e8f0">:&nbsp;</span>
+            <span id="ana-val2" style="color:var(--c-val);cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('val')" onmouseout="anaOut()">#f44336</span>
+            <span style="color:#e2e8f0">;</span>
+          </span>
+          <span style="padding-left:24px;display:flex;gap:6px;align-items:baseline;width:100%">
+            <span id="ana-prop3" style="color:var(--c-attr);cursor:pointer;padding:2px 4px;border-radius:4px;transition:background .2s" onmouseover="anaHover('prop')" onmouseout="anaOut()">text-align</span>
+            <span style="color:#e2e8f0">:&nbsp;</span>
+            <span id="ana-val3" style="color:var(--c-val);cursor:pointer;padding:2px 4px;border-radius:4val;transition:background .2s" onmouseover="anaHover('val')" onmouseout="anaOut()">center</span>
+            <span style="color:#e2e8f0">;</span>
+          </span>
+          <span style="color:#e2e8f0">}</span>
+        </div>
+      </div>
+      <!-- Tooltip panel -->
+      <div id="ana-tooltip" style="background:var(--surf);border:1px solid var(--bd2);border-radius:9px;padding:13px 15px;font-size:.76rem;min-height:58px;transition:all .2s">
+        <span style="color:var(--muted2)">↑ Pasá el mouse sobre cada parte del código para ver su descripción</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <span class="pill pr" style="font-size:.6rem">Selector → a quién</span>
+        <span class="pill pb" style="font-size:.6rem">Propiedad → qué aspecto</span>
+        <span class="pill pa" style="font-size:.6rem">Valor → cómo/cuánto</span>
+        <span class="pill pc" style="font-size:.6rem">Declaración = propiedad: valor;</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE CSS-B · DÓNDE ESCRIBIR + FORMAS ═══ -->
+<div class="slide out" id="slide-csb" data-i="3" data-slide-title="¿Dónde escribir CSS? — 3 formas">
+  <div class="eyebrow">00 · CSS — Fundamentos</div>
+  <h2 class="stitle">¿Dónde escribir CSS? — <span style="background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">las 3 formas</span></h2>
+  <div class="grid" style="grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:12px">
+
+    <!-- Inline -->
+    <div class="card ani-1" style="border-top:3px solid var(--red);padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="background:rgba(239,68,68,.15);border:1px solid rgba(239,68,68,.3);border-radius:6px;padding:3px 10px;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--red)">1. Inline</div>
+        <span style="font-size:.65rem;color:var(--muted)">mayor prioridad</span>
+      </div>
+<pre class="cb" style="font-size:.62rem;margin-bottom:8px"><span class="t">&lt;p</span> <span class="a">style</span>=<span class="v">"color:blue;
+     text-align:center;"</span><span class="t">&gt;</span>
+  Algún texto
+<span class="t">&lt;/p&gt;</span></pre>
+      <div style="font-size:.7rem;color:var(--muted);line-height:1.55">Atributo <code>style</code> en el elemento. Máxima prioridad pero <strong style="color:var(--red)">muy difícil de mantener</strong>. Solo para sobrescrituras puntuales.</div>
+    </div>
+
+    <!-- Interna -->
+    <div class="card ani-2" style="border-top:3px solid var(--acc3);padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);border-radius:6px;padding:3px 10px;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--acc3)">2. Interna</div>
+        <span style="font-size:.65rem;color:var(--muted)">prioridad media</span>
+      </div>
+<pre class="cb" style="font-size:.62rem;margin-bottom:8px"><span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;style&gt;</span>
+    p { <span class="a">color</span>: <span class="v">red</span>; }
+    h1 { <span class="a">color</span>: <span class="v">blue</span>; }
+  <span class="t">&lt;/style&gt;</span>
+<span class="t">&lt;/head&gt;</span></pre>
+      <div style="font-size:.7rem;color:var(--muted);line-height:1.55">Bloque <code>&lt;style&gt;</code> dentro del <code>&lt;head&gt;</code>. Útil para páginas únicas o prototipos. No se puede reutilizar en otras páginas.</div>
+    </div>
+
+    <!-- Externa -->
+    <div class="card ani-3" style="border-top:3px solid var(--green);padding:14px">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+        <div style="background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);border-radius:6px;padding:3px 10px;font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--green)">3. Externa ⭐</div>
+        <span style="font-size:.65rem;color:var(--muted)">recomendada</span>
+      </div>
+<pre class="cb" style="font-size:.62rem;margin-bottom:8px"><span class="c">&lt;!-- En el &lt;head&gt; --&gt;</span>
+<span class="t">&lt;link</span>
+  <span class="a">href</span>=<span class="v">"styles/style.css"</span>
+  <span class="a">rel</span>=<span class="v">"stylesheet"</span>
+  <span class="a">type</span>=<span class="v">"text/css"</span>
+<span class="t">/&gt;</span></pre>
+      <div style="font-size:.7rem;color:var(--muted);line-height:1.55">Archivo <code>.css</code> separado, por convención en carpeta <code>styles/</code>. Reutilizable en múltiples páginas. Caché del browser.</div>
+    </div>
+  </div>
+
+  <!-- Priority table -->
+  <div style="background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px;width:100%" class="ani-4">
+    <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">Jerarquía de prioridad (mayor gana)</div>
+    <div style="display:flex;align-items:center;gap:0;width:100%">
+      <div style="flex:1;text-align:center;padding:9px 6px;background:rgba(100,116,139,.15);border-radius:6px 0 0 6px;border:1px solid rgba(100,116,139,.3)">
+        <div style="font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--muted)">1 — Browser default</div>
+        <div style="font-size:.62rem;color:var(--muted);margin-top:2px">estilos del navegador</div>
+      </div>
+      <div style="font-size:.8rem;color:var(--muted);padding:0 3px">→</div>
+      <div style="flex:1;text-align:center;padding:9px 6px;background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.3)">
+        <div style="font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--acc)">2 — Hoja externa</div>
+        <div style="font-size:.62rem;color:var(--muted);margin-top:2px">styles.css</div>
+      </div>
+      <div style="font-size:.8rem;color:var(--muted);padding:0 3px">→</div>
+      <div style="flex:1;text-align:center;padding:9px 6px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3)">
+        <div style="font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--acc3)">3 — Hoja interna</div>
+        <div style="font-size:.62rem;color:var(--muted);margin-top:2px">&lt;style&gt; en head</div>
+      </div>
+      <div style="font-size:.8rem;color:var(--muted);padding:0 3px">→</div>
+      <div style="flex:1;text-align:center;padding:9px 6px;background:rgba(239,68,68,.12);border-radius:0 6px 6px 0;border:1px solid rgba(239,68,68,.3)">
+        <div style="font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--red)">4 — Inline ★</div>
+        <div style="font-size:.62rem;color:var(--muted);margin-top:2px">style="" en elemento</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE CSS-C · TIPOS DE SELECTORES ═══ -->
+<div class="slide out" id="slide-csc" data-i="4" data-slide-title="Tipos de selectores CSS — tabla completa">
+  <div class="eyebrow">00 · CSS — Selectores</div>
+  <h2 class="stitle">Tipos de selectores — <span style="background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">tabla completa</span></h2>
+  <div class="two-col" style="gap:14px">
+    <div class="col" style="overflow-y:auto;max-height:calc(100vh - 240px)">
+      <table id="selectors-table" style="width:100%;border-collapse:separate;border-spacing:0;font-size:.7rem">
+        <thead>
+          <tr>
+            <th style="background:var(--surf2);padding:7px 10px;text-align:left;font-family:var(--mono);font-size:.63rem;color:var(--muted);border-radius:8px 0 0 0;font-weight:700">TIPO</th>
+            <th style="background:var(--surf2);padding:7px 10px;text-align:left;font-family:var(--mono);font-size:.63rem;color:var(--muted);font-weight:700">PROPÓSITO</th>
+            <th style="background:var(--surf2);padding:7px 10px;text-align:left;font-family:var(--mono);font-size:.63rem;color:var(--muted);border-radius:0 8px 0 0;font-weight:700">EJEMPLO</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr onclick="selDetail('elem')" style="cursor:pointer" onmouseover="this.style.background='rgba(59,130,246,.07)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:#60a5fa;font-weight:700;white-space:nowrap">Elemento</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Todos los elementos de ese tipo</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">p { color: blue; }</td>
+          </tr>
+          <tr onclick="selDetail('class')" style="cursor:pointer" onmouseover="this.style.background='rgba(34,211,238,.07)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:var(--acc2);font-weight:700">Clase &nbsp;<code style="font-size:.62rem">.clase</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Todos los que tienen ese class</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">.destacado { font-weight: bold; }</td>
+          </tr>
+          <tr onclick="selDetail('id')" style="cursor:pointer" onmouseover="this.style.background='rgba(245,158,11,.07)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:var(--acc3);font-weight:700">ID &nbsp;<code style="font-size:.62rem">#id</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Un único elemento por su id</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">#encabezado { font-size: 24px; }</td>
+          </tr>
+          <tr onclick="selDetail('attr')" style="cursor:pointer" onmouseover="this.style.background='rgba(16,185,129,.07)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:var(--green);font-weight:700">Atributo</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Elementos con un atributo específico</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">input[type="text"] { bg: #f0f0f0; }</td>
+          </tr>
+          <tr onclick="selDetail('univ')" style="cursor:pointer" onmouseover="this.style.background='rgba(167,139,250,.07)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:var(--purple);font-weight:700">Universal &nbsp;<code style="font-size:.62rem">*</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Todos los elementos del documento</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">* { margin: 0; padding: 0; }</td>
+          </tr>
+          <tr onclick="selDetail('pseudo-c')" style="cursor:pointer" onmouseover="this.style.background='rgba(239,68,68,.07)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:var(--red);font-weight:700">Pseudo-Clase &nbsp;<code style="font-size:.62rem">:hover</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Elemento según su estado</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">a:hover { color: red; }</td>
+          </tr>
+          <tr onclick="selDetail('pseudo-e')" style="cursor:pointer" onmouseover="this.style.background='rgba(239,68,68,.05)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:#fca5a5;font-weight:700">Pseudo-Elem. &nbsp;<code style="font-size:.62rem">::before</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Partes de un elemento</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">p::first-line { font-weight: bold; }</td>
+          </tr>
+          <tr onclick="selDetail('desc')" style="cursor:pointer" onmouseover="this.style.background='rgba(59,130,246,.05)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:#93c5fd;font-weight:700">Descendiente &nbsp;<code style="font-size:.62rem">A B</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">B dentro de A (a cualquier nivel)</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">div a { color: white; }</td>
+          </tr>
+          <tr onclick="selDetail('hijo')" style="cursor:pointer" onmouseover="this.style.background='rgba(34,211,238,.05)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:#67e8f9;font-weight:700">Hijo directo &nbsp;<code style="font-size:.62rem">A > B</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">B hijo inmediato de A</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">div > p { margin: 10px; }</td>
+          </tr>
+          <tr onclick="selDetail('herm-a')" style="cursor:pointer" onmouseover="this.style.background='rgba(16,185,129,.05)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:#6ee7b7;font-weight:700">Hermano adj. &nbsp;<code style="font-size:.62rem">A + B</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">B inmediatamente después de A</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">h1 + p { font-style: italic; }</td>
+          </tr>
+          <tr onclick="selDetail('herm-g')" style="cursor:pointer" onmouseover="this.style.background='rgba(245,158,11,.05)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem;color:#fcd34d;font-weight:700">Hermanos gen. &nbsp;<code style="font-size:.62rem">A ~ B</code></td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.7rem">Todos los B hermanos de A</td>
+            <td style="padding:6px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--c-tag)">h1 ~ p { color: gray; }</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col" style="display:flex;flex-direction:column;gap:10px">
+      <!-- Detail panel -->
+      <div id="sel-detail-panel" style="background:var(--surf);border:1px solid var(--bd2);border-radius:10px;padding:14px;flex:1">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Hacé clic en una fila ↑</div>
+        <div id="sel-detail-content" style="font-size:.75rem;color:var(--muted2);line-height:1.65">Seleccioná un tipo de selector para ver su código y cómo actúa sobre el HTML.</div>
+      </div>
+      <!-- Live preview -->
+      <div style="background:#fff;border-radius:8px;padding:12px;font-family:sans-serif" id="sel-preview">
+        <div style="font-size:.65rem;color:#6c757d;margin-bottom:8px;font-family:monospace">Vista previa en el navegador</div>
+        <div id="sel-html-preview">
+          <h2 style="font-size:.85rem;color:#212529;margin-bottom:4px">Encabezado h2</h2>
+          <p id="p-text1" style="font-size:.75rem;color:#212529;margin-bottom:4px">Primer párrafo con <a href="#" style="color:#0d6efd">un enlace</a></p>
+          <p id="p-text2" class="destacado" style="font-size:.75rem;color:#212529;margin-bottom:4px">Párrafo con class="destacado"</p>
+          <div style="padding:6px;background:#f8f9fa;border-radius:4px;margin-bottom:4px">
+            <input type="text" placeholder="input type=text" style="font-size:.7rem;padding:3px 6px;border:1px solid #ced4da;border-radius:3px;width:100%">
+          </div>
+          <p id="p-text3" style="font-size:.75rem;color:#212529">Segundo párrafo normal</p>
+        </div>
+      </div>
+      <div class="devtip" style="font-size:.62rem"><span>🔍</span>F12 → Elements → hover sobre un elemento → ver qué reglas aplican</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE CSS-D · ESPECIFICIDAD + VARIABLES + !IMPORTANT ═══ -->
+<div class="slide out" id="slide-csd" data-i="5" data-slide-title="Especificidad, Variables y !important">
+  <div class="eyebrow">00 · CSS — Cascada</div>
+  <h2 class="stitle">Especificidad · Variables · <span style="color:var(--red)">!important</span></h2>
+  <div class="two-col">
+    <div class="col">
+      <h3 style="margin-top:0">🏆 Especificidad — quién gana</h3>
+      <!-- Specificity meter -->
+      <div style="background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px;margin-bottom:10px">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">Calculadora de especificidad — hacé clic</div>
+        <div style="display:flex;flex-direction:column;gap:6px" id="spec-items">
+          <div class="spec-row" data-sel="*" data-val="0,0,0" onclick="calcSpec(this)" style="display:flex;align-items:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:7px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='rgba(255,255,255,.2)'" onmouseleave="this.style.borderColor='var(--bd)'">
+            <span style="font-family:var(--mono);font-size:.75rem;color:var(--purple);min-width:140px">* { ... }</span>
+            <span style="font-size:.68rem;color:var(--muted)">Universal</span>
+            <span class="spec-score" style="font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--muted);margin-left:auto">0,0,0</span>
+          </div>
+          <div class="spec-row" data-sel="p" data-val="0,0,1" onclick="calcSpec(this)" style="display:flex;align-items:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:7px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='rgba(255,255,255,.2)'" onmouseleave="this.style.borderColor='var(--bd)'">
+            <span style="font-family:var(--mono);font-size:.75rem;color:var(--c-tag);min-width:140px">p { ... }</span>
+            <span style="font-size:.68rem;color:var(--muted)">Elemento</span>
+            <span class="spec-score" style="font-family:var(--mono);font-size:.7rem;font-weight:700;color:#93c5fd;margin-left:auto">0,0,1</span>
+          </div>
+          <div class="spec-row" data-sel=".text" data-val="0,1,0" onclick="calcSpec(this)" style="display:flex;align-items:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:7px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='rgba(255,255,255,.2)'" onmouseleave="this.style.borderColor='var(--bd)'">
+            <span style="font-family:var(--mono);font-size:.75rem;color:var(--acc2);min-width:140px">.text { ... }</span>
+            <span style="font-size:.68rem;color:var(--muted)">Clase</span>
+            <span class="spec-score" style="font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--acc2);margin-left:auto">0,1,0</span>
+          </div>
+          <div class="spec-row" data-sel="#container p.text" data-val="1,1,1" onclick="calcSpec(this)" style="display:flex;align-items:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:7px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='rgba(255,255,255,.2)'" onmouseleave="this.style.borderColor='var(--bd)'">
+            <span style="font-family:var(--mono);font-size:.72rem;color:var(--acc3);min-width:140px">#container p.text</span>
+            <span style="font-size:.68rem;color:var(--muted)">ID + elemento + clase</span>
+            <span class="spec-score" style="font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--acc3);margin-left:auto">1,1,1</span>
+          </div>
+          <div class="spec-row" data-sel="style=" data-val="1,0,0,0" onclick="calcSpec(this)" style="display:flex;align-items:center;gap:10px;padding:7px 10px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:7px;cursor:pointer;transition:all .2s" onmouseover="this.style.borderColor='rgba(255,255,255,.2)'" onmouseleave="this.style.borderColor='var(--bd)'">
+            <span style="font-family:var(--mono);font-size:.75rem;color:var(--red);min-width:140px">style="..."</span>
+            <span style="font-size:.68rem;color:var(--muted)">Inline</span>
+            <span class="spec-score" style="font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--red);margin-left:auto">1,0,0,0</span>
+          </div>
+        </div>
+        <div id="spec-result" style="margin-top:10px;font-family:var(--mono);font-size:.7rem;color:var(--muted);background:#0d1117;border-radius:6px;padding:8px 11px;display:none"></div>
+      </div>
+
+      <!-- Example from apunte -->
+<pre class="cb" style="font-size:.64rem"><span class="c">/* Del Apunte04: ¿qué color gana? */</span>
+<span class="c">/* Especificidad: 1,1,1 (ID+elem+clase) */</span>
+#container p.text { <span class="a">color</span>: <span class="v">blue</span>; }
+
+<span class="c">/* Especificidad: 0,1,0 (solo clase) */</span>
+.text { <span class="a">color</span>: <span class="v">red</span>; }
+
+<span class="c">/* Inline → gana siempre sobre ambas */</span>
+<span class="t">&lt;p</span> <span class="a">class</span>=<span class="v">"text"</span> <span class="a">style</span>=<span class="v">"color:green"</span><span class="t">&gt;</span>
+  <span class="c">← color: green (inline gana)</span>
+<span class="t">&lt;/p&gt;</span></pre>
+    </div>
+
+    <div class="col" style="display:flex;flex-direction:column;gap:10px">
+      <h3 style="margin-top:0">🎨 Variables CSS (Custom Properties)</h3>
+<pre class="cb" style="font-size:.64rem"><span class="c">/* Definir en :root (alcance global) */</span>
+:root {
+  <span class="a">--color-primario</span>:  <span class="v">#3b82f6</span>;
+  <span class="a">--main-text-color</span>: <span class="v">#1e293b</span>;
+  <span class="a">--espacio-md</span>:      <span class="v">1rem</span>;
+}
+
+<span class="c">/* Usar con var() */</span>
+.boton {
+  <span class="a">background</span>: <span class="v">var(--color-primario)</span>;
+  <span class="a">padding</span>:    <span class="v">var(--espacio-md)</span>;
+}
+
+<span class="c">/* Con valor de respaldo (fallback) */</span>
+html { <span class="a">--color-defecto</span>: <span class="v">#000</span>; }
+.mi-clase {
+  <span class="a">border</span>: <span class="v">1px solid var(--defecto, black)</span>;
+  <span class="c">/* ↑ usa black si --defecto no existe */</span>
+}</pre>
+
+      <div class="warn" style="margin-top:0">
+        <strong>⚠️ !important — úsalo con cuidado</strong><br>
+        <span style="font-size:.71rem;line-height:1.6">Anula las reglas normales de cascada y fuerza que una regla prevalezca. Sale del flujo predecible del CSS.</span>
+<pre class="cb" style="font-size:.63rem;margin-top:7px"><span class="c">/* Anula TODO, incluso el inline */</span>
+p { <span class="a">color</span>: <span class="v">blue</span> <span class="k">!important</span>; }
+
+<span class="c">/* Si lo necesitás, es señal de
+   problemas de arquitectura CSS */</span></pre>
+        <span style="font-size:.68rem;display:block;margin-top:5px">✅ Aceptable para: utils de Bootstrap override, clases de accesibilidad. ❌ Evitar para: estilos generales del sitio.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 3 · MAQUETACIÓN + SEMÁNTICA ═══ -->
+<div class="slide out" id="slide-03" data-i="6" data-slide-title="Maquetación Web">
+  <div class="eyebrow">01 · Maquetación Web</div>
+  <h2 class="stitle">Estructura semántica HTML5</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="grid g2" style="margin-bottom:10px">
+        <div class="card ani-1" style="padding:11px;border-left:3px solid var(--c-tag)">
+          <div style="font-family:var(--mono);font-size:.76rem;color:var(--c-tag);font-weight:700;margin-bottom:4px">&lt;header&gt;</div>
+          <div style="font-size:.71rem;color:var(--muted);line-height:1.5">Cabecera: logo, título. Puede aparecer dentro de article/section también.</div>
+        </div>
+        <div class="card ani-1" style="padding:11px;border-left:3px solid var(--c-tag)">
+          <div style="font-family:var(--mono);font-size:.76rem;color:var(--c-tag);font-weight:700;margin-bottom:4px">&lt;nav&gt;</div>
+          <div style="font-size:.71rem;color:var(--muted);line-height:1.5">Solo bloques de <em>enlaces de navegación</em>, no cualquier grupo de links.</div>
+        </div>
+        <div class="card ani-2" style="padding:11px;border-left:3px solid var(--green)">
+          <div style="font-family:var(--mono);font-size:.76rem;color:var(--green);font-weight:700;margin-bottom:4px">&lt;main&gt;</div>
+          <div style="font-size:.71rem;color:var(--muted);line-height:1.5">Contenido principal. <strong style="color:var(--txt)">Único por página.</strong> No incluir nav/footer adentro.</div>
+        </div>
+        <div class="card ani-2" style="padding:11px;border-left:3px solid var(--acc2)">
+          <div style="font-family:var(--mono);font-size:.76rem;color:var(--acc2);font-weight:700;margin-bottom:4px">&lt;article&gt;</div>
+          <div style="font-size:.71rem;color:var(--muted);line-height:1.5">Contenido independiente: ¿tiene sentido fuera del sitio? → es un article.</div>
+        </div>
+        <div class="card ani-3" style="padding:11px;border-left:3px solid var(--purple)">
+          <div style="font-family:var(--mono);font-size:.76rem;color:var(--purple);font-weight:700;margin-bottom:4px">&lt;aside&gt;</div>
+          <div style="font-size:.71rem;color:var(--muted);line-height:1.5">Sidebar, widgets, notas al margen. Relacionado pero secundario.</div>
+        </div>
+        <div class="card ani-3" style="padding:11px;border-left:3px solid var(--muted)">
+          <div style="font-family:var(--mono);font-size:.76rem;color:var(--muted2);font-weight:700;margin-bottom:4px">&lt;footer&gt;</div>
+          <div style="font-size:.71rem;color:var(--muted);line-height:1.5">Pie de página. Copyright, links legales, contacto.</div>
+        </div>
+      </div>
+      <div class="tip ani-4">♿ Semántica = accesibilidad + SEO. Los lectores de pantalla navegan por etiquetas.</div>
+    </div>
+    <div class="col ani-2">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">▶ Estructura típica</div>
+      <div class="lay-wrap" id="layout-diagram">
+        <div class="lay-row lay-header">&lt;header&gt; — Cabecera · Logo</div>
+        <div class="lay-row lay-nav">&lt;nav&gt; — Menú principal</div>
+        <div class="lay-main-row">
+          <div class="lay-main" style="display:flex;flex-direction:column;gap:3px;padding:8px">
+            <div style="font-size:.68rem;font-weight:700;margin-bottom:3px">&lt;main&gt;</div>
+            <div class="lay-article">&lt;article&gt; — contenido</div>
+            <div class="lay-article">&lt;section&gt; — sección</div>
+          </div>
+          <div class="lay-aside">&lt;aside&gt;<br><br>sidebar</div>
+        </div>
+        <div class="lay-row lay-footer">&lt;footer&gt; — Pie · Copyright</div>
+      </div>
+      <div class="devtip"><span>🔍</span>F12 → Elements → ver estructura semántica de esta presentación</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 4 · DISPLAY TABLE ═══ -->
+<div class="slide out" id="slide-04" data-i="7" data-slide-title="Display - Block, Inline, Flex, Grid">
+  <div class="eyebrow">02 · Modelo de Cajas</div>
+  <h2 class="stitle">Tipos de display — todos los valores clave</h2>
+  <div class="two-col">
+    <div class="col">
+      <table class="display-table" id="display-comparison-table">
+        <thead>
+          <tr><th>Valor</th><th>Salto de línea</th><th>width / height</th><th>Uso típico</th></tr>
+        </thead>
+        <tbody>
+          <tr><td style="color:#60a5fa">block</td><td>✅ Sí</td><td>✅ Sí</td><td>div, p, h1, section</td></tr>
+          <tr><td style="color:var(--acc2)">inline</td><td>❌ No</td><td>❌ No</td><td>span, a, strong, em</td></tr>
+          <tr><td style="color:#a7f3d0">inline-block</td><td>❌ No</td><td>✅ Sí</td><td>Botones, imágenes</td></tr>
+          <tr><td style="color:var(--acc3)">flex</td><td>✅ (contenedor)</td><td>✅ Sí</td><td>Layouts 1D: navbars, cards en fila</td></tr>
+          <tr><td style="color:#c4b5fd">grid</td><td>✅ (contenedor)</td><td>✅ Sí</td><td>Layouts 2D: dashboards, galerías</td></tr>
+          <tr><td style="color:var(--red)">none</td><td>—</td><td>—</td><td>Ocultar elementos</td></tr>
+        </tbody>
+      </table>
+      <div class="note" style="margin-top:10px">💡 <code>display: flex</code> y <code>grid</code> son valores de visualización <em>interna</em>: el contenedor sigue siendo block hacia afuera.</div>
+    </div>
+    <div class="col ani-2">
+      <!-- live display demo -->
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">▶ Visualización en el navegador</div>
+      <div style="background:#fff;border-radius:8px;padding:12px">
+        <div style="border:2px solid #7c3aed;background:#f5f3ff;padding:7px 9px;font-family:monospace;font-size:.72rem;color:#4c1d95;margin-bottom:5px;border-radius:3px">&lt;div&gt; block — ocupa toda la fila</div>
+        <div style="display:flex;gap:4px;margin-bottom:5px;flex-wrap:wrap">
+          <span style="border:2px solid #1d4ed8;background:#eff6ff;padding:4px 9px;font-family:monospace;font-size:.7rem;color:#1e3a8a;border-radius:3px">inline</span>
+          <span style="border:2px solid #1d4ed8;background:#eff6ff;padding:4px 9px;font-family:monospace;font-size:.7rem;color:#1e3a8a;border-radius:3px">inline</span>
+          <span style="border:2px solid #1d4ed8;background:#eff6ff;padding:4px 9px;font-family:monospace;font-size:.7rem;color:#1e3a8a;border-radius:3px">fluyen juntos</span>
+        </div>
+        <div style="display:flex;gap:4px;margin-bottom:5px">
+          <div style="border:2px solid #d97706;background:#fffbeb;padding:6px;font-family:monospace;font-size:.7rem;color:#92400e;border-radius:3px;flex:1;text-align:center">flex 1</div>
+          <div style="border:2px solid #d97706;background:#fffbeb;padding:6px;font-family:monospace;font-size:.7rem;color:#92400e;border-radius:3px;flex:1;text-align:center">flex 2</div>
+          <div style="border:2px solid #d97706;background:#fffbeb;padding:6px;font-family:monospace;font-size:.7rem;color:#92400e;border-radius:3px;flex:1;text-align:center">flex 3</div>
+        </div>
+        <div style="border:2px solid #7c3aed;background:#f5f3ff;padding:7px 9px;font-family:monospace;font-size:.72rem;color:#4c1d95;border-radius:3px;opacity:.5">display: none → invisible</div>
+      </div>
+      <div class="devtip"><span>🔍</span>F12 → Elements → seleccionar un elemento → Computed → ver display</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 5 · BOX MODEL ═══ -->
+<div class="slide out" id="slide-05" data-i="8" data-slide-title="Box Model - 4 capas">
+  <div class="eyebrow">02 · Modelo de Cajas</div>
+  <h2 class="stitle">Las 4 capas — <span style="background:linear-gradient(90deg,var(--red),var(--acc3));-webkit-background-clip:text;-webkit-text-fill-color:transparent">content-box</span> vs <span style="background:linear-gradient(90deg,var(--green),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">border-box</span></h2>
+
+  <div style="display:flex;gap:14px;width:100%;align-items:flex-start">
+
+    <!-- COL 1: Diagrama compacto + código -->
+    <div style="flex:0 0 185px;display:flex;flex-direction:column;gap:10px">
+      <div style="position:relative;width:185px;height:158px;display:flex;align-items:center;justify-content:center" id="box-model-diagram">
+        <div style="position:absolute;inset:0;border:2px dashed rgba(239,68,68,.5);border-radius:10px;background:rgba(239,68,68,.04)"></div>
+        <div style="position:absolute;top:3px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:7.5px;font-weight:700;color:var(--red);letter-spacing:1px;white-space:nowrap">MARGIN</div>
+        <div style="position:absolute;inset:20px;border:2px solid rgba(245,158,11,.6);border-radius:7px;background:rgba(245,158,11,.05)"></div>
+        <div style="position:absolute;top:23px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:7.5px;font-weight:700;color:var(--acc3);letter-spacing:1px">BORDER</div>
+        <div style="position:absolute;inset:38px;border:2px solid rgba(16,185,129,.5);border-radius:5px;background:rgba(16,185,129,.08)"></div>
+        <div style="position:absolute;top:41px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:7.5px;font-weight:700;color:var(--green);letter-spacing:1px">PADDING</div>
+        <div style="position:absolute;inset:58px;border:2px solid rgba(59,130,246,.6);border-radius:3px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center">
+          <div style="text-align:center;font-family:var(--mono);font-size:.6rem;color:#93c5fd;font-weight:700;line-height:1.4">CONTENT<br><span style="color:var(--muted);font-size:.52rem">w × h</span></div>
+        </div>
+      </div>
+<pre class="cb" style="font-size:.6rem;padding:9px 12px"><span class="c">/* Siempre en todo proyecto */</span>
+*, *::before, *::after {
+  <span class="a">box-sizing</span>: <span class="v">border-box</span>;
+}</pre>
+      <div class="devtip" style="font-size:.58rem"><span>🔍</span>F12 → Computed → ver box-sizing</div>
+    </div>
+
+    <!-- COL 2: Visual interactivo PRINCIPAL -->
+    <div style="flex:1;min-width:0">
+      <div class="playground" id="box-model-live" style="padding:12px">
+        <div class="play-badge">★ INTERACTIVO</div>
+        <div class="play-title">▶ Modificá los valores — observá la diferencia en vivo</div>
+
+        <!-- SLIDERS -->
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px" id="bm-inputs-grid">
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+              <label style="font-family:var(--mono);font-size:.6rem;color:var(--muted)" for="bm-w">width</label>
+              <span id="bm-w-disp" style="font-family:var(--mono);font-size:.6rem;font-weight:700;color:#60a5fa">200px</span>
+            </div>
+            <input id="bm-w" name="bm-width" type="range" min="80" max="280" value="200" oninput="calcBox()" style="width:100%;accent-color:var(--acc)" aria-label="Ancho">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+              <label style="font-family:var(--mono);font-size:.6rem;color:var(--muted)" for="bm-p">padding</label>
+              <span id="bm-p-disp" style="font-family:var(--mono);font-size:.6rem;font-weight:700;color:var(--green)">20px</span>
+            </div>
+            <input id="bm-p" name="bm-padding" type="range" min="0" max="50" value="20" oninput="calcBox()" style="width:100%;accent-color:var(--green)" aria-label="Padding">
+          </div>
+          <div>
+            <div style="display:flex;justify-content:space-between;margin-bottom:3px">
+              <label style="font-family:var(--mono);font-size:.6rem;color:var(--muted)" for="bm-b">border</label>
+              <span id="bm-b-disp" style="font-family:var(--mono);font-size:.6rem;font-weight:700;color:var(--acc3)">4px</span>
+            </div>
+            <input id="bm-b" name="bm-border" type="range" min="0" max="20" value="4" oninput="calcBox()" style="width:100%;accent-color:var(--acc3)" aria-label="Borde">
+          </div>
+        </div>
+
+        <!-- VISUAL COMPARISON: white browser area -->
+        <div style="background:#f1f5f9;border-radius:8px;padding:10px 14px;margin-bottom:10px">
+
+          <!-- content-box -->
+          <div style="margin-bottom:14px">
+            <div style="font-size:.65rem;font-weight:700;color:#dc3545;margin-bottom:5px;font-family:sans-serif;display:flex;align-items:center;gap:6px">
+              <span style="background:#dc3545;color:#fff;border-radius:3px;padding:1px 6px;font-size:.55rem">DEFAULT</span>
+              box-sizing: content-box — padding y border se SUMAN al width
+            </div>
+            <!-- box container -->
+            <div style="position:relative;height:52px;overflow:visible" id="bm-cb-wrap">
+              <!-- declared width ruler line -->
+              <div id="bm-cb-ruler" style="position:absolute;top:0;bottom:-18px;border-left:2px dashed #dc3545;z-index:10;transition:left .25s;pointer-events:none">
+                <div style="position:absolute;bottom:-14px;left:3px;font-family:monospace;font-size:.5rem;color:#dc3545;white-space:nowrap" id="bm-cb-ruler-lbl">width=200px</div>
+              </div>
+              <!-- the actual box with real box-sizing CSS -->
+              <div id="bm-cb-box" style="box-sizing:content-box;position:absolute;top:4px;left:0;
+                    background:rgba(16,185,129,.35);
+                    border:4px solid #f59e0b;
+                    padding:8px;
+                    height:36px;
+                    display:flex;align-items:center;justify-content:stretch;
+                    transition:all .25s;overflow:hidden">
+                <div id="bm-cb-inner" style="background:rgba(59,130,246,.45);flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:.52rem;font-weight:700;color:#1e3a8a;white-space:nowrap;overflow:hidden">CONTENT</div>
+              </div>
+            </div>
+            <!-- measurement label -->
+            <div id="bm-cb-meas" style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span style="font-family:monospace;font-size:.58rem;background:#fef2f2;border:1px solid #fecaca;border-radius:4px;padding:1px 6px;color:#dc3545">total real: <strong id="bm-cb-total">248px</strong></span>
+              <span style="font-family:monospace;font-size:.56rem;color:#6b7280">= width(200) + pad×2(40) + brd×2(8)</span>
+            </div>
+          </div>
+
+          <!-- divider -->
+          <div style="border-top:1px dashed #cbd5e1;margin:0 -14px 14px"></div>
+
+          <!-- border-box -->
+          <div>
+            <div style="font-size:.65rem;font-weight:700;color:#16a34a;margin-bottom:5px;font-family:sans-serif;display:flex;align-items:center;gap:6px">
+              <span style="background:#16a34a;color:#fff;border-radius:3px;padding:1px 6px;font-size:.55rem">RESET</span>
+              box-sizing: border-box — padding y border se INCLUYEN en el width
+            </div>
+            <div style="position:relative;height:52px;overflow:visible" id="bm-bb-wrap">
+              <div id="bm-bb-ruler" style="position:absolute;top:0;bottom:-18px;border-left:2px dashed #16a34a;z-index:10;transition:left .25s;pointer-events:none">
+                <div style="position:absolute;bottom:-14px;left:3px;font-family:monospace;font-size:.5rem;color:#16a34a;white-space:nowrap" id="bm-bb-ruler-lbl">width=200px ✓</div>
+              </div>
+              <div id="bm-bb-box" style="box-sizing:border-box;position:absolute;top:4px;left:0;
+                    background:rgba(16,185,129,.35);
+                    border:4px solid #f59e0b;
+                    padding:8px;
+                    height:36px;
+                    display:flex;align-items:center;justify-content:stretch;
+                    transition:all .25s;overflow:hidden">
+                <div id="bm-bb-inner" style="background:rgba(59,130,246,.45);flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-family:monospace;font-size:.52rem;font-weight:700;color:#1e3a8a;white-space:nowrap;overflow:hidden">CONTENT</div>
+              </div>
+            </div>
+            <div id="bm-bb-meas" style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+              <span style="font-family:monospace;font-size:.58rem;background:#f0fdf4;border:1px solid #bbf7d0;border-radius:4px;padding:1px 6px;color:#16a34a">total real: <strong id="bm-bb-total">200px</strong> = declarado ✓</span>
+              <span style="font-family:monospace;font-size:.56rem;color:#6b7280">content se reduce → <span id="bm-bb-content-w">160px</span></span>
+            </div>
+          </div>
+
+          <!-- legend -->
+          <div style="display:flex;gap:10px;margin-top:10px;padding-top:8px;border-top:1px solid #e2e8f0;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:rgba(59,130,246,.45);border-radius:2px"></div><span style="font-size:.58rem;color:#475569;font-family:sans-serif">Content</span></div>
+            <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:rgba(16,185,129,.35);border-radius:2px"></div><span style="font-size:.58rem;color:#475569;font-family:sans-serif">Padding</span></div>
+            <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:12px;background:#f59e0b;border-radius:2px"></div><span style="font-size:.58rem;color:#475569;font-family:sans-serif">Border</span></div>
+            <div style="display:flex;align-items:center;gap:4px"><div style="width:12px;height:2px;background:#dc3545;border-top:2px dashed #dc3545"></div><span style="font-size:.58rem;color:#dc3545;font-family:sans-serif">Ancho declarado</span></div>
+          </div>
+        </div>
+
+        <!-- result numbers -->
+        <div style="background:#0d1117;border-radius:7px;padding:9px 12px;font-family:var(--mono);font-size:.68rem">
+          <div style="display:flex;justify-content:space-between;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid var(--bd)">
+            <span style="color:var(--muted)">content-box ocupa</span>
+            <span style="font-weight:700"><span id="bm-tw" style="color:var(--red)">248</span> × <span id="bm-th" style="color:var(--red)">?</span> px</span>
+          </div>
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="color:var(--muted)">border-box ocupa</span>
+            <span id="bm-bb" style="color:var(--green);font-weight:700">200 × ? px ✓</span>
+          </div>
+          <div id="bm-formula" style="font-size:.6rem;color:var(--muted);margin-top:5px">width(200) + padding×2(40) + border×2(8) = 248px</div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ═══ SLIDE 6 · UNIDADES CSS INTERACTIVO ═══ -->
+<div class="slide out" id="slide-06" data-i="9" data-slide-title="Unidades CSS - px, %, rem, vw">
+  <div class="eyebrow">03 · Unidades CSS</div>
+  <h2 class="stitle">px · % · rem · vw — playground interactivo</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="playground" id="css-units-playground" style="flex:1">
+        <div class="play-badge">★ INTERACTIVO</div>
+        <div class="play-title">▶ Mové los sliders — observá qué barras cambian y cuáles no</div>
+
+        <!-- Slider 1 -->
+        <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:8px;padding:10px 12px;margin-bottom:8px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <span style="font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--acc)">SLIDER 1 — Valor numérico</span>
+            <span style="font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--acc)" id="unit-val-display">50</span>
+          </div>
+          <input type="range" id="unit-val-slider" name="unit-base-value" class="unit-slider" min="5" max="95" value="50" oninput="updateUnits()" aria-label="Valor base para unidades CSS" style="width:100%;accent-color:var(--acc)">
+          <div style="font-size:.64rem;color:var(--muted);margin-top:4px">Este número se usa como valor para cada unidad: <code>50px</code>, <code>50%</code>, <code>?rem</code>, <code>?vw</code></div>
+        </div>
+
+        <!-- Slider 2 -->
+        <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:8px;padding:10px 12px;margin-bottom:12px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <span style="font-family:var(--mono);font-size:.68rem;font-weight:700;color:var(--acc3)">SLIDER 2 — Root font-size del &lt;html&gt;</span>
+            <span style="font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--acc3)" id="root-size-display">16px</span>
+          </div>
+          <input type="range" id="root-size-slider" name="root-font-size" class="unit-slider" min="10" max="24" value="16" oninput="updateUnits()" aria-label="Tamaño de fuente raíz" style="width:100%;accent-color:var(--acc3)">
+          <div style="font-size:.64rem;color:var(--muted);margin-top:4px">Solo afecta a <code>rem</code>. Simula que el usuario cambió el tamaño de fuente en su browser.</div>
+        </div>
+
+        <!-- Bars -->
+        <div class="unit-track-group" id="units-track-group">
+
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+            <span class="unit-label" style="color:#93c5fd">px</span>
+            <div class="unit-bar-wrap" id="px-wrap"><div class="unit-bar unit-bar-px" id="px-bar"></div></div>
+            <span class="unit-result" id="px-result" style="color:#93c5fd"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;margin-left:46px">
+            <span style="font-size:.62rem;background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 1 → SÍ</span>
+            <span style="font-size:.62rem;background:rgba(100,116,139,.1);color:var(--muted);border:1px solid var(--bd);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 2 → NO cambia</span>
+            <span style="font-size:.62rem;color:var(--muted)">Absoluta, siempre fija.</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+            <span class="unit-label" style="color:#fde68a">%</span>
+            <div class="unit-bar-wrap" id="pct-wrap"><div class="unit-bar unit-bar-pct" id="pct-bar"></div></div>
+            <span class="unit-result" id="pct-result" style="color:#fde68a"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;margin-left:46px">
+            <span style="font-size:.62rem;background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 1 → SÍ</span>
+            <span style="font-size:.62rem;background:rgba(100,116,139,.1);color:var(--muted);border:1px solid var(--bd);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 2 → NO cambia</span>
+            <span style="font-size:.62rem;color:var(--muted)">% del contenedor padre.</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+            <span class="unit-label" style="color:#a7f3d0">rem</span>
+            <div class="unit-bar-wrap" id="rem-wrap"><div class="unit-bar unit-bar-rem" id="rem-bar"></div></div>
+            <span class="unit-result" id="rem-result" style="color:#a7f3d0"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;margin-left:46px">
+            <span style="font-size:.62rem;background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 1 → SÍ</span>
+            <span style="font-size:.62rem;background:rgba(16,185,129,.15);color:var(--green);border:1px solid rgba(16,185,129,.3);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 2 → ⭐ SÍ CAMBIA</span>
+            <span style="font-size:.62rem;color:var(--muted)">Relativa al root.</span>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px">
+            <span class="unit-label" style="color:#e9d5ff">vw</span>
+            <div class="unit-bar-wrap" id="vw-wrap"><div class="unit-bar unit-bar-vw" id="vw-bar"></div></div>
+            <span class="unit-result" id="vw-result" style="color:#e9d5ff"></span>
+          </div>
+          <div style="display:flex;align-items:center;gap:6px;margin-left:46px">
+            <span style="font-size:.62rem;background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 1 → SÍ</span>
+            <span style="font-size:.62rem;background:rgba(100,116,139,.1);color:var(--muted);border:1px solid var(--bd);padding:1px 7px;border-radius:4px;font-family:var(--mono)">slider 2 → NO cambia</span>
+            <span style="font-size:.62rem;color:var(--muted)">Relativa al viewport.</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="col" style="display:flex;flex-direction:column;gap:10px">
+      <div style="background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">¿Por qué el rem es especial?</div>
+        <div style="font-size:.75rem;color:var(--muted2);line-height:1.7;margin-bottom:10px">
+          La clave está en el <strong>Slider 2</strong>. Cuando el usuario va a la configuración del browser y aumenta el tamaño de texto predeterminado (accesibilidad), el <code>font-size</code> del <code>&lt;html&gt;</code> crece.<br><br>
+          Todo lo que usó <code>rem</code> se escala automáticamente. Lo que usó <code>px</code> queda igual y puede verse demasiado chico.
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+          <div style="background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:7px;padding:10px">
+            <div style="font-family:var(--mono);font-size:.7rem;color:var(--green);font-weight:700;margin-bottom:5px">✅ font-size: 1rem</div>
+            <div style="font-size:.7rem;color:var(--muted);line-height:1.55">Escala con el root. Respeta preferencias del usuario.</div>
+          </div>
+          <div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:10px">
+            <div style="font-family:var(--mono);font-size:.7rem;color:var(--red);font-weight:700;margin-bottom:5px">⚠️ font-size: 16px</div>
+            <div style="font-size:.7rem;color:var(--muted);line-height:1.55">Fijo. Ignora las preferencias de accesibilidad.</div>
+          </div>
+        </div>
+      </div>
+<pre class="cb" style="font-size:.65rem"><span class="c">/* html { font-size: 16px } → 1rem = 16px */</span>
+<span class="c">/* html { font-size: 20px } → 1rem = 20px */</span>
+
+body   { <span class="a">font-size</span>: <span class="v">1rem</span>; }    <span class="c">← escala</span>
+h1     { <span class="a">font-size</span>: <span class="v">2rem</span>; }    <span class="c">← escala</span>
+.badge { <span class="a">font-size</span>: <span class="v">0.75rem</span>; } <span class="c">← escala</span>
+
+<span class="c">/* em vs rem — la diferencia clave */</span>
+.parent { <span class="a">font-size</span>: <span class="v">20px</span>; }
+.child-em  { <span class="a">font-size</span>: <span class="v">2em</span>; }  <span class="c">← 40px (× padre)</span>
+.child-rem { <span class="a">font-size</span>: <span class="v">2rem</span>; } <span class="c">← 32px (× root)</span></pre>
+      <div class="devtip"><span>🔍</span>F12 → Styles → hover sobre una unidad rem → Computed muestra el px real</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 6b · CUADRO COMPARATIVO DE UNIDADES ═══ -->
+<div class="slide out" id="slide-06b" data-i="10" data-slide-title="Cuadro comparativo de unidades CSS">
+  <div class="eyebrow">03 · Unidades CSS</div>
+  <h2 class="stitle">Cuadro comparativo — <span style="background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent">¿cuándo usar cada unidad?</span></h2>
+
+  <div style="display:flex;gap:16px;width:100%;align-items:flex-start">
+
+    <!-- LEFT: big comparison table -->
+    <div style="flex:1;min-width:0">
+      <table id="units-compare-table" style="width:100%;border-collapse:separate;border-spacing:0;font-size:.7rem">
+        <thead>
+          <tr>
+            <th style="background:var(--surf2);padding:8px 10px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);border-radius:8px 0 0 0;font-weight:700;letter-spacing:1px">UNIDAD</th>
+            <th style="background:var(--surf2);padding:8px 10px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);font-weight:700;letter-spacing:1px">TIPO</th>
+            <th style="background:var(--surf2);padding:8px 10px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);font-weight:700;letter-spacing:1px">SE BASA EN</th>
+            <th style="background:var(--surf2);padding:8px 10px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);font-weight:700;letter-spacing:1px">✅ USARLA PARA</th>
+            <th style="background:var(--surf2);padding:8px 10px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted);border-radius:0 8px 0 0;font-weight:700;letter-spacing:1px">❌ EVITARLA EN</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- px -->
+          <tr id="row-px" style="cursor:pointer" onclick="highlightUnit('px')" onmouseenter="this.style.background='rgba(59,130,246,.06)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-weight:700;font-size:.82rem;color:#60a5fa">px</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd)"><span class="pill pb" style="font-size:.58rem">absoluta</span></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">1 píxel de pantalla</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Bordes, sombras, íconos, breakpoints. Elementos que <em>nunca deben escalar</em>.</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Tipografía y spacing global (no escala con preferencias del usuario).</td>
+          </tr>
+          <!-- em -->
+          <tr id="row-em" style="cursor:pointer" onclick="highlightUnit('em')" onmouseenter="this.style.background='rgba(245,158,11,.06)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--acc3)">em</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd)"><span class="pill pa" style="font-size:.58rem">relativa</span></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">font-size del <strong style="color:var(--txt)">elemento padre</strong></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Padding y margen <em>interno</em> de un componente. El espaciado escala con el texto del componente.</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Layouts globales — puede crear "efecto cascada" si los padres acumulan ems.</td>
+          </tr>
+          <!-- rem -->
+          <tr id="row-rem" style="cursor:pointer" onclick="highlightUnit('rem')" onmouseenter="this.style.background='rgba(16,185,129,.06)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--green)">rem</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd)"><span class="pill pg" style="font-size:.58rem">relativa</span></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">font-size del elemento <strong style="color:var(--txt)">&lt;html&gt;</strong> (root)</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem"><strong style="color:var(--txt)">Tipografía y spacing global</strong>. Escala con preferencias de accesibilidad del usuario.</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Propiedades que dependen del contexto local del componente (usar em ahí).</td>
+          </tr>
+          <!-- % -->
+          <tr id="row-pct" style="cursor:pointer" onclick="highlightUnit('pct')" onmouseenter="this.style.background='rgba(34,211,238,.06)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--acc2)">%</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd)"><span class="pill pc" style="font-size:.58rem">relativa</span></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Tamaño del <strong style="color:var(--txt)">contenedor padre</strong></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Anchos fluidos (<code>width:50%</code>), layouts responsivos. Siempre relativo al padre.</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Alturas (el padre necesita altura definida). Tipografía (usar rem).</td>
+          </tr>
+          <!-- vw/vh -->
+          <tr id="row-vw" style="cursor:pointer" onclick="highlightUnit('vw')" onmouseenter="this.style.background='rgba(167,139,250,.06)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--purple)">vw / vh</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd)"><span class="pill pp" style="font-size:.58rem">relativa</span></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Ancho / Alto del <strong style="color:var(--txt)">viewport</strong></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Secciones full-screen (<code>height:100vh</code>), tipografía fluida (<code>font-size:4vw</code>), banners.</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Espaciado general — puede resultar muy grande en desktop o muy chico en mobile.</td>
+          </tr>
+          <!-- mm/cm/in -->
+          <tr id="row-mm" style="cursor:pointer" onclick="highlightUnit('mm')" onmouseenter="this.style.background='rgba(239,68,68,.06)'" onmouseleave="this.style.background='transparent'">
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-weight:700;font-size:.82rem;color:var(--red)">mm / cm / in</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd)"><span class="pill pr" style="font-size:.58rem">física</span></td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Medida física real (papel)</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem">Solo en <strong style="color:var(--txt)">hojas de estilo de impresión</strong> (<code>@media print</code>). Márgenes de página, tamaños de carta.</td>
+            <td style="padding:9px 10px;border-top:1px solid var(--bd);color:var(--muted2);font-size:.72rem"><strong style="color:var(--red)">Nunca en pantalla</strong> — los monitores no tienen densidad de píxeles estándar, el resultado es impredecible.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- RIGHT: detail panel + fonts -->
+    <div style="flex:0 0 290px;display:flex;flex-direction:column;gap:10px">
+
+      <!-- Detail panel -->
+      <div id="unit-detail-panel" style="background:var(--surf);border:1px solid rgba(59,130,246,.35);border-radius:10px;padding:14px;min-height:110px;transition:border-color .3s">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Hacé clic en una fila ↑ para ver detalles</div>
+        <div id="unit-detail-content" style="font-size:.74rem;color:var(--muted2);line-height:1.65">
+          Seleccioná una unidad de la tabla para ver ejemplos de código y casos de uso específicos.
+        </div>
+      </div>
+
+      <!-- Fonts specific -->
+      <div style="background:var(--surf2);border:1px solid var(--bd2);border-radius:10px;padding:14px">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc3);letter-spacing:2px;text-transform:uppercase;margin-bottom:10px">🔤 Específico para FONTS</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);border-radius:7px;padding:9px 11px">
+            <div style="font-family:var(--mono);font-size:.72rem;color:var(--green);font-weight:700;margin-bottom:4px">rem ← recomendada ★</div>
+            <div style="font-size:.68rem;color:var(--muted);line-height:1.5">Escala con las preferencias de accesibilidad del usuario. Si alguien configura su browser en fuente grande, <code>1rem</code> crece automáticamente.</div>
+            <div style="font-family:var(--mono);font-size:.62rem;color:var(--green);margin-top:5px;background:rgba(0,0,0,.3);padding:3px 7px;border-radius:4px">font-size: 1rem &nbsp;/&nbsp; 1.25rem &nbsp;/&nbsp; 0.875rem</div>
+          </div>
+          <div style="background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);border-radius:7px;padding:9px 11px">
+            <div style="font-family:var(--mono);font-size:.72rem;color:var(--acc3);font-weight:700;margin-bottom:4px">em ← para componentes</div>
+            <div style="font-size:.68rem;color:var(--muted);line-height:1.5">Útil si el tamaño del texto de un botón debe ser proporcional al contexto donde está insertado.</div>
+            <div style="font-family:var(--mono);font-size:.62rem;color:var(--acc3);margin-top:5px;background:rgba(0,0,0,.3);padding:3px 7px;border-radius:4px">.caption { font-size: 0.75em }</div>
+          </div>
+          <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:7px;padding:9px 11px">
+            <div style="font-family:var(--mono);font-size:.72rem;color:var(--acc);font-weight:700;margin-bottom:4px">px ← solo casos específicos</div>
+            <div style="font-size:.68rem;color:var(--muted);line-height:1.5">Bordes de texto, sombras de letra. <strong style="color:var(--red)">Evitarlo</strong> para el tamaño principal del texto.</div>
+            <div style="font-family:var(--mono);font-size:.62rem;color:var(--acc);margin-top:5px;background:rgba(0,0,0,.3);padding:3px 7px;border-radius:4px">text-shadow: 1px 1px 2px black</div>
+          </div>
+          <div style="background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:7px;padding:8px 11px">
+            <div style="font-family:var(--mono);font-size:.68rem;color:var(--red);font-weight:700;margin-bottom:3px">mm / cm / in → NUNCA en screen</div>
+            <div style="font-size:.66rem;color:var(--muted);line-height:1.45">Solo para estilos de impresión (<code>@media print</code>). En pantalla son impredecibles.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="devtip" style="font-size:.62rem"><span>🔍</span>F12 → Computed → ver cualquier propiedad convertida a px</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 7 · FLEXBOX INTERACTIVO ═══ -->
+<div class="slide out" id="slide-07" data-i="11" data-slide-title="Flexbox - Playground">
+  <div class="eyebrow">04 · Flexbox</div>
+  <h2 class="stitle">Flexbox — playground interactivo</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="playground" id="flexbox-playground">
+        <div class="play-badge">★ INTERACTIVO</div>
+        <div class="play-title">▶ Hacé clic en las propiedades para verlas en acción</div>
+
+        <div class="flex-controls" id="flex-controls-panel">
+          <div class="flex-ctrl-group">
+            <div class="flex-ctrl-lbl">flex-direction</div>
+            <div class="flex-btn-group">
+              <button class="flex-btn on" id="fd-row" name="flex-direction" onclick="setFlex('direction','row')" type="button" aria-pressed="true">row</button>
+              <button class="flex-btn" id="fd-col" name="flex-direction" onclick="setFlex('direction','column')" type="button" aria-pressed="false">column</button>
+              <button class="flex-btn" id="fd-rr" name="flex-direction" onclick="setFlex('direction','row-reverse')" type="button" aria-pressed="false">row-reverse</button>
+              <button class="flex-btn" id="fd-cr" name="flex-direction" onclick="setFlex('direction','column-reverse')" type="button" aria-pressed="false">col-reverse</button>
+            </div>
+          </div>
+          <div class="flex-ctrl-group">
+            <div class="flex-ctrl-lbl">justify-content</div>
+            <div class="flex-btn-group">
+              <button class="flex-btn on" id="jc-fs" name="justify-content" onclick="setFlex('justify','flex-start')" type="button" aria-pressed="true">flex-start</button>
+              <button class="flex-btn" id="jc-c" name="justify-content" onclick="setFlex('justify','center')" type="button" aria-pressed="false">center</button>
+              <button class="flex-btn" id="jc-fe" name="justify-content" onclick="setFlex('justify','flex-end')" type="button" aria-pressed="false">flex-end</button>
+              <button class="flex-btn" id="jc-sb" name="justify-content" onclick="setFlex('justify','space-between')" type="button" aria-pressed="false">space-between</button>
+              <button class="flex-btn" id="jc-sa" name="justify-content" onclick="setFlex('justify','space-around')" type="button" aria-pressed="false">space-around</button>
+            </div>
+          </div>
+          <div class="flex-ctrl-group">
+            <div class="flex-ctrl-lbl">align-items</div>
+            <div class="flex-btn-group">
+              <button class="flex-btn on" id="ai-st" name="align-items" onclick="setFlex('align','stretch')" type="button" aria-pressed="true">stretch</button>
+              <button class="flex-btn" id="ai-fs" name="align-items" onclick="setFlex('align','flex-start')" type="button" aria-pressed="false">flex-start</button>
+              <button class="flex-btn" id="ai-c" name="align-items" onclick="setFlex('align','center')" type="button" aria-pressed="false">center</button>
+              <button class="flex-btn" id="ai-fe" name="align-items" onclick="setFlex('align','flex-end')" type="button" aria-pressed="false">flex-end</button>
+            </div>
+          </div>
+          <div class="flex-ctrl-group">
+            <div class="flex-ctrl-lbl">gap</div>
+            <div class="flex-btn-group">
+              <button class="flex-btn on" id="gap-0" name="flex-gap" onclick="setFlex('gap','0px')" type="button" aria-pressed="true">0px</button>
+              <button class="flex-btn" id="gap-8" name="flex-gap" onclick="setFlex('gap','8px')" type="button" aria-pressed="false">8px</button>
+              <button class="flex-btn" id="gap-16" name="flex-gap" onclick="setFlex('gap','16px')" type="button" aria-pressed="false">16px</button>
+            </div>
+          </div>
+          <div class="flex-ctrl-group">
+            <div class="flex-ctrl-lbl">flex-wrap</div>
+            <div class="flex-btn-group">
+              <button class="flex-btn on" id="fw-nw" name="flex-wrap" onclick="setFlex('wrap','nowrap')" type="button" aria-pressed="true">nowrap</button>
+              <button class="flex-btn" id="fw-w" name="flex-wrap" onclick="setFlex('wrap','wrap')" type="button" aria-pressed="false">wrap</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex-preview" id="flex-container" role="group" aria-label="Contenedor flex interactivo" style="display:flex;flex-direction:row;justify-content:flex-start;align-items:stretch;gap:0px;flex-wrap:nowrap">
+          <div class="flex-box" id="fbox-1">1</div>
+          <div class="flex-box" id="fbox-2">2</div>
+          <div class="flex-box" id="fbox-3">3</div>
+          <div class="flex-box" id="fbox-4" style="min-width:50px">4</div>
+          <div class="flex-box" id="fbox-5">5</div>
+        </div>
+
+        <div class="flex-output" id="flex-css-output" aria-label="CSS generado">.flex-container {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: 0px;
+  flex-wrap: nowrap;
+}</div>
+      </div>
+    </div>
+    <div class="col">
+<pre class="cb"><span class="c">/* Flexbox: referencia rápida */</span>
+.container {
+  <span class="a">display</span>: <span class="v">flex</span>;
+
+  <span class="c">/* Dirección del eje principal */</span>
+  <span class="a">flex-direction</span>: <span class="v">row | column | row-reverse</span>;
+
+  <span class="c">/* Alineación en eje principal */</span>
+  <span class="a">justify-content</span>: <span class="v">flex-start | center | flex-end
+                   | space-between | space-around</span>;
+
+  <span class="c">/* Alineación en eje cruzado */</span>
+  <span class="a">align-items</span>: <span class="v">stretch | center | flex-start | flex-end</span>;
+
+  <span class="a">gap</span>: <span class="v">16px</span>;           <span class="c">← espacio entre hijos</span>
+  <span class="a">flex-wrap</span>: <span class="v">wrap</span>;    <span class="c">← saltar a nueva fila</span>
+}
+
+.hijo {
+  <span class="a">flex</span>: <span class="v">1</span>;            <span class="c">← crecer igualitario</span>
+  <span class="a">flex</span>: <span class="v">0 0 33%</span>;     <span class="c">← fijo en 33%</span>
+  <span class="a">order</span>: <span class="v">-1</span>;         <span class="c">← reordenar visualmente</span>
+}</pre>
+      <div class="tip" style="margin-top:8px">✅ Bootstrap: <code>.row</code> = <code>display:flex;flex-wrap:wrap</code> y <code>.col-4</code> = <code>flex:0 0 33.33%</code></div>
+      <div class="devtip"><span>🔍</span>F12 → Elements → seleccionar #flex-container → ver las propiedades flex en Styles</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 8 · MEDIA QUERIES INTERACTIVO ═══ -->
+<div class="slide out" id="slide-08" data-i="12" data-slide-title="Media Queries - Simulador de viewport">
+  <div class="eyebrow">05 · Media Queries</div>
+  <h2 class="stitle">Media Queries — simulá el viewport en vivo</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="playground" id="mq-playground" style="padding:14px">
+        <div class="play-badge">★ INTERACTIVO</div>
+        <div class="play-title">▶ Arrastrá el slider — observá el mini-browser y el CSS activo</div>
+
+        <!-- Ruler -->
+        <div class="mq-ruler" id="mq-ruler" aria-label="Regla de breakpoints Bootstrap">
+          <div class="mq-labels" id="mq-labels">
+            <span class="mq-lbl active-bp" style="left:0%" id="lbl-xs">xs</span>
+            <span class="mq-lbl" style="left:20.6%" id="lbl-sm">sm<br><span style="font-size:.48rem">576px</span></span>
+            <span class="mq-lbl" style="left:42.2%" id="lbl-md">md<br><span style="font-size:.48rem">768px</span></span>
+            <span class="mq-lbl" style="left:63.7%" id="lbl-lg">lg<br><span style="font-size:.48rem">992px</span></span>
+            <span class="mq-lbl" style="left:83%" id="lbl-xl">xl<br><span style="font-size:.48rem">1200px</span></span>
+            <span class="mq-lbl" style="left:100%" id="lbl-xxl">xxl<br><span style="font-size:.48rem">1400px</span></span>
+          </div>
+          <div class="mq-ruler-track" id="mq-ruler-track">
+            <div class="mq-zone" id="mq-zone-xs" style="left:0%;width:20.6%;background:rgba(100,116,139,.5)"></div>
+            <div class="mq-zone" id="mq-zone-sm" style="left:20.6%;width:21.6%;background:rgba(59,130,246,.5)"></div>
+            <div class="mq-zone" id="mq-zone-md" style="left:42.2%;width:21.5%;background:rgba(34,211,238,.5)"></div>
+            <div class="mq-zone" id="mq-zone-lg" style="left:63.7%;width:19.3%;background:rgba(16,185,129,.5)"></div>
+            <div class="mq-zone" id="mq-zone-xl" style="left:83%;width:12.2%;background:rgba(245,158,11,.5)"></div>
+            <div class="mq-zone" id="mq-zone-xxl" style="left:95.2%;width:4.8%;background:rgba(167,139,250,.5)"></div>
+          </div>
+        </div>
+
+        <div class="mq-slider-wrap">
+          <span style="font-family:var(--mono);font-size:.6rem;color:var(--muted)">300px</span>
+          <input type="range" id="mq-viewport-slider" name="mq-viewport-width" class="mq-slider" min="300" max="1450" value="400" oninput="updateMQ(this.value)" aria-label="Ancho del viewport simulado">
+          <span style="font-family:var(--mono);font-size:.6rem;color:var(--muted)">1450px</span>
+        </div>
+
+        <div class="mq-info">
+          <div id="mq-px-val" class="mq-px-display">400px</div>
+          <div class="mq-bp-badge" id="mq-bp-badge" style="background:rgba(100,116,139,.2);color:#94a3b8;border-color:rgba(100,116,139,.5)">xs &lt;576px</div>
+          <div style="font-size:.7rem;color:var(--muted);margin-left:4px" id="mq-bp-desc">Mobile portrait · 1 columna</div>
+        </div>
+
+        <!-- Mini browser preview — reflects EXACTLY the CSS on the right -->
+        <div class="mq-preview" id="mq-preview-box">
+          <div class="mq-navbar" id="mq-nav-bar">
+            <span style="color:#fff;font-weight:700;font-size:.72rem">Mi App</span>
+            <div id="mq-nav-links" style="display:none">
+              <span style="color:rgba(255,255,255,.8);font-size:.62rem;margin-right:8px">Inicio</span>
+              <span style="color:rgba(255,255,255,.8);font-size:.62rem">Contacto</span>
+            </div>
+            <span id="mq-hamburger" style="color:rgba(255,255,255,.7);font-size:.75rem">☰</span>
+          </div>
+          <!-- Cards row: flex-wrap, cards change width per breakpoint -->
+          <div id="mq-cards-area" style="display:flex;flex-wrap:wrap;gap:5px;padding:8px 6px">
+            <div class="mq-card" id="mq-card-1" style="flex:0 0 100%">
+              <div style="font-size:.65rem;font-weight:700;color:#212529">HTML5</div>
+              <div style="font-size:.55rem;color:#6c757d" id="mq-card-label-1">col-12 → 100%</div>
+            </div>
+            <div class="mq-card" id="mq-card-2" style="flex:0 0 100%">
+              <div style="font-size:.65rem;font-weight:700;color:#212529">CSS</div>
+              <div style="font-size:.55rem;color:#6c757d" id="mq-card-label-2">col-12 → 100%</div>
+            </div>
+            <div class="mq-card" id="mq-card-3" style="flex:0 0 100%">
+              <div style="font-size:.65rem;font-weight:700;color:#212529">Bootstrap</div>
+              <div style="font-size:.55rem;color:#6c757d" id="mq-card-label-3">col-12 → 100%</div>
+            </div>
+          </div>
+          <div class="mq-footer">© 2026 Mi App</div>
+        </div>
+
+        <!-- CSS activo — what Bootstrap is computing at this breakpoint -->
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-top:8px;margin-bottom:4px">CSS que aplica en este breakpoint:</div>
+        <div class="mq-code-display" id="mq-css-code" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: the full CSS source that produces exactly what the simulator shows -->
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">El CSS que produce exactamente ese comportamiento</div>
+<pre class="cb" style="font-size:.64rem"><span class="c">/* ─────────────────────────────────────────
+   ESTRATEGIA: Mobile First
+   Estilos base → mobile (sin media query)
+   Luego se amplían con min-width
+   ───────────────────────────────────────── */</span>
+
+<span class="c">/* Navbar: links ocultos en mobile */</span>
+.nav-links { <span class="a">display</span>: <span class="v">none</span>; }
+.hamburger  { <span class="a">display</span>: <span class="v">block</span>; }
+
+<span class="c">/* Cards: apiladas 1 por fila en mobile */</span>
+.card { <span class="a">flex</span>: <span class="v">0 0 100%</span>; }
+
+<span class="c">/* ── Tablet sm ≥576px ── */</span>
+@media (<span class="a">min-width</span>: <span class="v">576px</span>) {
+  .card { <span class="a">flex</span>: <span class="v">0 0 calc(50% - 3px)</span>; }
+  <span class="c">/* ↑ 2 cards por fila */</span>
+}
+
+<span class="c">/* ── Tablet/Desktop md ≥768px ── */</span>
+@media (<span class="a">min-width</span>: <span class="v">768px</span>) {
+  .nav-links  { <span class="a">display</span>: <span class="v">flex</span>; }   <span class="c">← links visibles</span>
+  .hamburger  { <span class="a">display</span>: <span class="v">none</span>; }   <span class="c">← hamburguesa oculta</span>
+}
+
+<span class="c">/* ── Desktop lg ≥992px ── */</span>
+@media (<span class="a">min-width</span>: <span class="v">992px</span>) {
+  .card { <span class="a">flex</span>: <span class="v">0 0 calc(33.33% - 4px)</span>; }
+  <span class="c">/* ↑ 3 cards por fila */</span>
+}
+
+<span class="c">/* Con Bootstrap esto es equivalente a:
+&lt;div class="col-12 col-sm-6 col-lg-4"&gt;
+   col-12 → mobile  (100%)
+   col-sm-6 → tablet (50%)
+   col-lg-4 → desktop (33.33%)
+*/</span></pre>
+      <div class="note" style="margin-top:8px;font-size:.7rem">📱 <strong>Mobile First</strong>: los estilos base son para el tamaño más chico. Las media queries solo <em>agregan</em> comportamiento en pantallas más grandes. Nunca se "rompe" lo chico para arreglar lo grande.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 9 · QUÉ ES BOOTSTRAP ═══ -->
+<div class="slide out" id="slide-09" data-i="13" data-slide-title="Bootstrap - Qué es">
+  <div class="eyebrow">06 · Bootstrap</div>
+  <h2 class="stitle">¿Qué es Bootstrap y por qué existe?</h2>
+  <div class="two-col">
+    <div class="col">
+      <p style="font-size:.82rem;color:var(--muted2);line-height:1.75;margin-bottom:14px" class="ani-1">Framework CSS de código abierto creado en Twitter (2011). Provee estilos predefinidos, un sistema de grilla responsivo y componentes reutilizables. Es el framework CSS más descargado del mundo.</p>
+      <div class="grid g2 ani-2">
+        <div class="card" style="padding:12px"><div class="ci">⏱️</div><div class="ct">Ahorro de tiempo</div><div class="cd">Botones, forms, navbars — todo viene listo sin CSS propio.</div></div>
+        <div class="card" style="padding:12px"><div class="ci">📱</div><div class="ct">Responsive por defecto</div><div class="cd">Grid de 12 columnas que se adapta a cualquier pantalla.</div></div>
+        <div class="card" style="padding:12px"><div class="ci">🔧</div><div class="ct">Personalizable</div><div class="cd">Bootstrap es una base. Tu CSS propio lo sobreescribe.</div></div>
+        <div class="card" style="padding:12px"><div class="ci">♿</div><div class="ct">Accesibilidad</div><div class="cd">Atributos ARIA y foco por teclado incorporados.</div></div>
+      </div>
+    </div>
+    <div class="col ani-2">
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px"><span style="font-size:1.1rem">🎨</span><div><div style="font-weight:700;font-size:.82rem">bootstrap.css</div><div style="font-size:.7rem;color:var(--muted)">+160KB de estilos. Variables CSS para colores, spacing, tipografía. Incluye box-sizing:border-box global.</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px"><span style="font-size:1.1rem">⚡</span><div><div style="font-weight:700;font-size:.82rem">bootstrap.bundle.js</div><div style="font-size:.7rem;color:var(--muted)">JS para componentes interactivos: modals, dropdowns, carousel. Se activan con data-bs-* sin escribir JS propio.</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px"><span style="font-size:1.1rem">📐</span><div><div style="font-weight:700;font-size:.82rem">Grid system</div><div style="font-size:.7rem;color:var(--muted)">12 columnas basadas en Flexbox. 6 breakpoints. Internamente: media queries + flex que ya aprendiste.</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px;background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:10px 14px"><span style="font-size:1.1rem">🧩</span><div><div style="font-weight:700;font-size:.82rem">+20 componentes</div><div style="font-size:.7rem;color:var(--muted)">Navbar, Cards, Forms, Modal, Carousel, Badges, Alerts, Accordion y más.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 10 · INSTALACIÓN ═══ -->
+<div class="slide out" id="slide-10" data-i="14" data-slide-title="Instalación Bootstrap">
+  <div class="eyebrow">06 · Bootstrap</div>
+  <h2 class="stitle">Instalación — tres opciones</h2>
+  <div class="two-col">
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Opción 1 — CDN (recomendada para aprender)</div>
+<pre class="cb"><span class="t">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="v">"es"</span> <span class="a">id</span>=<span class="v">"html-root"</span><span class="t">&gt;</span>
+<span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="v">"UTF-8"</span> <span class="a">id</span>=<span class="v">"meta-charset"</span><span class="t">&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="v">"viewport"</span>
+        <span class="a">content</span>=<span class="v">"width=device-width,initial-scale=1"</span><span class="t">&gt;</span>
+  <span class="t">&lt;title</span> <span class="a">id</span>=<span class="v">"page-title"</span><span class="t">&gt;</span>Mi Página<span class="t">&lt;/title&gt;</span>
+
+  <span class="c">&lt;!-- CSS de Bootstrap EN el &lt;head&gt; --&gt;</span>
+  <span class="t">&lt;link</span> <span class="a">id</span>=<span class="v">"bootstrap-css"</span>
+    <span class="a">href</span>=<span class="v">"https://cdn.jsdelivr.net/npm/<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="6e0c01011a1d1a1c0f1e2e5b405d405d">[email&#160;protected]</a>/dist/css/bootstrap.min.css"</span>
+    <span class="a">rel</span>=<span class="v">"stylesheet"</span><span class="t">&gt;</span>
+<span class="t">&lt;/head&gt;</span>
+<span class="t">&lt;body</span> <span class="a">id</span>=<span class="v">"page-body"</span><span class="t">&gt;</span>
+
+  <span class="c">&lt;!-- Tu contenido acá --&gt;</span>
+
+  <span class="c">&lt;!-- JS de Bootstrap ANTES de &lt;/body&gt; --&gt;</span>
+  <span class="t">&lt;script</span> <span class="a">id</span>=<span class="v">"bootstrap-js"</span>
+    <span class="a">src</span>=<span class="v">"https://cdn.jsdelivr.net/npm/<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="a4c6cbcbd0d7d0d6c5d4e4918a978a97">[email&#160;protected]</a>/dist/js/bootstrap.bundle.min.js"</span>
+  <span class="t">&gt;&lt;/script&gt;</span>
+<span class="t">&lt;/body&gt;</span>
+<span class="t">&lt;/html&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Opción 2 — Archivos locales</div>
+<pre class="cb" style="margin-bottom:10px"><span class="c">/* Estructura del proyecto */</span>
+mi-proyecto/
+├── index.html
+├── css/
+│   ├── bootstrap.min.css  <span class="c">← primero</span>
+│   └── mis-estilos.css    <span class="c">← después</span>
+└── js/
+    └── bootstrap.bundle.min.js
+
+<span class="c">/* Siempre Bootstrap ANTES de tus estilos */</span>
+<span class="t">&lt;link</span> <span class="a">href</span>=<span class="v">"css/bootstrap.min.css"</span> <span class="a">rel</span>=<span class="v">"stylesheet"</span><span class="t">&gt;</span>
+<span class="t">&lt;link</span> <span class="a">href</span>=<span class="v">"css/mis-estilos.css"</span>  <span class="a">rel</span>=<span class="v">"stylesheet"</span><span class="t">&gt;</span></pre>
+
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Opción 3 — npm + Vite (proyectos reales)</div>
+<pre class="cb" style="font-size:.64rem"><span class="c"># Crear proyecto con Vite</span>
+<span class="k">npm</span> create vite@latest mi-proyecto
+<span class="k">cd</span> mi-proyecto
+<span class="k">npm</span> install bootstrap
+
+<span class="c"># En main.js:</span>
+import <span class="v">'bootstrap/dist/css/bootstrap.min.css'</span>
+import <span class="v">'bootstrap/dist/js/bootstrap.bundle.min.js'</span></pre>
+
+      <div class="note" style="margin-top:8px">💡 El meta <code>viewport</code> es <strong>obligatorio</strong>. Sin él, el teléfono muestra la página en desktop y hace zoom-out ignorando todo el responsive.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 11 · GRID SYSTEM ═══ -->
+<div class="slide out" id="slide-11" data-i="15" data-slide-title="Grid System Bootstrap">
+  <div class="eyebrow">06 · Bootstrap Grid</div>
+  <h2 class="stitle">Grid System — 12 columnas responsivas</h2>
+  <div class="two-col">
+    <div class="col">
+<pre class="cb"><span class="c">&lt;!-- Siempre: container → row → col --&gt;</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"container"</span> <span class="a">id</span>=<span class="v">"main-container"</span><span class="t">&gt;</span>
+  <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"row g-3"</span><span class="t">&gt;</span>
+
+    <span class="c">&lt;!-- Mitades --&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-6"</span><span class="t">&gt;</span>Izquierda<span class="t">&lt;/div&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-6"</span><span class="t">&gt;</span>Derecha<span class="t">&lt;/div&gt;</span>
+
+    <span class="c">&lt;!-- Responsive: mobile 1 col, tablet 2, desktop 3 --&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-12 col-sm-6 col-lg-4"</span><span class="t">&gt;</span>...<span class="t">&lt;/div&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-12 col-sm-6 col-lg-4"</span><span class="t">&gt;</span>...<span class="t">&lt;/div&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-12 col-sm-6 col-lg-4"</span><span class="t">&gt;</span>...<span class="t">&lt;/div&gt;</span>
+
+    <span class="c">&lt;!-- Offset: centrar una columna --&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-md-6 offset-md-3"</span><span class="t">&gt;</span>Centrado<span class="t">&lt;/div&gt;</span>
+
+    <span class="c">&lt;!-- Container fluid: sin max-width --&gt;</span>
+    <span class="c">&lt;!-- &lt;div class="container-fluid"&gt; --&gt;</span>
+
+  <span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;/div&gt;</span></pre>
+      <div class="note" style="margin-top:8px">💡 <code>g-3</code> = <code>gap</code> entre columnas. <code>row</code> = <code>display:flex;flex-wrap:wrap</code>. <code>col-4</code> = <code>flex:0 0 33.33%</code></div>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">▶ Las 12 columnas</div>
+      <div class="gd-row" id="grid-12-display" aria-label="Las 12 columnas del grid Bootstrap"></div>
+      <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px">
+        <div class="gd-row"><div class="gd-col" style="flex:6;background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.35)">col-6</div><div class="gd-col" style="flex:6;background:rgba(34,211,238,.12);color:var(--acc2);border:1px solid rgba(34,211,238,.3)">col-6</div></div>
+        <div class="gd-row"><div class="gd-col" style="flex:4;background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)">col-4</div><div class="gd-col" style="flex:4;background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)">col-4</div><div class="gd-col" style="flex:4;background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)">col-4</div></div>
+        <div class="gd-row"><div class="gd-col" style="flex:3;background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.3)">col-3</div><div class="gd-col" style="flex:6;background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.4)">col-6</div><div class="gd-col" style="flex:3;background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.3)">col-3</div></div>
+        <div class="gd-row"><div class="gd-col" style="flex:8;background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)">col-8 — contenido</div><div class="gd-col" style="flex:4;background:rgba(245,158,11,.12);color:#fcd34d;border:1px solid rgba(245,158,11,.3)">col-4</div></div>
+        <div class="gd-row"><div class="gd-col" style="flex:3;background:rgba(100,116,139,.1);color:var(--muted);border:1px dashed var(--bd)">offset-md-3</div><div class="gd-col" style="flex:6;background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)">col-md-6</div><div class="gd-col" style="flex:3;background:rgba(100,116,139,.1);color:var(--muted);border:1px dashed var(--bd)">—</div></div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">
+        <span class="pill pb" style="font-size:.58rem">xs &lt;576px</span>
+        <span class="pill pc" style="font-size:.58rem">sm ≥576</span>
+        <span class="pill pa" style="font-size:.58rem">md ≥768</span>
+        <span class="pill pg" style="font-size:.58rem">lg ≥992</span>
+        <span class="pill pr" style="font-size:.58rem">xl ≥1200</span>
+        <span class="pill pp" style="font-size:.58rem">xxl ≥1400</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 12 · UTILITIES + ICONS ═══ -->
+<div class="slide out" id="slide-12" data-i="16" data-slide-title="Bootstrap Utilities y Icons">
+  <div class="eyebrow">06 · Bootstrap</div>
+  <h2 class="stitle">Utilities + Bootstrap Icons</h2>
+  <div class="two-col">
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">Spacing · Display · Colores</div>
+<pre class="cb" style="font-size:.64rem"><span class="c">/* SPACING: p=padding m=margin t/b/x/y/s/e + 0-5 */</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"mt-3 mb-0 px-4 py-2 mx-auto"</span><span class="t">&gt;</span>
+
+<span class="c">/* DISPLAY + FLEXBOX */</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"d-flex justify-content-between align-items-center gap-3"</span><span class="t">&gt;</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"d-none d-md-block"</span><span class="t">&gt;</span> <span class="c">← oculto mobile</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"d-block d-lg-none"</span><span class="t">&gt;</span> <span class="c">← visible ≤lg</span>
+
+<span class="c">/* TIPOGRAFÍA */</span>
+<span class="t">&lt;h1</span> <span class="a">class</span>=<span class="v">"display-4 fw-bold"</span><span class="t">&gt;</span>
+<span class="t">&lt;p</span>  <span class="a">class</span>=<span class="v">"lead text-muted text-center"</span><span class="t">&gt;</span>
+<span class="t">&lt;span</span> <span class="a">class</span>=<span class="v">"text-success fw-bold"</span><span class="t">&gt;</span>
+
+<span class="c">/* COLORES */</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"bg-primary text-white p-3 rounded"</span><span class="t">&gt;</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"bg-success bg-opacity-25"</span><span class="t">&gt;</span>
+
+<span class="c">/* Bootstrap Icons — CDN adicional */</span>
+<span class="t">&lt;link</span> <span class="a">href</span>=<span class="v">"https://cdn.jsdelivr.net/npm/<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="6c0e0303181f181e0d1c41050f03021f2c5d425d5d425f">[email&#160;protected]</a>/font/bootstrap-icons.min.css"</span>
+      <span class="a">rel</span>=<span class="v">"stylesheet"</span><span class="t">&gt;</span>
+
+<span class="t">&lt;i</span> <span class="a">class</span>=<span class="v">"bi bi-house-fill"</span> <span class="a">aria-label</span>=<span class="v">"Inicio"</span><span class="t">&gt;&lt;/i&gt;</span>
+<span class="t">&lt;i</span> <span class="a">class</span>=<span class="v">"bi bi-envelope fs-3 text-primary"</span><span class="t">&gt;&lt;/i&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Paleta semántica Bootstrap</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:12px">
+        <div style="background:#0d6efd;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#fff">primary</div>
+        <div style="background:#6c757d;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#fff">secondary</div>
+        <div style="background:#198754;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#fff">success</div>
+        <div style="background:#0dcaf0;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#000">info</div>
+        <div style="background:#ffc107;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#000">warning</div>
+        <div style="background:#dc3545;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#fff">danger</div>
+        <div style="background:#f8f9fa;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#000;border:1px solid #dee2e6">light</div>
+        <div style="background:#212529;border-radius:6px;padding:8px 4px;text-align:center;font-size:.62rem;font-weight:700;color:#fff">dark</div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:8px">Bootstrap Icons (hacé clic para copiar)</div>
+      <div class="icons-grid" id="icons-demo-grid">
+        <div class="icon-item" onclick="copyIcon('bi-house-fill')" title="Copiar clase"><div class="icon-sym">🏠</div><div class="icon-name">bi-house-fill</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-envelope')" title="Copiar clase"><div class="icon-sym">✉️</div><div class="icon-name">bi-envelope</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-person-circle')" title="Copiar clase"><div class="icon-sym">👤</div><div class="icon-name">bi-person-circle</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-search')" title="Copiar clase"><div class="icon-sym">🔍</div><div class="icon-name">bi-search</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-star-fill')" title="Copiar clase"><div class="icon-sym">⭐</div><div class="icon-name">bi-star-fill</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-check-circle-fill')" title="Copiar clase"><div class="icon-sym">✅</div><div class="icon-name">bi-check-circle-fill</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-x-circle')" title="Copiar clase"><div class="icon-sym">❌</div><div class="icon-name">bi-x-circle</div></div>
+        <div class="icon-item" onclick="copyIcon('bi-github')" title="Copiar clase"><div class="icon-sym">💻</div><div class="icon-name">bi-github</div></div>
+      </div>
+      <div id="icon-copy-msg" style="font-family:var(--mono);font-size:.65rem;color:var(--green);margin-top:6px;display:none">✅ Copiado al portapapeles</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 13 · COMPONENTES + DEMO ═══ -->
+<div class="slide out" id="slide-13" data-i="17" data-slide-title="Componentes Bootstrap y Demo">
+  <div class="eyebrow">07 · Componentes Bootstrap</div>
+  <h2 class="stitle">Componentes + Demo navbar &amp; cards</h2>
+  <div class="two-col">
+    <div class="col">
+<pre class="cb" style="font-size:.63rem"><span class="c">&lt;!-- NAVBAR --&gt;</span>
+<span class="t">&lt;nav</span> <span class="a">id</span>=<span class="v">"main-nav"</span>
+     <span class="a">class</span>=<span class="v">"navbar navbar-expand-md navbar-dark bg-dark"</span><span class="t">&gt;</span>
+  <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"container"</span><span class="t">&gt;</span>
+    <span class="t">&lt;a</span> <span class="a">class</span>=<span class="v">"navbar-brand"</span> <span class="a">href</span>=<span class="v">"#"</span><span class="t">&gt;</span>Mi App<span class="t">&lt;/a&gt;</span>
+    <span class="c">&lt;!-- Botón hamburguesa (mobile) --&gt;</span>
+    <span class="t">&lt;button</span> <span class="a">class</span>=<span class="v">"navbar-toggler"</span>
+            <span class="a">type</span>=<span class="v">"button"</span>
+            <span class="a">data-bs-toggle</span>=<span class="v">"collapse"</span>
+            <span class="a">data-bs-target</span>=<span class="v">"#nav-menu"</span>
+            <span class="a">aria-label</span>=<span class="v">"Menú"</span>
+            <span class="a">aria-expanded</span>=<span class="v">"false"</span><span class="t">&gt;</span>
+      <span class="t">&lt;span</span> <span class="a">class</span>=<span class="v">"navbar-toggler-icon"</span><span class="t">&gt;&lt;/span&gt;</span>
+    <span class="t">&lt;/button&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"collapse navbar-collapse"</span>
+         <span class="a">id</span>=<span class="v">"nav-menu"</span><span class="t">&gt;</span>
+      <span class="t">&lt;ul</span> <span class="a">class</span>=<span class="v">"navbar-nav ms-auto"</span>
+          <span class="a">id</span>=<span class="v">"nav-links"</span><span class="t">&gt;</span>
+        <span class="t">&lt;li</span> <span class="a">class</span>=<span class="v">"nav-item"</span><span class="t">&gt;</span>
+          <span class="t">&lt;a</span> <span class="a">class</span>=<span class="v">"nav-link active"</span>
+             <span class="a">href</span>=<span class="v">"#home"</span><span class="t">&gt;</span>Inicio<span class="t">&lt;/a&gt;</span>
+        <span class="t">&lt;/li&gt;</span>
+      <span class="t">&lt;/ul&gt;</span>
+    <span class="t">&lt;/div&gt;</span>
+  <span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;/nav&gt;</span>
+
+<span class="c">&lt;!-- CARD --&gt;</span>
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"card h-100"</span> <span class="a">id</span>=<span class="v">"card-html"</span><span class="t">&gt;</span>
+  <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"card-body"</span><span class="t">&gt;</span>
+    <span class="t">&lt;h5</span> <span class="a">class</span>=<span class="v">"card-title"</span><span class="t">&gt;</span>HTML5<span class="t">&lt;/h5&gt;</span>
+    <span class="t">&lt;p</span> <span class="a">class</span>=<span class="v">"card-text text-muted"</span><span class="t">&gt;</span>Descripción<span class="t">&lt;/p&gt;</span>
+    <span class="t">&lt;a</span> <span class="a">class</span>=<span class="v">"btn btn-primary"</span>
+       <span class="a">href</span>=<span class="v">"#"</span>
+       <span class="a">role</span>=<span class="v">"button"</span><span class="t">&gt;</span>Ver más<span class="t">&lt;/a&gt;</span>
+  <span class="t">&lt;/div&gt;</span>
+<span class="t">&lt;/div&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:6px">▶ Resultado</div>
+      <div style="background:#fff;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.1)">
+        <div style="background:#212529;padding:9px 16px;display:flex;align-items:center;justify-content:space-between">
+          <span style="color:#fff;font-weight:700;font-size:.84rem;font-family:sans-serif">Mi App</span>
+          <div style="display:flex;gap:14px">
+            <a href="#" style="color:#fff;font-size:.74rem;text-decoration:none;font-family:sans-serif;border-bottom:2px solid #0d6efd;padding-bottom:2px">Inicio</a>
+            <a href="#" style="color:rgba(255,255,255,.7);font-size:.74rem;text-decoration:none;font-family:sans-serif">Sobre mí</a>
+            <a href="#" style="color:rgba(255,255,255,.7);font-size:.74rem;text-decoration:none;font-family:sans-serif">Contacto</a>
+          </div>
+        </div>
+        <div style="padding:12px;display:flex;gap:8px">
+          <div style="flex:1;border:1px solid #dee2e6;border-radius:7px;overflow:hidden">
+            <div style="height:38px;background:linear-gradient(135deg,#0d6efd,#0099ff)"></div>
+            <div style="padding:10px"><div style="font-weight:700;font-size:.8rem;color:#212529;font-family:sans-serif;margin-bottom:3px">HTML5</div><div style="font-size:.68rem;color:#6c757d;font-family:sans-serif;margin-bottom:8px">Estructura semántica</div><button style="background:#0d6efd;color:#fff;border:none;border-radius:5px;padding:4px 11px;font-size:.68rem;cursor:pointer;font-family:sans-serif">Ver más</button></div>
+          </div>
+          <div style="flex:1;border:1px solid #dee2e6;border-radius:7px;overflow:hidden">
+            <div style="height:38px;background:linear-gradient(135deg,#198754,#20c997)"></div>
+            <div style="padding:10px"><div style="font-weight:700;font-size:.8rem;color:#212529;font-family:sans-serif;margin-bottom:3px">CSS &amp; Bootstrap</div><div style="font-size:.68rem;color:#6c757d;font-family:sans-serif;margin-bottom:8px">Estilos responsive</div><button style="background:#198754;color:#fff;border:none;border-radius:5px;padding:4px 11px;font-size:.68rem;cursor:pointer;font-family:sans-serif">Ver más</button></div>
+          </div>
+          <div style="flex:1;border:1px solid #dee2e6;border-radius:7px;overflow:hidden">
+            <div style="height:38px;background:linear-gradient(135deg,#dc3545,#fd7e14)"></div>
+            <div style="padding:10px"><div style="font-weight:700;font-size:.8rem;color:#212529;font-family:sans-serif;margin-bottom:3px">JavaScript</div><div style="font-size:.68rem;color:#6c757d;font-family:sans-serif;margin-bottom:8px">Interactividad</div><button style="background:#dc3545;color:#fff;border:none;border-radius:5px;padding:4px 11px;font-size:.68rem;cursor:pointer;font-family:sans-serif">Ver más</button></div>
+          </div>
+        </div>
+        <div style="background:#212529;color:rgba(255,255,255,.6);text-align:center;padding:6px;font-size:.64rem;font-family:sans-serif">© 2026 Mi App · UTN FRC</div>
+      </div>
+      <div class="devtip"><span>🔍</span>F12 → Elements → inspeccionar .card, .navbar, .btn y ver el CSS de Bootstrap aplicado</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 14 · BUENAS PRÁCTICAS HTML ═══ -->
+<div class="slide out" id="slide-14" data-i="18" data-slide-title="Buenas Prácticas HTML">
+  <div class="eyebrow">08 · Buenas prácticas</div>
+  <h2 class="stitle">Buenas prácticas HTML</h2>
+  <div class="diff-grid">
+    <div>
+      <div class="diff-lbl" style="color:var(--red)">❌ Sin buenas prácticas</div>
+      <div class="bad-code">
+<pre class="cb" style="font-size:.64rem"><span class="c">&lt;!-- Sin lang, charset, viewport --&gt;</span>
+<span class="t">&lt;html&gt;</span>
+<span class="t">&lt;head&gt;&lt;title&gt;</span>Página<span class="t">&lt;/title&gt;&lt;/head&gt;</span>
+<span class="t">&lt;body&gt;</span>
+
+<span class="c">&lt;!-- divs sin significado --&gt;</span>
+<span class="t">&lt;div&gt;</span>
+  <span class="t">&lt;div&gt;</span>Formulario de contacto<span class="t">&lt;/div&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span><span class="t">&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span><span class="t">&gt;</span>
+  <span class="c">&lt;!-- Sin label, sin id, sin name --&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"submit"</span> <span class="a">value</span>=<span class="v">"ok"</span><span class="t">&gt;</span>
+<span class="t">&lt;/div&gt;</span>
+
+<span class="t">&lt;img</span> <span class="a">src</span>=<span class="v">"foto.jpg"</span><span class="t">&gt;</span>
+<span class="c">&lt;!-- Sin alt → falla en accesibilidad --&gt;</span>
+
+<span class="t">&lt;/body&gt;</span>
+<span class="t">&lt;/html&gt;</span></pre>
+      </div>
+    </div>
+    <div>
+      <div class="diff-lbl" style="color:var(--green)">✅ Con buenas prácticas</div>
+      <div class="good-code">
+<pre class="cb" style="font-size:.64rem"><span class="t">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="v">"es"</span> <span class="a">id</span>=<span class="v">"html-root"</span><span class="t">&gt;</span>
+<span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="v">"UTF-8"</span> <span class="a">id</span>=<span class="v">"meta-charset"</span><span class="t">&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="v">"viewport"</span>
+        <span class="a">content</span>=<span class="v">"width=device-width,initial-scale=1"</span><span class="t">&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="v">"description"</span>
+        <span class="a">content</span>=<span class="v">"Formulario de contacto"</span><span class="t">&gt;</span>
+<span class="t">&lt;/head&gt;</span>
+<span class="t">&lt;body</span> <span class="a">id</span>=<span class="v">"page-body"</span><span class="t">&gt;</span>
+
+<span class="t">&lt;section</span> <span class="a">id</span>=<span class="v">"contact-section"</span>
+         <span class="a">aria-label</span>=<span class="v">"Formulario de contacto"</span><span class="t">&gt;</span>
+  <span class="t">&lt;h2</span> <span class="a">id</span>=<span class="v">"contact-title"</span><span class="t">&gt;</span>Contacto<span class="t">&lt;/h2&gt;</span>
+  <span class="t">&lt;form</span> <span class="a">id</span>=<span class="v">"contact-form"</span> <span class="a">method</span>=<span class="v">"post"</span><span class="t">&gt;</span>
+    <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"input-nombre"</span><span class="t">&gt;</span>Nombre *<span class="t">&lt;/label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span>
+           <span class="a">id</span>=<span class="v">"input-nombre"</span>
+           <span class="a">name</span>=<span class="v">"nombre"</span>
+           <span class="a">required</span>
+           <span class="a">aria-required</span>=<span class="v">"true"</span><span class="t">&gt;</span>
+    <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span>
+            <span class="a">id</span>=<span class="v">"btn-submit"</span>
+            <span class="a">name</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+  <span class="t">&lt;/form&gt;</span>
+<span class="t">&lt;/section&gt;</span>
+
+<span class="t">&lt;img</span> <span class="a">src</span>=<span class="v">"foto.jpg"</span>
+     <span class="a">alt</span>=<span class="v">"Retrato del equipo de DDS"</span>
+     <span class="a">id</span>=<span class="v">"team-photo"</span>
+     <span class="a">loading</span>=<span class="v">"lazy"</span><span class="t">&gt;</span>
+
+<span class="t">&lt;/body&gt;&lt;/html&gt;</span></pre>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+    <span class="pill pg">lang="es" en html</span><span class="pill pb">id en elementos clave</span><span class="pill pc">name en inputs</span>
+    <span class="pill pa">label for=id</span><span class="pill pr">alt en imgs</span><span class="pill pp">aria-label en secciones</span>
+    <span class="pill pb">type en buttons</span><span class="pill pc">meta description</span><span class="pill pa">loading lazy en imgs</span>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 15 · BUENAS PRÁCTICAS CSS ═══ -->
+<div class="slide out" id="slide-15" data-i="19" data-slide-title="Buenas Prácticas CSS">
+  <div class="eyebrow">08 · Buenas prácticas</div>
+  <h2 class="stitle">Buenas prácticas CSS</h2>
+  <div class="diff-grid">
+    <div>
+      <div class="diff-lbl" style="color:var(--red)">❌ CSS problemático</div>
+      <div class="bad-code">
+<pre class="cb" style="font-size:.63rem"><span class="c">/* Sin orden, sin variables, !important */</span>
+.boton {
+  <span class="a">color</span>: <span class="v">#1a73e8</span>;
+  <span class="a">padding</span>: <span class="v">8px 16px</span>;
+  <span class="a">font-size</span>: <span class="v">14px</span> <span class="k">!important</span>;
+}
+.otro-boton {
+  <span class="a">color</span>: <span class="v">#1a73e8</span>; <span class="c">/* mismo color, otra vez */</span>
+  <span class="a">padding</span>: <span class="v">8px 16px</span>; <span class="c">/* duplicado */</span>
+}
+<span class="c">/* Magic numbers sin contexto */</span>
+.nav { <span class="a">height</span>: <span class="v">64px</span>; }
+.hero { <span class="a">margin-top</span>: <span class="v">64px</span>; }
+
+<span class="c">/* Selectores demasiado específicos */</span>
+div.container ul li a.active { ... }
+
+<span class="c">/* Sin mobile first */</span>
+@media (<span class="a">max-width</span>: <span class="v">768px</span>) {
+  <span class="c">/* arreglos para mobile al final */</span>
+}</pre>
+      </div>
+    </div>
+    <div>
+      <div class="diff-lbl" style="color:var(--green)">✅ CSS con buenas prácticas</div>
+      <div class="good-code">
+<pre class="cb" style="font-size:.63rem"><span class="c">/* ── 1. Variables globales ── */</span>
+:root {
+  <span class="a">--color-primary</span>: <span class="v">#1a73e8</span>;
+  <span class="a">--color-text</span>: <span class="v">#212529</span>;
+  <span class="a">--spacing-md</span>: <span class="v">1rem</span>;
+  <span class="a">--nav-height</span>: <span class="v">4rem</span>;
+}
+
+<span class="c">/* ── 2. Reset universal ── */</span>
+*, *::before, *::after {
+  <span class="a">box-sizing</span>: <span class="v">border-box</span>;
+}
+
+<span class="c">/* ── 3. Clases descriptivas ── */</span>
+.btn { <span class="a">padding</span>: <span class="v">var(--spacing-md)</span>; }
+.btn--primary { <span class="a">color</span>: <span class="v">var(--color-primary)</span>; }
+
+.nav { <span class="a">height</span>: <span class="v">var(--nav-height)</span>; }
+.hero { <span class="a">margin-top</span>: <span class="v">var(--nav-height)</span>; }
+
+<span class="c">/* ── 4. Mobile first ── */</span>
+.cards { <span class="a">flex-direction</span>: <span class="v">column</span>; }
+@media (<span class="a">min-width</span>: <span class="v">768px</span>) {
+  .cards { <span class="a">flex-direction</span>: <span class="v">row</span>; }
+}
+
+<span class="c">/* ── 5. Comentarios de sección ── */</span></pre>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">
+    <span class="pill pg">CSS Custom Properties</span><span class="pill pb">box-sizing: border-box global</span>
+    <span class="pill pc">Mobile first (min-width)</span><span class="pill pa">Nombres descriptivos</span>
+    <span class="pill pr">Evitar !important</span><span class="pill pp">rem para tipografía</span>
+    <span class="pill pb">Comentarios de sección</span><span class="pill pc">No duplicar valores</span>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 16 · EJERCICIO ═══ -->
+<div class="slide out" id="slide-16" data-i="20" data-slide-title="Ejercicio Integrador">
+  <div class="eyebrow">09 · Práctica</div>
+  <h2 class="stitle">Ejercicio integrador — tarjeta profesional</h2>
+  <div class="two-col">
+    <div class="col">
+      <p style="font-size:.82rem;color:var(--muted2);line-height:1.7;margin-bottom:14px">Construir una <strong>tarjeta de presentación profesional</strong> usando solo Bootstrap 5 (sin una sola línea de CSS propio). Abrir el inspector para verificar cada clase.</p>
+      <div class="ex-card"><div class="ex-num">01</div><div><div class="ex-title">Estructura semántica</div><div class="ex-desc">Usar <code>&lt;header&gt;</code>, <code>&lt;main&gt;</code>, <code>&lt;section&gt;</code> y <code>&lt;footer&gt;</code> como contenedores. Todo con <code>id</code> descriptivo.</div></div></div>
+      <div class="ex-card"><div class="ex-num">02</div><div><div class="ex-title">Navbar con tu nombre</div><div class="ex-desc">Usar <code>.navbar.navbar-expand-md.navbar-dark.bg-dark</code> con al menos 3 links. Debe colapsar en mobile.</div></div></div>
+      <div class="ex-card"><div class="ex-num">03</div><div><div class="ex-title">Grid de habilidades</div><div class="ex-desc">3 cards con <code>col-12 col-sm-6 col-lg-4</code>. Cada card: ícono Bootstrap, título y descripción. Usar <code>h-100</code> para igualar alturas.</div></div></div>
+      <div class="ex-card"><div class="ex-num">04</div><div><div class="ex-title">Formulario de contacto</div><div class="ex-desc">Reutilizar lo de Clase 04: <code>form-control</code>, <code>form-label</code>, <code>form-select</code>. Centrado con <code>col-md-8 offset-md-2</code>.</div></div></div>
+      <div class="ex-card"><div class="ex-num">🏆</div><div><div class="ex-title">Desafío: responsive completo</div><div class="ex-desc">Verificar en DevTools todas las resoluciones: xs, sm, md, lg. La navbar debe tener hamburguesa en mobile.</div></div></div>
+    </div>
+    <div class="col">
+<pre class="cb" style="font-size:.62rem"><span class="c">&lt;!-- Estructura base del ejercicio --&gt;</span>
+<span class="t">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="v">"es"</span> <span class="a">id</span>=<span class="v">"html-root"</span><span class="t">&gt;</span>
+<span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="v">"UTF-8"</span> <span class="a">id</span>=<span class="v">"meta-charset"</span><span class="t">&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="v">"viewport"</span>
+        <span class="a">content</span>=<span class="v">"width=device-width, initial-scale=1"</span><span class="t">&gt;</span>
+  <span class="t">&lt;title</span> <span class="a">id</span>=<span class="v">"page-title"</span><span class="t">&gt;</span>Tu Nombre · Portfolio<span class="t">&lt;/title&gt;</span>
+  <span class="t">&lt;link</span> <span class="a">id</span>=<span class="v">"bs-css"</span>
+    <span class="a">href</span>=<span class="v">"https://cdn.jsdelivr.net/npm/<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="7a1815150e090e081b0a3a4f54495449">[email&#160;protected]</a>/dist/css/bootstrap.min.css"</span>
+    <span class="a">rel</span>=<span class="v">"stylesheet"</span><span class="t">&gt;</span>
+  <span class="t">&lt;link</span> <span class="a">id</span>=<span class="v">"bs-icons"</span>
+    <span class="a">href</span>=<span class="v">"https://cdn.jsdelivr.net/npm/<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="dcbeb3b3a8afa8aebdacf1b5bfb3b2af9cedf2ededf2ef">[email&#160;protected]</a>/font/bootstrap-icons.min.css"</span>
+    <span class="a">rel</span>=<span class="v">"stylesheet"</span><span class="t">&gt;</span>
+<span class="t">&lt;/head&gt;</span>
+<span class="t">&lt;body</span> <span class="a">id</span>=<span class="v">"page-body"</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- 1. Navbar --&gt;</span>
+<span class="t">&lt;header</span> <span class="a">id</span>=<span class="v">"site-header"</span><span class="t">&gt;</span>
+  <span class="t">&lt;nav</span> <span class="a">id</span>=<span class="v">"main-nav"</span>
+       <span class="a">class</span>=<span class="v">"navbar navbar-expand-md navbar-dark bg-dark"</span><span class="t">&gt;</span>
+    <span class="c">&lt;!-- ... tu nombre + links --&gt;</span>
+  <span class="t">&lt;/nav&gt;</span>
+<span class="t">&lt;/header&gt;</span>
+
+<span class="c">&lt;!-- 2. Main --&gt;</span>
+<span class="t">&lt;main</span> <span class="a">id</span>=<span class="v">"main-content"</span> <span class="a">class</span>=<span class="v">"container mt-4"</span><span class="t">&gt;</span>
+
+  <span class="c">&lt;!-- 3. Habilidades --&gt;</span>
+  <span class="t">&lt;section</span> <span class="a">id</span>=<span class="v">"skills-section"</span><span class="t">&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"row g-3"</span> <span class="a">id</span>=<span class="v">"skills-grid"</span><span class="t">&gt;</span>
+      <span class="t">&lt;div</span> <span class="a">class</span>=<span class="v">"col-12 col-sm-6 col-lg-4"</span>
+           <span class="a">id</span>=<span class="v">"skill-html"</span><span class="t">&gt;</span>
+        <span class="c">&lt;!-- card --&gt;</span>
+      <span class="t">&lt;/div&gt;</span>
+    <span class="t">&lt;/div&gt;</span>
+  <span class="t">&lt;/section&gt;</span>
+
+  <span class="c">&lt;!-- 4. Formulario --&gt;</span>
+  <span class="t">&lt;section</span> <span class="a">id</span>=<span class="v">"contact-section"</span><span class="t">&gt;</span>
+    <span class="t">&lt;form</span> <span class="a">id</span>=<span class="v">"contact-form"</span> <span class="a">method</span>=<span class="v">"post"</span><span class="t">&gt;</span>
+      <span class="c">&lt;!-- inputs con form-control --&gt;</span>
+    <span class="t">&lt;/form&gt;</span>
+  <span class="t">&lt;/section&gt;</span>
+
+<span class="t">&lt;/main&gt;</span>
+
+<span class="t">&lt;footer</span> <span class="a">id</span>=<span class="v">"site-footer"</span>
+        <span class="a">class</span>=<span class="v">"bg-dark text-white text-center py-3 mt-4"</span><span class="t">&gt;</span>
+  <span class="t">&lt;p</span> <span class="a">class</span>=<span class="v">"mb-0"</span><span class="t">&gt;</span>&amp;copy; 2026 Tu Nombre<span class="t">&lt;/p&gt;</span>
+<span class="t">&lt;/footer&gt;</span>
+
+<span class="t">&lt;script</span> <span class="a">id</span>=<span class="v">"bs-js"</span>
+  <span class="a">src</span>=<span class="v">"https://cdn.jsdelivr.net/npm/<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="4a2825253e393e382b3a0a7f64796479">[email&#160;protected]</a>/dist/js/bootstrap.bundle.min.js"</span>
+<span class="t">&gt;&lt;/script&gt;</span>
+<span class="t">&lt;/body&gt;&lt;/html&gt;</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 17 · RESUMEN ═══ -->
+<div class="slide out" id="slide-17" data-i="21" data-slide-title="Resumen">
+  <div class="eyebrow">Repaso rápido</div>
+  <h2 class="stitle">Todo lo que vimos hoy</h2>
+  <div class="grid g4" style="margin-bottom:16px">
+    <div class="card ani-1"><div class="ci">🏗️</div><div class="ct">Maquetación</div><div class="cd">Etiquetas semánticas: header, nav, main, article, section, aside, footer.</div></div>
+    <div class="card ani-2"><div class="ci">📦</div><div class="ct">Box Model</div><div class="cd">Content → Padding → Border → Margin. Siempre <code>border-box</code>.</div></div>
+    <div class="card ani-3"><div class="ci">📐</div><div class="ct">Unidades + Flex + MQ</div><div class="cd">px/rem/%/vw · Flexbox 5 props · Media queries min-width.</div></div>
+    <div class="card ani-4"><div class="ci">🧩</div><div class="ct">Bootstrap</div><div class="cd">Grid 12 cols · Utilities · Icons · Componentes con data-bs-*.</div></div>
+  </div>
+  <div style="display:flex;flex-wrap:wrap;gap:6px;padding:14px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);margin:8px 0">
+    <span class="pill pb">&lt;main&gt; único por página</span>
+    <span class="pill pc">box-sizing: border-box</span>
+    <span class="pill pa">rem para tipografía</span>
+    <span class="pill pg">vw para viewport-relative</span>
+    <span class="pill pr">Mobile First (min-width)</span>
+    <span class="pill pp">container → row → col</span>
+    <span class="pill pb">columnas suman 12</span>
+    <span class="pill pc">id en todos los elementos</span>
+    <span class="pill pa">name en todos los inputs</span>
+    <span class="pill pg">alt en todas las imágenes</span>
+    <span class="pill pr">Bootstrap ANTES que mis estilos</span>
+    <span class="pill pp">JS Bootstrap antes de &lt;/body&gt;</span>
+    <span class="pill pb">CSS Custom Properties</span>
+    <span class="pill pc">data-bs-* activa JS sin código propio</span>
+    <span class="pill pa">viewport meta obligatorio</span>
+  </div>
+  <div style="font-family:var(--mono);font-size:11px;color:var(--muted)">📚 getbootstrap.com · icons.getbootstrap.com · MDN CSS · Apunte05 · labsys.frc.utn.edu.ar/dds</div>
+</div>
+
+<!-- ═══ SLIDE 18 · CIERRE ═══ -->
+<div class="slide cover out" id="slide-18" data-i="22" data-slide-title="Cierre">
+  <div class="dot-bg" aria-hidden="true"></div>
+  <div class="cover-badge">Recursos &amp; Próxima clase</div>
+  <h1 class="cover-h1" style="font-size:3.4rem">¿Preguntas?</h1>
+  <div style="display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin:20px 0;animation:fadeIn .5s ease both .3s">
+    <span class="pill pb">getbootstrap.com</span>
+    <span class="pill pc">icons.getbootstrap.com</span>
+    <span class="pill pa">MDN — CSS Box Model</span>
+    <span class="pill pg">CSS-Tricks — Flexbox Guide</span>
+    <span class="pill pr">VS Code + Live Server</span>
+  </div>
+  <p class="cover-sub" style="animation:fadeUp .5s ease both .4s">Próxima clase: <strong style="color:var(--txt)">CSS avanzado — Selectores, Especificidad, Transiciones y Animaciones</strong></p>
+  <div class="cover-meta" style="animation:fadeIn .5s ease both .6s">Ejercicio: tarjeta profesional Bootstrap · Entregar antes de la próxima clase</div>
+</div>
+
+</div><!-- /slide-deck -->
+
+<!-- NAVEGACIÓN -->
+<nav id="slide-nav" role="navigation" aria-label="Navegación de slides">
+  <button id="btn-prev" type="button" aria-label="Slide anterior">←</button>
+  <span id="slide-counter">1 / 23</span>
+  <button id="btn-next" type="button" aria-label="Slide siguiente">→</button>
+</nav>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script id="presentation-js">
+/* ── DDS CLASE 05 · JavaScript de presentación ── */
+
+// ── Navegación ──
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total  = slides.length;
+const bar    = document.getElementById('progress-bar');
+const counter = document.getElementById('slide-counter');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  counter.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+  bar.setAttribute('aria-valuenow', cur + 1);
+}
+document.getElementById('btn-next').onclick = () => goto(cur + 1);
+document.getElementById('btn-prev').onclick = () => goto(cur - 1);
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); goto(cur + 1); }
+  if (['ArrowLeft','ArrowUp'].includes(e.key))         { e.preventDefault(); goto(cur - 1); }
+});
+bar.style.width = `${(1/total)*100}%`;
+bar.setAttribute('aria-valuemin', 1);
+bar.setAttribute('aria-valuemax', total);
+
+// ── Zoom control ──
+let zoomLevel = 100;
+function adjustZoom(delta) {
+  zoomLevel = Math.min(150, Math.max(50, zoomLevel + delta));
+  document.getElementById('slide-deck').style.transform = `scale(${zoomLevel/100})`;
+  document.getElementById('slide-deck').style.transformOrigin = 'top center';
+  document.getElementById('zoom-level').textContent = zoomLevel + '%';
+  if (zoomLevel < 100) {
+    document.getElementById('slide-deck').style.marginBottom = `-${(100-zoomLevel)*5}px`;
+  } else {
+    document.getElementById('slide-deck').style.marginBottom = '0';
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key === '+' || e.key === '=') adjustZoom(+10);
+  if (e.key === '-' || e.key === '_') adjustZoom(-10);
+  if (e.key === '0') { zoomLevel=100; adjustZoom(0); }
+});
+
+// ── Scroll mode ──
+let scrollModeActive = false;
+function toggleScrollMode(forceState) {
+  scrollModeActive = forceState !== undefined ? forceState : !scrollModeActive;
+  document.body.classList.toggle('scroll-mode', scrollModeActive);
+  document.getElementById('btn-scroll-mode').style.display  = scrollModeActive ? 'none' : '';
+  document.getElementById('btn-present-mode').style.display = scrollModeActive ? '' : 'none';
+  if (scrollModeActive) {
+    // Reset zoom when entering scroll mode
+    document.getElementById('slide-deck').style.transform = '';
+    document.getElementById('slide-deck').style.marginBottom = '';
+    // Jump to current slide
+    const currentSlide = document.getElementById('slide-deck').querySelectorAll('.slide')[cur];
+    if (currentSlide) setTimeout(() => currentSlide.scrollIntoView({behavior:'smooth'}), 100);
+  }
+}
+document.addEventListener('keydown', e => {
+  if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && e.target.tagName !== 'INPUT') {
+    toggleScrollMode();
+  }
+});
+
+// ── Sidebar ──
+let sidebarOpen = false;
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  document.getElementById('sidebar-panel').classList.toggle('open', sidebarOpen);
+  document.getElementById('sidebar-toggle').setAttribute('aria-expanded', sidebarOpen);
+}
+function updateSidebarActive(n) {
+  document.querySelectorAll('.sb-item').forEach(el => el.classList.remove('active'));
+  const active = document.getElementById('sbi-' + n);
+  if (active) {
+    active.classList.add('active');
+    active.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+function gotoFromSb(n) {
+  goto(n);
+  // Auto-close sidebar on mobile / small
+  if (window.innerWidth < 1100) toggleSidebar();
+}
+
+// Patch goto to also update sidebar
+const _goto = goto;
+goto = function(n) {
+  _goto(n);
+  updateSidebarActive(n);
+};
+
+// ── Box model live demo ──
+function calcBox() {
+  const w = +document.getElementById('bm-w').value || 0;
+  const p = +document.getElementById('bm-p').value || 0;
+  const b = +document.getElementById('bm-b').value || 0;
+
+  // Update slider display labels
+  document.getElementById('bm-w-disp').textContent = w + 'px';
+  document.getElementById('bm-p-disp').textContent = p + 'px';
+  document.getElementById('bm-b-disp').textContent = b + 'px';
+
+  // Real math
+  const cbTotal = w + p*2 + b*2;      // content-box total width
+  const bbContent = Math.max(0, w - p*2 - b*2); // border-box content width
+
+  // ── Scale visual to fit demo container ──
+  // Available visual width ~280px. Scale so declared width maps to max 200px.
+  const DEMO_MAX = 200;
+  const scale = w > DEMO_MAX ? DEMO_MAX / w : 1;
+  const dw = Math.round(w * scale);       // declared width visual
+  const dp = Math.round(p * scale);       // padding visual
+  const db = Math.max(b > 0 ? 1 : 0, Math.round(b * scale)); // border visual
+
+  // ── Update content-box box ──
+  const cbEl = document.getElementById('bm-cb-box');
+  cbEl.style.width       = dw + 'px';
+  cbEl.style.padding     = dp + 'px';
+  cbEl.style.borderWidth = db + 'px';
+  document.getElementById('bm-cb-inner').textContent = `${w}px content`;
+
+  // Ruler at declared width position: left edge of box (left:0) + dw
+  document.getElementById('bm-cb-ruler').style.left = dw + 'px';
+  document.getElementById('bm-cb-ruler-lbl').textContent = `width: ${w}px`;
+
+  // ── Update border-box box ──
+  const bbEl = document.getElementById('bm-bb-box');
+  bbEl.style.width       = dw + 'px';
+  bbEl.style.padding     = dp + 'px';
+  bbEl.style.borderWidth = db + 'px';
+  document.getElementById('bm-bb-inner').textContent = bbContent > 0 ? `${bbContent}px content` : '0';
+
+  // Ruler same position (box ends exactly there)
+  document.getElementById('bm-bb-ruler').style.left = dw + 'px';
+  document.getElementById('bm-bb-ruler-lbl').textContent = `width: ${w}px ✓`;
+
+  // ── Measurement labels ──
+  document.getElementById('bm-cb-total').textContent = cbTotal + 'px';
+  document.getElementById('bm-bb-total').textContent = w + 'px';
+  document.getElementById('bm-bb-content-w').textContent = bbContent + 'px';
+
+  // ── Result panel ──
+  document.getElementById('bm-tw').textContent = cbTotal;
+  document.getElementById('bm-th').textContent = '⬆';
+  document.getElementById('bm-bb').textContent = `${w} px ✓`;
+  document.getElementById('bm-formula').textContent =
+    `content-box: width(${w}) + pad×2(${p*2}) + brd×2(${b*2}) = ${cbTotal}px   |   border-box: siempre ${w}px`;
+}
+
+// ── Grid 12 columns builder ──
+(function buildGrid12() {
+  const c = document.getElementById('grid-12-display');
+  if (!c) return;
+  const bg = ['rgba(59,130,246,.25)','rgba(34,211,238,.2)','rgba(16,185,129,.2)',
+              'rgba(245,158,11,.2)','rgba(239,68,68,.2)','rgba(167,139,250,.2)'];
+  const bd = ['rgba(59,130,246,.5)','rgba(34,211,238,.4)','rgba(16,185,129,.4)',
+              'rgba(245,158,11,.4)','rgba(239,68,68,.4)','rgba(167,139,250,.4)'];
+  for (let i = 0; i < 12; i++) {
+    const d = document.createElement('div');
+    d.className = 'gd-col';
+    d.id = `grid-col-${i+1}`;
+    d.style.cssText = `flex:1;background:${bg[i%6]};border:1px solid ${bd[i%6]};color:#e2e8f0`;
+    d.setAttribute('aria-label', `Columna ${i+1} de 12`);
+    d.textContent = i + 1;
+    c.appendChild(d);
+  }
+})();
+
+// ── CSS Units playground ──
+function updateUnits() {
+  const val      = +document.getElementById('unit-val-slider').value;
+  const rootSize = +document.getElementById('root-size-slider').value;
+  document.getElementById('unit-val-display').textContent  = val;
+  document.getElementById('root-size-display').textContent = rootSize + 'px';
+
+  const trackW = document.getElementById('px-wrap').offsetWidth || 300;
+
+  // px: val * 2 px (max 600px mapped to trackW)
+  const pxPx = Math.min(val * 2, 600);
+  const pxPct = Math.min((pxPx / 600) * 100, 100);
+  document.getElementById('px-bar').style.width = pxPct + '%';
+  document.getElementById('px-bar').textContent = pxPx + 'px';
+  document.getElementById('px-result').textContent = pxPx + 'px · siempre fijo';
+
+  // %: val% of container
+  document.getElementById('pct-bar').style.width = val + '%';
+  document.getElementById('pct-bar').textContent = val + '%';
+  document.getElementById('pct-result').textContent = `${val}% del padre`;
+
+  // rem: (val / rootSize) rem → rendered as (val * default16 / rootSize * 2) px for bar
+  const remVal = (val / rootSize).toFixed(2);
+  const remPx  = Math.min(val * 2, 600); // same absolute pixels
+  const remPct = Math.min((remPx / 600) * 100, 100);
+  document.getElementById('rem-bar').style.width = remPct + '%';
+  document.getElementById('rem-bar').textContent = remVal + 'rem';
+  document.getElementById('rem-result').textContent = `${remVal}rem = ${val * 2}px (root:${rootSize}px)`;
+
+  // vw: val/10 vw → actual pixels
+  const vwVal  = (val / 10).toFixed(1);
+  const vwActual = Math.round(window.innerWidth * (+vwVal) / 100);
+  const vwPct  = Math.min((vwActual / 600) * 100, 100);
+  document.getElementById('vw-bar').style.width = Math.min(vwPct, 100) + '%';
+  document.getElementById('vw-bar').textContent = vwVal + 'vw';
+  document.getElementById('vw-result').textContent = `${vwVal}vw ≈ ${vwActual}px ahora`;
+}
+// Init units
+setTimeout(updateUnits, 100);
+
+// ── Flexbox playground ──
+const flexState = { direction:'row', justify:'flex-start', align:'stretch', gap:'0px', wrap:'nowrap' };
+function setFlex(prop, val) {
+  const propMap = { direction:'direction', justify:'justify', align:'align', gap:'gap', wrap:'wrap' };
+  flexState[prop] = val;
+
+  // Update container
+  const fc = document.getElementById('flex-container');
+  fc.style.flexDirection    = flexState.direction;
+  fc.style.justifyContent   = flexState.justify;
+  fc.style.alignItems       = flexState.align;
+  fc.style.gap              = flexState.gap;
+  fc.style.flexWrap         = flexState.wrap;
+
+  // Update active button styles
+  const groups = {
+    direction: ['fd-row','fd-col','fd-rr','fd-cr'],
+    justify:   ['jc-fs','jc-c','jc-fe','jc-sb','jc-sa'],
+    align:     ['ai-st','ai-fs','ai-c','ai-fe'],
+    gap:       ['gap-0','gap-8','gap-16'],
+    wrap:      ['fw-nw','fw-w']
+  };
+  const idMap = {
+    direction: { row:'fd-row', column:'fd-col', 'row-reverse':'fd-rr', 'column-reverse':'fd-cr' },
+    justify:   { 'flex-start':'jc-fs', center:'jc-c', 'flex-end':'jc-fe', 'space-between':'jc-sb', 'space-around':'jc-sa' },
+    align:     { stretch:'ai-st', 'flex-start':'ai-fs', center:'ai-c', 'flex-end':'ai-fe' },
+    gap:       { '0px':'gap-0', '8px':'gap-8', '16px':'gap-16' },
+    wrap:      { nowrap:'fw-nw', wrap:'fw-w' }
+  };
+
+  groups[prop].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('on'); el.setAttribute('aria-pressed','false'); }
+  });
+  const activeId = idMap[prop][val];
+  if (activeId) {
+    const el = document.getElementById(activeId);
+    if (el) { el.classList.add('on'); el.setAttribute('aria-pressed','true'); }
+  }
+
+  // Update CSS output
+  document.getElementById('flex-css-output').textContent =
+`.flex-container {
+  display: flex;
+  flex-direction: ${flexState.direction};
+  justify-content: ${flexState.justify};
+  align-items: ${flexState.align};
+  gap: ${flexState.gap};
+  flex-wrap: ${flexState.wrap};
+}`;
+}
+
+// ── Media Queries playground ──
+const bpData = [
+  { name:'xs', min:0,    max:575,  label:'xs <576px',   desc:'Mobile portrait',          color:'rgba(100,116,139,.6)',  bgBadge:'rgba(100,116,139,.2)',  colorBadge:'#94a3b8', borderBadge:'rgba(100,116,139,.5)' },
+  { name:'sm', min:576,  max:767,  label:'sm ≥576px',   desc:'Mobile landscape',         color:'rgba(59,130,246,.6)',   bgBadge:'rgba(59,130,246,.15)',  colorBadge:'#60a5fa', borderBadge:'rgba(59,130,246,.4)'  },
+  { name:'md', min:768,  max:991,  label:'md ≥768px',   desc:'Tablet landscape',         color:'rgba(34,211,238,.6)',   bgBadge:'rgba(34,211,238,.15)',  colorBadge:'#22d3ee', borderBadge:'rgba(34,211,238,.4)'  },
+  { name:'lg', min:992,  max:1199, label:'lg ≥992px',   desc:'Desktop pequeño',          color:'rgba(16,185,129,.6)',   bgBadge:'rgba(16,185,129,.15)',  colorBadge:'#10b981', borderBadge:'rgba(16,185,129,.4)'  },
+  { name:'xl', min:1200, max:1399, label:'xl ≥1200px',  desc:'Desktop estándar',         color:'rgba(245,158,11,.6)',   bgBadge:'rgba(245,158,11,.15)',  colorBadge:'#f59e0b', borderBadge:'rgba(245,158,11,.4)'  },
+  { name:'xxl',min:1400, max:9999, label:'xxl ≥1400px', desc:'Desktop grande / TV',      color:'rgba(167,139,250,.6)', bgBadge:'rgba(167,139,250,.15)', colorBadge:'#a78bfa', borderBadge:'rgba(167,139,250,.4)' }
+];
+
+function updateMQ(val) {
+  const w = parseInt(val);
+  document.getElementById('mq-px-val').textContent = w + 'px';
+
+  // Find active breakpoint
+  let bp = bpData[0];
+  for (const b of bpData) { if (w >= b.min) bp = b; }
+
+  // Update badge
+  const badge = document.getElementById('mq-bp-badge');
+  badge.textContent = bp.label;
+  badge.style.background   = bp.bgBadge;
+  badge.style.color        = bp.colorBadge;
+  badge.style.borderColor  = bp.borderBadge;
+
+  // Descriptions that match the CSS on the right
+  const descs = {
+    xs:  'Mobile portrait · 1 columna',
+    sm:  'Mobile landscape · 2 columnas',
+    md:  'Tablet · 2 columnas + navbar visible',
+    lg:  'Desktop · 3 columnas',
+    xl:  'Desktop wide · 3 columnas',
+    xxl: 'Desktop xl · 3 columnas'
+  };
+  document.getElementById('mq-bp-desc').textContent = descs[bp.name] || bp.desc;
+
+  // Update labels active state
+  bpData.forEach(b => {
+    const el = document.getElementById('lbl-' + b.name);
+    if (el) el.classList.toggle('active-bp', b.name === bp.name);
+  });
+
+  // ── Update mini browser — MATCHES the CSS on the right exactly ──
+  const isXs   = w < 576;
+  const isSm   = w >= 576 && w < 768;
+  const isMdUp = w >= 768;
+  const isLgUp = w >= 992;
+
+  // Cards: xs=100%, sm=50%, lg+=33.33%
+  const cardW   = isXs ? '100%' : isLgUp ? 'calc(33.33% - 4px)' : 'calc(50% - 3px)';
+  const cardLbl = isXs ? 'col-12 → 100%' : isLgUp ? 'col-lg-4 → 33%' : 'col-sm-6 → 50%';
+
+  ['mq-card-1','mq-card-2','mq-card-3'].forEach((id, idx) => {
+    const el = document.getElementById(id);
+    if (el) el.style.flex = `0 0 ${cardW}`;
+    const lbl = document.getElementById('mq-card-label-' + (idx+1));
+    if (lbl) lbl.textContent = cardLbl;
+  });
+
+  // Navbar: hamburger ↔ links
+  const navLinks = document.getElementById('mq-nav-links');
+  const hamburger = document.getElementById('mq-hamburger');
+  if (navLinks) navLinks.style.display  = isMdUp ? 'flex' : 'none';
+  if (hamburger) hamburger.style.display = isMdUp ? 'none' : 'block';
+
+  // ── CSS code display — shows EXACTLY which rule is active ──
+  const codes = {
+    xs: `/* xs <576px — base styles, NO media query */
+.nav-links { display: none; }   /* hamburguesa */
+.hamburger  { display: block; }
+.card { flex: 0 0 100%; }       /* 1 columna */`,
+
+    sm: `/* sm ≥576px — primer breakpoint */
+@media (min-width: 576px) {
+  .card { flex: 0 0 calc(50% - 3px); }
+  /* 2 cards por fila */
+}
+/* navbar: sigue con hamburguesa */`,
+
+    md: `/* md ≥768px — tablet */
+@media (min-width: 768px) {
+  .nav-links  { display: flex; }  /* links visibles */
+  .hamburger  { display: none; }  /* sin hamburguesa */
+}
+/* cards: siguen en 2 col (hereda sm) */`,
+
+    lg: `/* lg ≥992px — desktop */
+@media (min-width: 992px) {
+  .card { flex: 0 0 calc(33.33% - 4px); }
+  /* 3 cards por fila */
+}`,
+
+    xl: `/* xl ≥1200px — desktop wide */
+@media (min-width: 1200px) {
+  .container { max-width: 1140px; }
+}
+/* cards: siguen en 3 col (hereda lg) */`,
+
+    xxl: `/* xxl ≥1400px — desktop XL */
+@media (min-width: 1400px) {
+  .container { max-width: 1320px; }
+}
+/* cards: siguen en 3 col (hereda lg) */`
+  };
+  document.getElementById('mq-css-code').textContent = codes[bp.name] || '';
+}
+// Init MQ
+setTimeout(() => updateMQ(400), 150);
+// Init box model demo
+setTimeout(() => calcBox(), 50);
+
+// ── CSS Anatomy hover ──
+const anaTexts = {
+  sel: { color:'#f87171', title:'SELECTOR', desc:'Le dice al browser <strong>a qué elementos</strong> se aplica la regla. Puede ser: elemento HTML, .clase, #id, o combinaciones. En este caso aplica a h1, al elemento con id="id1" y a todos los que tienen class="clas2".' },
+  prop: { color:'var(--c-attr)', title:'PROPIEDAD', desc:'Define <strong>qué aspecto visual</strong> se modifica: <code>color</code>, <code>font-size</code>, <code>margin</code>, <code>background</code>, <code>text-align</code>, etc. Siempre va seguida de dos puntos.' },
+  val: { color:'var(--c-val)', title:'VALOR', desc:'Define <strong>cuánto o cómo</strong> se aplica la propiedad. Depende de cada propiedad: un color puede ser <code>#f44336</code>, un tamaño <code>22px</code>, una alineación <code>center</code>. Siempre termina con punto y coma.' }
+};
+function anaHover(type) {
+  const d = anaTexts[type];
+  if (!d) return;
+  const panel = document.getElementById('ana-tooltip');
+  panel.style.borderColor = 'rgba(255,255,255,.2)';
+  panel.innerHTML = `<span style="font-family:var(--mono);font-size:.72rem;font-weight:700;color:${d.color};display:block;margin-bottom:5px">${d.title}</span><span style="font-size:.73rem;color:var(--muted2);line-height:1.6">${d.desc}</span>`;
+  // Highlight all matching spans
+  ['ana-sel','ana-sel2','ana-sel3'].forEach(id => {
+    const el=document.getElementById(id);
+    if(el) el.style.background = type==='sel' ? 'rgba(248,113,113,.25)' : 'transparent';
+  });
+  ['ana-prop','ana-prop2','ana-prop3'].forEach(id => {
+    const el=document.getElementById(id);
+    if(el) el.style.background = type==='prop' ? 'rgba(121,192,255,.2)' : 'transparent';
+  });
+  ['ana-val','ana-val2','ana-val3'].forEach(id => {
+    const el=document.getElementById(id);
+    if(el) el.style.background = type==='val' ? 'rgba(255,166,87,.2)' : 'transparent';
+  });
+}
+function anaOut() {
+  const panel = document.getElementById('ana-tooltip');
+  if (panel) {
+    panel.style.borderColor = 'var(--bd2)';
+    panel.innerHTML = '<span style="color:var(--muted2)">↑ Pasá el mouse sobre cada parte del código para ver su descripción</span>';
+  }
+  ['ana-sel','ana-sel2','ana-sel3','ana-prop','ana-prop2','ana-prop3','ana-val','ana-val2','ana-val3'].forEach(id => {
+    const el=document.getElementById(id);
+    if(el) el.style.background='transparent';
+  });
+}
+
+// ── Selector detail panel ──
+const selDetails = {
+  elem: { color:'#60a5fa', title:'Selector de Elemento', code:'p { color: blue; }\nh1 { font-size: 2rem; }\nem { font-style: italic; }', desc:'Selecciona <strong>todos</strong> los elementos de ese tipo en el documento. Sin distinción — aplica al 100% de los &lt;p&gt;, &lt;h1&gt;, etc.', preview: () => { document.getElementById('p-text1').style.color='blue'; document.getElementById('p-text2').style.color='blue'; document.getElementById('p-text3').style.color='blue'; } },
+  class: { color:'var(--acc2)', title:'Selector de Clase .clase', code:'.destacado {\n  font-weight: bold;\n  color: #10b981;\n}', desc:'Selecciona todos los elementos que tienen ese valor en su atributo <code>class</code>. Reutilizable en cualquier tipo de elemento.', preview: () => { document.getElementById('p-text2').style.fontWeight='bold'; document.getElementById('p-text2').style.color='#059669'; } },
+  id: { color:'var(--acc3)', title:'Selector de ID #id', code:'#encabezado {\n  font-size: 24px;\n  background: #fef9c3;\n}', desc:'Selecciona el <strong>único</strong> elemento con ese id. El id debe ser único en la página. Tiene alta especificidad.', preview: () => {} },
+  attr: { color:'var(--green)', title:'Selector de Atributo', code:'input[type="text"] {\n  background-color: #f0f0f0;\n  border: 2px solid #10b981;\n}', desc:'Selecciona elementos que tienen un atributo específico y opcionalmente un valor. Muy útil para formularios.', preview: () => { const inp=document.querySelector('#sel-preview input'); if(inp){inp.style.background='#f0f0f0';inp.style.border='2px solid #10b981';} } },
+  univ: { color:'var(--purple)', title:'Selector Universal *', code:'* {\n  margin: 0;\n  padding: 0;\n  box-sizing: border-box;\n}', desc:'Selecciona <strong>todos</strong> los elementos del documento. Usado en el reset CSS global.', preview: () => {} },
+  'pseudo-c': { color:'var(--red)', title:'Pseudo-Clase :hover :focus', code:'a:hover { color: red; }\nbutton:focus { outline: 2px solid blue; }\nli:first-child { font-weight: bold; }', desc:'Selecciona elementos según su <strong>estado</strong> o relación con otros. No existe en el HTML — es dinámico.', preview: () => { const a=document.querySelector('#sel-preview a'); if(a){ a.style.color='red'; setTimeout(()=>a.style.color='',1500); } } },
+  'pseudo-e': { color:'#fca5a5', title:'Pseudo-Elemento ::before ::after', code:'p::first-line { font-weight: bold; }\nh2::before {\n  content: "→ ";\n  color: #3b82f6;\n}', desc:'Selecciona <strong>partes</strong> de un elemento que no existen en el HTML. Se usa para agregar contenido decorativo.', preview: () => {} },
+  desc: { color:'#93c5fd', title:'Selector Descendiente &nbsp;A B', code:'/* Cualquier enlace dentro de div */\ndiv a {\n  color: white;\n  background: #0d6efd;\n  padding: 2px 6px;\n}', desc:'Selecciona B que esté <strong>dentro de A</strong> a cualquier nivel de anidamiento. El más utilizado junto con clases.', preview: () => { const a=document.querySelector('#sel-preview a'); if(a){a.style.color='white';a.style.background='#0d6efd';a.style.padding='2px 6px';} } },
+  hijo: { color:'#67e8f9', title:'Hijo Directo &nbsp;A > B', code:'/* Solo p hijos directos de div */\ndiv > p {\n  margin: 10px;\n  border-left: 3px solid #22d3ee;\n}', desc:'Selecciona solo los B que son <strong>hijos inmediatos</strong> de A. No afecta a los B más profundos.', preview: () => {} },
+  'herm-a': { color:'#6ee7b7', title:'Hermano Adyacente &nbsp;h1 + p', code:'/* p inmediatamente después de h1 */\nh1 + p {\n  font-style: italic;\n  color: #6c757d;\n}', desc:'Selecciona el elemento B que está <strong>inmediatamente después</strong> de A, al mismo nivel del DOM.', preview: () => { document.getElementById('p-text1').style.fontStyle='italic'; document.getElementById('p-text1').style.color='#6c757d'; } },
+  'herm-g': { color:'#fcd34d', title:'Hermanos Generales &nbsp;h1 ~ p', code:'/* Todos los p hermanos de h1 */\nh1 ~ p {\n  color: #6c757d;\n}', desc:'Selecciona <strong>todos</strong> los B hermanos que siguen a A. No solo el inmediato siguiente.', preview: () => { document.getElementById('p-text1').style.color='#6c757d'; document.getElementById('p-text2').style.color='#6c757d'; document.getElementById('p-text3').style.color='#6c757d'; } }
+};
+
+function selDetail(key) {
+  const d = selDetails[key];
+  if (!d) return;
+  // Reset preview
+  const inp=document.querySelector('#sel-preview input');
+  document.getElementById('p-text1').removeAttribute('style');
+  document.getElementById('p-text2').removeAttribute('style');
+  document.getElementById('p-text3').removeAttribute('style');
+  if(inp) inp.removeAttribute('style');
+  document.querySelectorAll('#sel-preview a').forEach(a => a.removeAttribute('style'));
+
+  document.getElementById('sel-detail-panel').style.borderColor = 'rgba(255,255,255,.2)';
+  document.getElementById('sel-detail-content').innerHTML = `
+    <div style="font-family:var(--mono);font-size:.74rem;font-weight:700;color:${d.color};margin-bottom:7px">${d.title}</div>
+    <div style="font-size:.72rem;color:var(--muted2);line-height:1.6;margin-bottom:9px">${d.desc}</div>
+    <pre style="background:#0d1117;border-radius:7px;padding:9px 11px;font-family:var(--mono);font-size:.65rem;line-height:1.75;color:#c9d1d9;overflow-x:auto;white-space:pre">${d.code}</pre>
+  `;
+  if (d.preview) d.preview();
+}
+
+// ── Specificity calculator ──
+function calcSpec(el) {
+  document.querySelectorAll('.spec-row').forEach(r => r.style.background='rgba(255,255,255,.03)');
+  el.style.background = 'rgba(59,130,246,.12)';
+  const val = el.dataset.val;
+  const sel = el.dataset.sel;
+  const parts = val.split(',').map(Number);
+  const result = document.getElementById('spec-result');
+  result.style.display = 'block';
+
+  const explanations = {
+    '0,0,0': 'Especificidad 0 — el selector * no suma ningún punto. Puede ser sobreescrito por cualquier otra regla.',
+    '0,0,1': 'Especificidad 1 — un selector de elemento (p, h1, div...). Los elementos suman 1 punto cada uno.',
+    '0,1,0': 'Especificidad 10 — una clase (.texto) vale 10 puntos. Siempre gana a cualquier selector de elemento.',
+    '1,1,1': 'Especificidad 111 = #id(100) + elemento(1) + clase(10). Gana a .texto(10) y a p(1). Pierde solo ante inline.',
+    '1,0,0,0': 'Especificidad máxima en cascada normal = 1000. El inline style gana a cualquier regla CSS externa o interna.'
+  };
+  result.innerHTML = `<strong style="color:var(--acc2)">Selector: "${sel}"</strong><br><span style="color:var(--muted2)">${explanations[val] || val}</span>`;
+}
+function copyIcon(name) {
+  const text = `<i class="bi ${name}" aria-label="Ícono ${name}"></i>`;
+  navigator.clipboard.writeText(text).then(() => {
+    const msg = document.getElementById('icon-copy-msg');
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 1800);
+  }).catch(() => {});
+}
+
+// ── Units comparison detail panel ──
+const unitDetails = {
+  px: {
+    color: '#60a5fa',
+    border: 'rgba(59,130,246,.4)',
+    title: 'px — Píxeles absolutos',
+    code: `border: 1px solid #ddd;\nbox-shadow: 0 2px 8px rgba(0,0,0,.1);\nwidth: 24px;  /* ícono fijo */\n\n/* Breakpoints en media queries */\n@media (min-width: 768px) { ... }\n\n/* ❌ Evitar en tipografía */\n/* font-size: 16px; ← no escala con accesibilidad */`,
+    desc: 'Un píxel en pantalla. Nunca cambia sin importar el contexto. Ideal para detalles finos que deben tener exactamente ese tamaño.'
+  },
+  em: {
+    color: '#fbbf24',
+    border: 'rgba(245,158,11,.4)',
+    title: 'em — Relativo al padre',
+    code: `.btn {\n  font-size: 1rem;\n  padding: 0.5em 1em; /* ← escala con el texto del btn */\n}\n.btn--sm { font-size: 0.875rem; }\n/* El padding del btn-sm también se achica */\n\n.caption { font-size: 0.75em; }\n/* 75% del font-size de su padre */`,
+    desc: 'Relativo al font-size del elemento padre. Útil para que el padding de un componente escale junto con su propio texto. Cuidado con la cascada.'
+  },
+  rem: {
+    color: '#34d399',
+    border: 'rgba(16,185,129,.4)',
+    title: 'rem — Relativo al root ⭐',
+    code: `/* html { font-size: 16px; } → 1rem = 16px */\n\nhtml { font-size: 16px; }\n\nbody   { font-size: 1rem; }    /* 16px */\nh1     { font-size: 2rem; }    /* 32px */\nh2     { font-size: 1.5rem; }  /* 24px */\np      { font-size: 1rem; }    /* 16px */\nsmall  { font-size: 0.875rem; }/* 14px */\n\n.mt-4  { margin-top: 1.5rem; } /* spacing */`,
+    desc: 'La unidad más recomendada para tipografía. Si el usuario configura su browser en fuente grande (accesibilidad), todos los rem escalan automáticamente.'
+  },
+  pct: {
+    color: '#22d3ee',
+    border: 'rgba(34,211,238,.4)',
+    title: '% — Porcentaje del padre',
+    code: `.container { width: 90%; max-width: 1200px; }\n.col-half  { width: 50%; }\n.col-third { width: 33.33%; }\n\n/* Anidado: % del padre inmediato */\n.parent { width: 800px; }\n.child  { width: 50%; } /* = 400px */\n\n/* ❌ height:% necesita que el padre tenga\n   una altura definida, lo que es raro */`,
+    desc: 'Relativo al contenedor padre. Fundamental para layouts fluidos y responsivos. El % de width se toma del ancho del padre; el de font-size, del font-size del padre.'
+  },
+  vw: {
+    color: '#a78bfa',
+    border: 'rgba(167,139,250,.4)',
+    title: 'vw / vh — Viewport',
+    code: `.hero {\n  height: 100vh;      /* pantalla completa */\n  min-height: 500px;  /* fallback mobile */\n}\n\n/* Tipografía fluida */\nh1 { font-size: clamp(1.5rem, 4vw, 3rem); }\n/*              mínimo  fluido  máximo */\n\n.sidebar { width: 25vw; }\n.modal-overlay { width: 100vw; height: 100vh; }`,
+    desc: '1vw = 1% del ancho del viewport. 1vh = 1% de la altura. Perfecto para secciones full-screen y tipografía fluida. Usar con clamp() para controlar mínimos y máximos.'
+  },
+  mm: {
+    color: '#f87171',
+    border: 'rgba(239,68,68,.4)',
+    title: 'mm / cm / in — Solo impresión',
+    code: `/* ✅ ÚNICO uso válido: @media print */\n@media print {\n  body {\n    font-size: 12pt;       /* puntos tipográficos */\n    margin: 2cm;\n  }\n  .no-print { display: none; }\n  .page-break { page-break-after: always; }\n}\n\n/* ❌ Nunca en estilos de pantalla */\n/* p { font-size: 4mm; } ← resultado impredecible */`,
+    desc: 'Medidas físicas absolutas. Solo tienen sentido en contextos de impresión donde el dispositivo de salida tiene una densidad física conocida. En pantalla son completamente impredecibles.'
+  }
+};
+
+function highlightUnit(key) {
+  const d = unitDetails[key];
+  if (!d) return;
+  const panel = document.getElementById('unit-detail-panel');
+  const content = document.getElementById('unit-detail-content');
+  panel.style.borderColor = d.border;
+  content.innerHTML = `
+    <div style="font-family:var(--mono);font-size:.75rem;font-weight:700;color:${d.color};margin-bottom:7px">${d.title}</div>
+    <div style="font-size:.71rem;color:var(--muted2);line-height:1.6;margin-bottom:9px">${d.desc}</div>
+    <pre style="background:#0d1117;border-radius:7px;padding:9px 11px;font-family:var(--mono);font-size:.62rem;line-height:1.75;color:#c9d1d9;overflow-x:auto;white-space:pre">${d.code}</pre>
+  `;
+  // Highlight active row
+  ['px','em','rem','pct','vw','mm'].forEach(k => {
+    const row = document.getElementById('row-' + k);
+    if (row) row.style.background = k === key ? `rgba(${d.border.match(/[\d.]+/g).slice(0,3).join(',')}, .12)` : 'transparent';
+  });
+}
+</script>
+</body>
+</html>

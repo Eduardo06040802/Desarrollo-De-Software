@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · Clase 04 — Formularios HTML &amp; HTTP · Apunte Completo</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap');
+
+:root {
+  --bg:#080d18; --surf:#0f1829; --surf2:#172035; --surf3:#1e2d45;
+  --bd:rgba(255,255,255,.08); --bd2:rgba(255,255,255,.13);
+  --acc:#3b82f6; --acc2:#22d3ee; --acc3:#f59e0b;
+  --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --txt:#e2e8f0; --muted:#64748b; --muted2:#94a3b8;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --c-tag:#7ee787; --c-attr:#79c0ff; --c-val:#ffa657; --c-cmt:#8b949e;
+  --sidebar:280px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--bg);color:var(--txt);display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+#sidebar{
+  position:fixed;top:0;left:0;bottom:0;width:var(--sidebar);
+  background:var(--surf);border-right:1px solid var(--bd);
+  overflow-y:auto;z-index:100;display:flex;flex-direction:column;
+  transition:transform .3s ease;
+}
+#sidebar::-webkit-scrollbar{width:4px}
+#sidebar::-webkit-scrollbar-track{background:transparent}
+#sidebar::-webkit-scrollbar-thumb{background:var(--bd2);border-radius:2px}
+.sb-header{padding:22px 18px 16px;border-bottom:1px solid var(--bd)}
+.sb-logo{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--acc2);margin-bottom:6px}
+.sb-title{font-weight:800;font-size:.95rem;line-height:1.3;color:var(--txt)}
+.sb-sub{font-size:.72rem;color:var(--muted);margin-top:4px}
+.sb-nav{padding:12px 0;flex:1}
+.sb-section{font-family:var(--mono);font-size:8px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);padding:8px 18px 4px}
+.sb-link{display:flex;align-items:center;gap:8px;padding:7px 18px;font-size:.78rem;color:var(--muted2);text-decoration:none;transition:all .15s;border-left:2px solid transparent}
+.sb-link:hover{color:var(--txt);background:rgba(255,255,255,.03)}
+.sb-link.active{color:var(--acc2);border-left-color:var(--acc2);background:rgba(34,211,238,.05)}
+.sb-link .sbn{font-family:var(--mono);font-size:.68rem;color:var(--muted);min-width:20px}
+.sb-footer{padding:14px 18px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.65rem;color:var(--muted);line-height:1.7}
+
+/* ── MAIN ── */
+#main{margin-left:var(--sidebar);flex:1;min-width:0}
+
+/* ── SECTIONS ── */
+.section{padding:54px 64px;border-bottom:1px solid var(--bd);max-width:1100px}
+.section:last-child{border-bottom:none;min-height:40vh}
+
+/* ── SECTION HEADER ── */
+.eyebrow{font-family:var(--mono);font-size:9.5px;letter-spacing:3px;text-transform:uppercase;color:var(--acc);margin-bottom:8px;display:flex;align-items:center;gap:8px}
+.eyebrow::after{content:'';flex:1;height:1px;background:rgba(59,130,246,.2)}
+h2{font-size:clamp(1.6rem,2.5vw,2.2rem);font-weight:800;line-height:1.15;margin-bottom:22px}
+h2 .accent{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+h3{font-size:1.05rem;font-weight:700;color:var(--txt);margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+h3::before{content:'';display:inline-block;width:3px;height:16px;background:var(--acc);border-radius:2px;flex-shrink:0}
+p{font-size:.86rem;color:var(--muted2);line-height:1.75;margin-bottom:12px}
+strong{color:var(--txt)}
+
+/* ── HERO COVER ── */
+#cover{
+  background:radial-gradient(ellipse 80% 60% at 60% 40%,rgba(20,50,120,.6),transparent 70%),var(--bg);
+  padding:80px 64px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+  position:relative;border-bottom:1px solid var(--bd);max-width:none;
+}
+.dot-bg{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(rgba(59,130,246,.1) 1px,transparent 1px);background-size:36px 36px}
+.cover-badge{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:var(--acc2);border:1px solid rgba(34,211,238,.35);padding:5px 16px;border-radius:4px;margin-bottom:28px;width:fit-content}
+.cover-h1{font-size:clamp(2.8rem,5vw,4.5rem);font-weight:800;line-height:1.0;margin-bottom:18px;background:linear-gradient(135deg,#e2e8f0,#93c5fd 50%,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.cover-sub{font-size:1.1rem;color:var(--muted2);margin-bottom:28px;max-width:580px;line-height:1.65}
+.cover-pills{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:36px}
+.cover-meta{font-family:var(--mono);font-size:.72rem;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap}
+.cover-meta span::before{content:'·';margin-right:8px;color:var(--acc)}
+.cover-meta span:first-child::before{display:none}
+
+/* ── PILLS ── */
+.pill{display:inline-flex;align-items:center;font-family:var(--mono);font-size:.68rem;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pb{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.1);color:var(--acc2);border:1px solid rgba(34,211,238,.25)}
+.pa{background:rgba(245,158,11,.12);color:var(--acc3);border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.1);color:var(--green);border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.12);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+
+/* ── GRID / CARDS ── */
+.grid{display:grid;gap:12px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)} .g3{grid-template-columns:repeat(3,1fr)} .g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:18px;transition:border-color .2s}
+.card:hover{border-color:rgba(59,130,246,.25)}
+.ci{font-size:1.6rem;margin-bottom:8px}.ct{font-weight:700;font-size:.9rem;margin-bottom:5px}.cd{font-size:.78rem;color:var(--muted);line-height:1.6}
+
+/* ── CODE ── */
+pre.cb{background:#0d1117;border:1px solid rgba(255,255,255,.09);border-radius:10px;padding:16px 20px;font-family:var(--mono);font-size:.74rem;line-height:1.9;color:#c9d1d9;overflow-x:auto;width:100%;white-space:pre;tab-size:2;margin-bottom:4px}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .c{color:var(--c-cmt);font-style:italic} pre.cb .k{color:#ff7b72;font-weight:700}
+.code-file{display:inline-flex;align-items:center;gap:6px;background:var(--surf2);border:1px solid var(--bd);border-bottom:none;border-radius:8px 8px 0 0;font-family:var(--mono);font-size:.7rem;color:var(--muted);padding:5px 14px}
+.code-file+pre.cb{border-top-left-radius:0}
+code{font-family:var(--mono);font-size:.82em;color:var(--acc2);background:rgba(34,211,238,.07);padding:2px 5px;border-radius:4px}
+
+/* ── TWO-COL ── */
+.two-col{display:flex;gap:28px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0}
+
+/* ── CALLOUTS ── */
+.note{background:rgba(245,158,11,.07);border-left:3px solid var(--acc3);border-radius:0 8px 8px 0;padding:11px 14px;font-size:.78rem;color:var(--acc3);line-height:1.65;margin:12px 0;width:100%}
+.warn{background:rgba(239,68,68,.07);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:11px 14px;font-size:.78rem;color:var(--red);line-height:1.65;margin:12px 0;width:100%}
+.tip{background:rgba(16,185,129,.07);border-left:3px solid var(--green);border-radius:0 8px 8px 0;padding:11px 14px;font-size:.78rem;color:var(--green);line-height:1.65;margin:12px 0;width:100%}
+
+/* ── SPEECH BLOCK ── */
+.speech{background:var(--surf2);border:1px solid var(--bd2);border-radius:12px;padding:20px 24px;margin:22px 0}
+.speech-header{display:flex;align-items:center;gap:10px;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--bd)}
+.speech-icon{font-size:1.1rem}
+.speech-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--acc3)}
+.speech p{font-size:.82rem;color:var(--muted2);line-height:1.75;margin-bottom:9px}
+.speech p:last-child{margin-bottom:0}
+.speech strong{color:var(--txt)}
+
+/* ── TABLE ── */
+.cmp-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.78rem;margin:12px 0}
+.cmp-table th{background:var(--surf2);padding:10px 14px;text-align:left;font-family:var(--mono);font-size:.7rem;color:var(--muted);font-weight:700;letter-spacing:1px}
+.cmp-table th:first-child{border-radius:8px 0 0 0}.cmp-table th:last-child{border-radius:0 8px 0 0}
+.cmp-table td{padding:9px 14px;border-top:1px solid var(--bd);font-size:.77rem}
+.cmp-table tr:hover td{background:rgba(255,255,255,.02)}
+.cmp-table td:first-child{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.get-col{color:#60a5fa;font-weight:600}.post-col{color:#34d399;font-weight:600}
+
+/* ── FEAT ROWS ── */
+.feat-row{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--bd)}
+.feat-row:last-child{border-bottom:none}
+.feat-tag{font-family:var(--mono);font-size:.7rem;font-weight:700;color:var(--c-tag);background:rgba(126,231,135,.08);border:1px solid rgba(126,231,135,.2);padding:3px 10px;border-radius:4px;white-space:nowrap;min-width:110px;text-align:center;flex-shrink:0;margin-top:2px}
+.feat-title{font-size:.82rem;font-weight:700;margin-bottom:3px}
+.feat-sub{font-size:.74rem;color:var(--muted);line-height:1.55}
+
+/* ── HTTP DIAGRAM ── */
+.http-diag{display:flex;align-items:center;background:var(--surf);border:1px solid var(--bd);border-radius:12px;overflow:hidden;padding:20px 24px;gap:16px;margin:16px 0}
+.http-box{display:flex;flex-direction:column;align-items:center;padding:14px 20px;background:var(--surf2);border-radius:10px;min-width:120px}
+.http-lanes{flex:1;display:flex;flex-direction:column;gap:8px}
+.http-lane{display:flex;align-items:center;gap:10px;padding:8px 14px;border-radius:6px;font-family:var(--mono);font-size:.72rem;font-weight:700}
+.lane-req{background:rgba(59,130,246,.1);border:1px solid rgba(59,130,246,.3);color:#93c5fd}
+.lane-res{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3);color:#6ee7b7}
+
+/* ── VERB GRID ── */
+.verb-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:12px 0}
+.verb-card{border-radius:12px;padding:18px 14px;border:1px solid transparent}
+.vg{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.3)}
+.vp{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.3)}
+.vu{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3)}
+.vd{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3)}
+.verb-badge{font-family:var(--mono);font-weight:700;font-size:1.1rem;margin-bottom:6px}
+.vg .verb-badge{color:#60a5fa}.vp .verb-badge{color:#34d399}
+.vu .verb-badge{color:#fbbf24}.vd .verb-badge{color:#f87171}
+.verb-name{font-weight:700;font-size:.85rem;margin-bottom:5px}
+.verb-desc{font-size:.72rem;color:var(--muted);line-height:1.5;margin-bottom:6px}
+.verb-example{font-family:var(--mono);font-size:.62rem;background:rgba(0,0,0,.3);padding:6px 8px;border-radius:6px;color:var(--muted)}
+
+/* ── FC-CARD LIVE ── */
+.fc-card{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:16px}
+.fc-ttl{font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:12px}
+.fc-card input[type="text"],.fc-card input[type="email"],.fc-card input[type="password"],
+.fc-card input[type="tel"],.fc-card input[type="date"],.fc-card input[type="time"],
+.fc-card input[type="number"],.fc-card input[type="url"],.fc-card input[type="search"],
+.fc-card input[type="color"],.fc-card input[type="file"],
+.fc-card select,.fc-card textarea{
+  width:100%;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);
+  border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;
+  outline:none;margin-bottom:7px;transition:border-color .15s;display:block;
+}
+.fc-card input[type="range"]{width:100%;accent-color:var(--acc);margin-bottom:6px;background:none;border:none;padding:2px 0}
+.fc-card input[type="color"]{height:36px;padding:2px 5px;cursor:pointer}
+.fc-card input:focus,.fc-card select:focus,.fc-card textarea:focus{border-color:var(--acc)}
+.fc-card select option{background:#1a2235}
+.fc-card textarea{resize:vertical;height:65px}
+.fc-label{font-size:.73rem;color:var(--muted);display:block;margin-bottom:4px;font-weight:600}
+.fc-row{display:flex;align-items:center;gap:9px;margin-bottom:7px;font-size:.79rem;color:#94a3b8;cursor:pointer;line-height:1.3}
+.fc-row input[type="radio"],.fc-row input[type="checkbox"]{width:15px;height:15px;min-width:15px;accent-color:var(--acc);cursor:pointer;flex-shrink:0}
+.fc-out{display:inline-block;font-family:var(--mono);font-size:.82rem;font-weight:700;color:var(--acc2);min-width:34px;text-align:center;margin-left:6px;vertical-align:middle}
+.fc-hint{font-size:.68rem;color:var(--muted);margin-top:6px;line-height:1.55}
+
+/* ── VAL GRID ── */
+.val-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px;margin:14px 0}
+.val-card{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:14px}
+.val-attr{font-family:var(--mono);font-size:.75rem;color:var(--c-attr);font-weight:700;margin-bottom:5px}
+.val-desc{font-size:.73rem;color:var(--muted);margin-bottom:7px;line-height:1.55}
+.val-ex{font-family:var(--mono);font-size:.63rem;color:var(--c-val);background:rgba(0,0,0,.3);padding:5px 8px;border-radius:4px;line-height:1.65}
+
+/* ── STEP ROWS ── */
+.step-row{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;background:var(--surf);border:1px solid var(--bd);border-radius:10px;margin-bottom:8px}
+.step-num{font-size:1.3rem;min-width:30px}
+.step-title{font-weight:700;font-size:.9rem;margin-bottom:4px}
+.step-desc{font-size:.77rem;color:var(--muted);line-height:1.6}
+
+/* ── DISABLED/READONLY DEMO ── */
+.ni-ro{width:100%;padding:6px 10px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.08);border-radius:6px;color:var(--muted);font-family:var(--sans);font-size:.77rem;outline:none;cursor:not-allowed;display:block;margin-bottom:7px}
+.ni-dis{width:100%;padding:6px 10px;background:rgba(255,255,255,.02);border:1px dashed rgba(255,255,255,.06);border-radius:6px;color:rgba(100,116,139,.5);font-family:var(--sans);font-size:.77rem;outline:none;cursor:not-allowed;display:block;margin-bottom:7px}
+.mini-table{width:100%;border-collapse:collapse;font-size:.73rem;margin-top:8px}
+.mini-table th{background:var(--surf2);padding:6px 10px;text-align:left;font-family:var(--mono);font-size:.65rem;color:var(--muted)}
+.mini-table td{padding:7px 10px;border-top:1px solid var(--bd);font-family:var(--mono);font-size:.7rem}
+
+/* ── DEMO FORM ── */
+.demo-form-wrap{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:20px}
+.demo-fieldset{border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:14px;position:relative;margin-bottom:14px}
+.demo-legend{position:absolute;top:-10px;left:12px;background:var(--surf);padding:0 8px;font-family:var(--mono);font-size:.68rem;color:var(--acc2);font-weight:700}
+.demo-btn{width:100%;background:var(--acc);color:#fff;border:none;border-radius:8px;padding:10px;font-size:.82rem;font-weight:700;cursor:pointer;font-family:var(--sans);transition:background .2s;margin-top:4px}
+.demo-btn:hover{background:#2563eb}
+.demo-result{font-family:var(--mono);font-size:.68rem;background:#0d1117;border-radius:6px;padding:9px 11px;margin-top:10px;display:none;word-break:break-all;line-height:1.7}
+
+/* ── BROWSER MOCKUP ── */
+.browser{background:#0d1117;border:1px solid rgba(59,130,246,.2);border-radius:10px;overflow:hidden;margin:12px 0}
+.browser-bar{background:#1a2235;padding:7px 12px;display:flex;align-items:center;gap:7px}
+.bk{width:9px;height:9px;border-radius:50%}
+.bk-r{background:#ef4444}.bk-y{background:#f59e0b}.bk-g{background:#10b981}
+.b-url{flex:1;background:#0d1117;border-radius:4px;padding:3px 10px;font-family:var(--mono);font-size:9px;color:var(--muted);border:1px solid rgba(255,255,255,.06)}
+.browser-body{padding:0}
+
+/* ── SUMMARY / PILLS BAR ── */
+.pills-bar{display:flex;flex-wrap:wrap;gap:7px;padding:18px 0;border-top:1px solid var(--bd);border-bottom:1px solid var(--bd);margin:16px 0}
+
+/* ── SCROLL TO TOP ── */
+#totop{position:fixed;bottom:28px;right:28px;background:var(--acc);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:18px;cursor:pointer;z-index:200;display:none;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(59,130,246,.4);transition:all .2s}
+#totop:hover{background:#2563eb;transform:translateY(-2px)}
+#totop.show{display:flex}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  :root{--sidebar:0px}
+  #sidebar{transform:translateX(-280px)}
+  #sidebar.open{transform:translateX(0);width:280px}
+  #main{margin-left:0}
+  .section{padding:36px 24px}
+  #cover{padding:50px 24px}
+  .two-col{flex-direction:column}
+  .g3,.g4,.verb-grid{grid-template-columns:1fr 1fr}
+  .val-grid{grid-template-columns:1fr 1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside id="sidebar">
+  <div class="sb-header">
+    <div class="sb-logo">UTN FRC · DDS 2026</div>
+    <div class="sb-title">Formularios HTML<br>&amp; Protocolo HTTP</div>
+    <div class="sb-sub">Clase 04 · Apunte completo</div>
+  </div>
+  <nav class="sb-nav">
+    <div class="sb-section">Introducción</div>
+    <a href="#cover" class="sb-link"><span class="sbn">—</span> Portada</a>
+
+    <div class="sb-section">Protocolo HTTP</div>
+    <a href="#http-intro" class="sb-link"><span class="sbn">01</span> Cómo funciona HTTP</a>
+    <a href="#verbos" class="sb-link"><span class="sbn">02</span> Verbos HTTP</a>
+    <a href="#get-vs-post" class="sb-link"><span class="sbn">03</span> GET vs POST</a>
+
+    <div class="sb-section">Formularios</div>
+    <a href="#form-elem" class="sb-link"><span class="sbn">04</span> El elemento &lt;form&gt;</a>
+    <a href="#inputs-texto" class="sb-link"><span class="sbn">05</span> Inputs de texto</a>
+    <a href="#inputs-especiales" class="sb-link"><span class="sbn">06</span> Inputs especiales</a>
+    <a href="#checkbox-radio" class="sb-link"><span class="sbn">07</span> Checkbox &amp; Radio</a>
+    <a href="#textarea-select" class="sb-link"><span class="sbn">08</span> Textarea &amp; Select</a>
+    <a href="#datalist-button" class="sb-link"><span class="sbn">09</span> Datalist &amp; Button</a>
+    <a href="#label-fieldset" class="sb-link"><span class="sbn">10</span> Label &amp; Fieldset</a>
+    <a href="#validacion" class="sb-link"><span class="sbn">11</span> Validación nativa</a>
+    <a href="#name-id" class="sb-link"><span class="sbn">12</span> name vs id / disabled</a>
+
+    <div class="sb-section">Demo &amp; Resumen</div>
+    <a href="#demo" class="sb-link"><span class="sbn">13</span> Demo integrador</a>
+    <a href="#ciclo" class="sb-link"><span class="sbn">14</span> Ciclo completo</a>
+    <a href="#resumen" class="sb-link"><span class="sbn">15</span> Resumen</a>
+  </nav>
+  <div class="sb-footer">
+    Ing. Alejandro Rey Corvalán<br>
+    Co-docente: Ing. Diego Serrano<br>
+    UTN FRC · Lunes 2026
+  </div>
+</aside>
+
+<!-- MAIN CONTENT -->
+<main id="main">
+
+<!-- ══════════════ COVER ══════════════ -->
+<section id="cover" style="padding:80px 64px;min-height:100vh;display:flex;flex-direction:column;justify-content:center;position:relative;border-bottom:1px solid var(--bd);background:radial-gradient(ellipse 80% 60% at 60% 40%,rgba(20,50,120,.6),transparent 70%),var(--bg);max-width:none">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">UTN FRC · Desarrollo de Software · 2026</div>
+  <h1 class="cover-h1">Formularios HTML<br>&amp; Protocolo HTTP</h1>
+  <p class="cover-sub">De los datos del usuario al servidor — GET, POST, PUT &amp; DELETE. Apunte completo de la Clase 04 con contenido teórico, ejemplos de código y demostraciones interactivas.</p>
+  <div class="cover-pills">
+    <span class="pill pb">&lt;form&gt;</span><span class="pill pc">&lt;input&gt;</span>
+    <span class="pill pa">HTTP Verbs</span><span class="pill pg">GET vs POST</span>
+    <span class="pill pr">Validación nativa</span><span class="pill pp">Demo live</span>
+  </div>
+  <div class="cover-meta">
+    <span>Clase 04</span><span>Ing. Alejandro Rey Corvalán</span>
+    <span>Co-docente: Ing. Diego Serrano</span><span>UTN FRC · 2026</span>
+  </div>
+</section>
+
+<!-- ══════════════ HTTP INTRO ══════════════ -->
+<section id="http-intro" class="section">
+  <div class="eyebrow">01 · Protocolo HTTP</div>
+  <h2>¿Cómo hablan el <span class="accent">navegador y el servidor</span>?</h2>
+  <p>Antes de escribir una sola línea de formulario, necesitamos entender qué pasa por debajo de la web. Cuando abrís un navegador y escribís una URL, el navegador manda un <strong>request</strong> al servidor. El servidor procesa eso y manda de vuelta una <strong>response</strong>. Eso es HTTP — HyperText Transfer Protocol.</p>
+
+  <div class="http-diag">
+    <div class="http-box">
+      <div style="font-size:2rem;margin-bottom:6px">🖥️</div>
+      <div style="font-weight:700;font-size:.88rem">Navegador</div>
+      <div style="font-family:var(--mono);font-size:.68rem;color:var(--muted)">cliente</div>
+    </div>
+    <div class="http-lanes" style="position:relative">
+      <div style="position:absolute;top:-18px;width:100%;text-align:center;font-family:var(--mono);font-size:9px;color:var(--muted)">HTTP / HTTPS</div>
+      <div class="http-lane lane-req">→ REQUEST &nbsp; <code style="color:#93c5fd;background:transparent;padding:0">POST /contacto HTTP/1.1</code></div>
+      <div class="http-lane lane-res">← RESPONSE &nbsp; <code style="color:#6ee7b7;background:transparent;padding:0">200 OK + HTML</code></div>
+    </div>
+    <div class="http-box">
+      <div style="font-size:2rem;margin-bottom:6px">🗄️</div>
+      <div style="font-weight:700;font-size:.88rem">Servidor Web</div>
+      <div style="font-family:var(--mono);font-size:.68rem;color:var(--muted)">IIS · Apache · NGINX</div>
+    </div>
+  </div>
+
+  <div class="grid g3" style="margin-bottom:16px">
+    <div class="card"><div class="ci">📬</div><div class="ct">Request</div><div class="cd">El cliente solicita un recurso. Incluye: método HTTP, URL, headers y opcionalmente cuerpo con datos del formulario.</div></div>
+    <div class="card"><div class="ci">📨</div><div class="ct">Response</div><div class="cd">El servidor responde con código de estado (200, 404, 500…), headers y cuerpo (HTML, JSON, redirect…).</div></div>
+    <div class="card"><div class="ci">🔒</div><div class="ct">HTTPS</div><div class="cd">HTTP con cifrado TLS/SSL. Todo viaja encriptado. <strong>Obligatorio en producción</strong> para formularios con datos sensibles.</div></div>
+  </div>
+
+  <div class="speech">
+    <div class="speech-header"><span class="speech-icon">🎤</span><span class="speech-label">Notas del docente</span></div>
+    <p>Antes de escribir una sola línea de formulario, necesitamos entender qué pasa debajo. Cuando el usuario apreta "Enviar", el navegador construye un mensaje HTTP y lo manda al servidor. Ese mensaje tiene un <strong>método</strong> (GET o POST), una <strong>URL</strong>, <strong>headers</strong> y opcionalmente un <strong>cuerpo</strong> con los datos del form.</p>
+    <p>HTTPS es lo mismo pero con una capa de cifrado TLS encima. Todo lo que viaja —incluyendo los datos del formulario— va encriptado. En producción, con datos de usuarios, esto no es opcional. Es obligatorio.</p>
+  </div>
+</section>
+
+<!-- ══════════════ VERBOS HTTP ══════════════ -->
+<section id="verbos" class="section">
+  <div class="eyebrow">01 · Protocolo HTTP</div>
+  <h2>Verbos HTTP — <span class="accent">el idioma del cliente</span></h2>
+  <p>HTTP define diferentes tipos de acción, llamados <strong>verbos</strong> o métodos. Cada uno tiene una semántica clara sobre qué hace con el recurso identificado por la URL.</p>
+
+  <div class="verb-grid">
+    <div class="verb-card vg">
+      <div class="verb-badge">GET</div><div class="verb-name">Obtener</div>
+      <div class="verb-desc">Solicita un recurso. Los datos van en la URL como query string. No modifica nada en el servidor. Idempotente.</div>
+      <div class="verb-example">GET /alumnos?legajo=123<br>GET /productos/5<br>→ 200 OK + datos</div>
+    </div>
+    <div class="verb-card vp">
+      <div class="verb-badge">POST</div><div class="verb-name">Crear / Enviar</div>
+      <div class="verb-desc">Envía datos al servidor en el cuerpo del request. Crea un recurso. Lo usan los <code>&lt;form&gt;</code>.</div>
+      <div class="verb-example">POST /alumnos<br>Body: nombre=Ana&...<br>→ 201 Created</div>
+    </div>
+    <div class="verb-card vu">
+      <div class="verb-badge">PUT</div><div class="verb-name">Actualizar</div>
+      <div class="verb-desc">Reemplaza completamente un recurso. Requiere enviar todos los campos.</div>
+      <div class="verb-example">PUT /alumnos/123<br>Body: {nombre, mail}<br>→ 200 OK</div>
+    </div>
+    <div class="verb-card vd">
+      <div class="verb-badge">DELETE</div><div class="verb-name">Eliminar</div>
+      <div class="verb-desc">Elimina el recurso de la URL. Sin cuerpo generalmente.</div>
+      <div class="verb-example">DELETE /alumnos/123<br>→ 204 No Content</div>
+    </div>
+  </div>
+
+  <div class="note">💡 Los <code>&lt;form&gt;</code> HTML solo soportan <strong>GET</strong> y <strong>POST</strong>. PUT, PATCH y DELETE se usan desde JavaScript (fetch/axios) en APIs REST. PATCH = actualización parcial.</div>
+
+  <div class="speech">
+    <div class="speech-header"><span class="speech-icon">🎤</span><span class="speech-label">Notas del docente</span></div>
+    <p><strong>GET</strong> es para pedir información. Los datos van en la URL. Es como cuando buscás algo en Google: <code>/buscar?q=formularios+html</code>. <strong>POST</strong> es para enviar datos al servidor en el cuerpo del request. Los datos no van en la URL. Es el que usan los formularios cuando crean o procesan información.</p>
+    <p>Algo importante para retener: los formularios HTML solo soportan GET y POST. PUT, PATCH y DELETE los van a usar más adelante desde JavaScript, cuando trabajen con APIs REST.</p>
+  </div>
+</section>
+
+<!-- ══════════════ GET vs POST ══════════════ -->
+<section id="get-vs-post" class="section">
+  <div class="eyebrow">01 · Protocolo HTTP</div>
+  <h2>GET vs POST — <span class="accent">¿cuándo usar cada uno?</span></h2>
+
+  <table class="cmp-table">
+    <thead><tr><th>Aspecto</th><th class="get-col">GET</th><th class="post-col">POST</th></tr></thead>
+    <tbody>
+      <tr><td>¿Dónde van los datos?</td><td class="get-col">En la URL: <code>/buscar?q=html&p=2</code></td><td class="post-col">En el <strong>cuerpo</strong> del request (body)</td></tr>
+      <tr><td>Visibilidad</td><td class="get-col">Visible en la barra del navegador</td><td class="post-col">No visible al usuario</td></tr>
+      <tr><td>Límite de datos</td><td class="get-col">~2 000 caracteres (URL)</td><td class="post-col">Sin límite práctico</td></tr>
+      <tr><td>Bookmark / compartir</td><td class="get-col">✅ Sí (URL reproducible)</td><td class="post-col">❌ No se puede bookmarkear</td></tr>
+      <tr><td>Upload de archivos</td><td class="get-col">❌ No</td><td class="post-col">✅ Sí (multipart/form-data)</td></tr>
+      <tr><td>Datos sensibles</td><td class="get-col">❌ Queda en historial y logs</td><td class="post-col">✅ Sí (contraseñas, etc.)</td></tr>
+      <tr><td>Cuándo usarlo</td><td class="get-col">Búsquedas, filtros, paginación</td><td class="post-col">Login, registro, crear datos</td></tr>
+    </tbody>
+  </table>
+
+  <div class="warn">⚠️ POST sobre HTTP sin HTTPS <strong>no es seguro</strong>: cualquier interceptor de red puede ver el cuerpo. <strong>Siempre HTTPS en producción.</strong></div>
+
+  <div class="speech">
+    <div class="speech-header"><span class="speech-icon">🎤</span><span class="speech-label">Notas del docente</span></div>
+    <p>Esta tabla la quiero que la tengan muy clara porque es de las preguntas más frecuentes. El error clásico de los que recién empiezan es usar GET para un formulario de login. La contraseña queda en la URL, en el historial del navegador, en los logs del servidor. <strong>Nunca GET para datos sensibles.</strong></p>
+  </div>
+</section>
+
+<!-- ══════════════ FORM ELEMENT ══════════════ -->
+<section id="form-elem" class="section">
+  <div class="eyebrow">02 · Formularios HTML</div>
+  <h2>El elemento <span class="accent">&lt;form&gt;</span> — el contenedor</h2>
+  <p>El <code>&lt;form&gt;</code> es el contenedor de todo. Sin él, el browser no sabe que los campos forman parte de un formulario ni a dónde enviarlos.</p>
+
+  <div class="two-col">
+    <div class="col">
+      <div class="code-file">📄 contacto.html</div>
+<pre class="cb"><span class="t">&lt;form</span>
+  <span class="a">action</span>=<span class="v">"/procesar"</span>
+  <span class="a">method</span>=<span class="v">"post"</span>
+  <span class="a">enctype</span>=<span class="v">"application/x-www-form-urlencoded"</span>
+  <span class="a">autocomplete</span>=<span class="v">"on"</span>
+<span class="t">&gt;</span>
+  <span class="c">&lt;!-- controles del formulario --&gt;</span>
+<span class="t">&lt;/form&gt;</span>
+
+<span class="c">&lt;!-- Para subir archivos usar: --&gt;</span>
+<span class="t">&lt;form</span> <span class="a">method</span>=<span class="v">"post"</span>
+      <span class="a">enctype</span>=<span class="v">"multipart/form-data"</span><span class="t">&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"file"</span> <span class="a">name</span>=<span class="v">"foto"</span><span class="t">&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="feat-row"><span class="feat-tag">action</span><div><div class="feat-title">URL de destino</div><div class="feat-sub">¿A dónde van los datos? Si se omite, se envía a la misma página.</div></div></div>
+      <div class="feat-row"><span class="feat-tag">method</span><div><div class="feat-title">GET o POST</div><div class="feat-sub"><span class="pill pb" style="font-size:.62rem">GET</span> datos en URL &nbsp;·&nbsp; <span class="pill pg" style="font-size:.62rem">POST</span> datos en body</div></div></div>
+      <div class="feat-row"><span class="feat-tag">enctype</span><div><div class="feat-title">Codificación del cuerpo</div><div class="feat-sub"><code>urlencoded</code> por defecto · <code>multipart/form-data</code> cuando hay <code>type="file"</code></div></div></div>
+      <div class="feat-row"><span class="feat-tag">autocomplete</span><div><div class="feat-title">Autocompletado del navegador</div><div class="feat-sub"><code>on</code> (defecto) o <code>off</code> para deshabilitar.</div></div></div>
+      <div class="feat-row"><span class="feat-tag">novalidate</span><div><div class="feat-title">Desactiva validación nativa</div><div class="feat-sub">Útil en testing o cuando manejamos validación con JavaScript.</div></div></div>
+      <div class="feat-row"><span class="feat-tag">target</span><div><div class="feat-title">Destino de la respuesta</div><div class="feat-sub"><code>_self</code> (defecto) · <code>_blank</code> nueva pestaña</div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ INPUTS TEXTO ══════════════ -->
+<section id="inputs-texto" class="section">
+  <div class="eyebrow">03 · Controles de entrada</div>
+  <h2>&lt;input&gt; — <span class="accent">tipos de texto</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+      <div class="code-file">📄 ejemplo.html</div>
+<pre class="cb"><span class="c">&lt;!-- Texto libre --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span> <span class="a">name</span>=<span class="v">"nombre"</span>
+       <span class="a">placeholder</span>=<span class="v">"Ej: Juan García"</span>
+       <span class="a">maxlength</span>=<span class="v">"50"</span> <span class="a">required</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Email — valida @ y dominio --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"email"</span> <span class="a">name</span>=<span class="v">"correo"</span>
+       <span class="a">placeholder</span>=<span class="v">"usuario@ejemplo.com"</span>
+       <span class="a">required</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Contraseña — texto enmascarado --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"password"</span> <span class="a">name</span>=<span class="v">"clave"</span>
+       <span class="a">minlength</span>=<span class="v">"8"</span> <span class="a">required</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Teléfono --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"tel"</span> <span class="a">name</span>=<span class="v">"tel"</span>
+       <span class="a">pattern</span>=<span class="v">"[+]?[0-9 -]{7,15}"</span>
+       <span class="a">placeholder</span>=<span class="v">"+54 351 ..."</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- URL --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"url"</span> <span class="a">name</span>=<span class="v">"web"</span>
+       <span class="a">placeholder</span>=<span class="v">"https://..."</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Búsqueda --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"search"</span> <span class="a">name</span>=<span class="v">"q"</span>
+       <span class="a">placeholder</span>=<span class="v">"Buscar en el sitio..."</span><span class="t">&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="fc-card">
+        <div class="fc-ttl">▶ Vista previa interactiva — probá escribir</div>
+        <span class="fc-label">type="text" — Texto libre</span>
+        <input type="text" placeholder="Ej: Juan García" maxlength="50">
+        <span class="fc-label">type="email" — Correo &nbsp;<em style="color:var(--green);font-size:.65rem">(valida @dominio)</em></span>
+        <input type="email" placeholder="usuario@ejemplo.com">
+        <span class="fc-label">type="password" — Contraseña &nbsp;<em style="color:var(--acc3);font-size:.65rem">(enmascara)</em></span>
+        <input type="password" placeholder="Mínimo 8 caracteres" minlength="8">
+        <span class="fc-label">type="tel" — Teléfono</span>
+        <input type="tel" placeholder="+54 351 1234567">
+        <span class="fc-label">type="url" — URL &nbsp;<em style="color:var(--green);font-size:.65rem">(valida protocolo)</em></span>
+        <input type="url" placeholder="https://www.ejemplo.com">
+        <span class="fc-label">type="search" — Búsqueda</span>
+        <input type="search" placeholder="Buscar en el sitio...">
+        <div class="fc-hint">💡 Intentá enviar un email sin @ — el browser lo rechaza automáticamente</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="speech">
+    <div class="speech-header"><span class="speech-icon">🎤</span><span class="speech-label">Notas del docente</span></div>
+    <p>El <code>&lt;input&gt;</code> es el control más versátil de HTML. El tipo que elijan cambia cómo se comporta. <strong>type="email"</strong>: si intentan pasar sin el arroba, el browser los frena solo. Eso es validación nativa gratuita. <strong>type="password"</strong> enmascara el texto — el valor sigue siendo texto plano, el enmascarado es solo visual. <strong>type="url"</strong> valida que haya un protocolo válido: "www.algo.com" sin https:// no pasa.</p>
+  </div>
+</section>
+
+<!-- ══════════════ INPUTS ESPECIALES ══════════════ -->
+<section id="inputs-especiales" class="section">
+  <div class="eyebrow">03 · Controles de entrada</div>
+  <h2>&lt;input&gt; — <span class="accent">números, fechas y más</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+      <div class="code-file">📄 ejemplo.html</div>
+<pre class="cb"><span class="c">&lt;!-- Número con spinner --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"number"</span> <span class="a">name</span>=<span class="v">"edad"</span>
+       <span class="a">min</span>=<span class="v">"0"</span> <span class="a">max</span>=<span class="v">"120"</span> <span class="a">step</span>=<span class="v">"1"</span>
+       <span class="a">value</span>=<span class="v">"21"</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Slider + output --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"range"</span> <span class="a">id</span>=<span class="v">"vol"</span>
+       <span class="a">min</span>=<span class="v">"0"</span> <span class="a">max</span>=<span class="v">"100"</span> <span class="a">value</span>=<span class="v">"50"</span>
+       <span class="a">oninput</span>=<span class="v">"out.value = this.value"</span><span class="t">&gt;</span>
+<span class="t">&lt;output</span> <span class="a">id</span>=<span class="v">"out"</span><span class="t">&gt;</span>50<span class="t">&lt;/output&gt;</span>
+
+<span class="c">&lt;!-- Fecha (YYYY-MM-DD al servidor) --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"date"</span> <span class="a">name</span>=<span class="v">"nacimiento"</span>
+       <span class="a">min</span>=<span class="v">"1940-01-01"</span>
+       <span class="a">max</span>=<span class="v">"2010-12-31"</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Hora (HH:MM al servidor) --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"time"</span> <span class="a">name</span>=<span class="v">"hora"</span>
+       <span class="a">min</span>=<span class="v">"08:00"</span> <span class="a">max</span>=<span class="v">"20:00"</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Color picker (#RRGGBB) --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"color"</span> <span class="a">name</span>=<span class="v">"color_fav"</span>
+       <span class="a">value</span>=<span class="v">"#3b82f6"</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- File (requiere enctype especial) --&gt;</span>
+<span class="t">&lt;form</span> <span class="a">enctype</span>=<span class="v">"multipart/form-data"</span><span class="t">&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"file"</span> <span class="a">name</span>=<span class="v">"foto"</span>
+         <span class="a">accept</span>=<span class="v">"image/*"</span><span class="t">&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="fc-card">
+        <div class="fc-ttl">▶ Vista previa interactiva</div>
+        <span class="fc-label">type="number" — (min=0, max=120)</span>
+        <input type="number" min="0" max="120" step="1" value="21">
+        <span class="fc-label">type="range" — Slider
+          <output id="rng-out" class="fc-out">50</output>
+        </span>
+        <input type="range" min="0" max="100" value="50" oninput="document.getElementById('rng-out').textContent=this.value">
+        <span class="fc-label">type="date"</span>
+        <input type="date" min="1940-01-01" max="2010-12-31">
+        <span class="fc-label">type="time"</span>
+        <input type="time" min="08:00" max="20:00">
+        <span class="fc-label">type="color"</span>
+        <input type="color" value="#3b82f6">
+        <span class="fc-label">type="file"</span>
+        <input type="file" accept="image/*">
+        <div class="fc-hint">⚠️ <code>type="file"</code> requiere <code>enctype="multipart/form-data"</code> en el form</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CHECKBOX + RADIO ══════════════ -->
+<section id="checkbox-radio" class="section">
+  <div class="eyebrow">03 · Controles de entrada</div>
+  <h2>Checkbox y Radio — <span class="accent">selección de opciones</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+      <h3>☑ type="checkbox" — selección múltiple</h3>
+<pre class="cb"><span class="t">&lt;fieldset&gt;</span>
+  <span class="t">&lt;legend&gt;</span>Lenguajes que conoce:<span class="t">&lt;/legend&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"checkbox"</span>
+           <span class="a">name</span>=<span class="v">"lang"</span>
+           <span class="a">value</span>=<span class="v">"html"</span> <span class="a">checked</span><span class="t">&gt;</span> HTML
+  <span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"checkbox"</span>
+           <span class="a">name</span>=<span class="v">"lang"</span>
+           <span class="a">value</span>=<span class="v">"css"</span><span class="t">&gt;</span> CSS
+  <span class="t">&lt;/label&gt;</span>
+<span class="t">&lt;/fieldset&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">▶ Vista previa</div>
+        <label class="fc-row"><input type="checkbox" checked> HTML</label>
+        <label class="fc-row"><input type="checkbox"> CSS</label>
+        <label class="fc-row"><input type="checkbox"> JavaScript</label>
+        <label class="fc-row"><input type="checkbox"> Python</label>
+        <div class="fc-hint">Marcado → <code>lang=html</code> · Desmarcado → <strong>no se envía nada</strong></div>
+      </div>
+    </div>
+    <div class="col">
+      <h3>🔘 type="radio" — selección única</h3>
+<pre class="cb"><span class="t">&lt;fieldset&gt;</span>
+  <span class="t">&lt;legend&gt;</span>Nivel de experiencia:<span class="t">&lt;/legend&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"radio"</span>
+           <span class="a">name</span>=<span class="v">"nivel"</span>
+           <span class="a">value</span>=<span class="v">"junior"</span><span class="t">&gt;</span> Junior
+  <span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"radio"</span>
+           <span class="a">name</span>=<span class="v">"nivel"</span>
+           <span class="a">value</span>=<span class="v">"senior"</span> <span class="a">checked</span><span class="t">&gt;</span>
+    Senior
+  <span class="t">&lt;/label&gt;</span>
+<span class="t">&lt;/fieldset&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">▶ Vista previa</div>
+        <label class="fc-row"><input type="radio" name="nv"> Junior</label>
+        <label class="fc-row"><input type="radio" name="nv"> Semi-Senior</label>
+        <label class="fc-row"><input type="radio" name="nv" checked> Senior</label>
+        <label class="fc-row"><input type="radio" name="nv"> Staff</label>
+        <div class="fc-hint">Mismo <code>name</code> = mismo grupo → solo 1 activo a la vez</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="speech">
+    <div class="speech-header"><span class="speech-icon">🎤</span><span class="speech-label">Notas del docente</span></div>
+    <p>Dos controles para elegir opciones, con una diferencia fundamental. <strong>Checkbox</strong>: selección múltiple. Si está marcado, se envía su <code>value</code>. Si no está marcado, <strong>no se envía absolutamente nada</strong> — ni el campo, ni un string vacío. Nada. Esto es importante cuando procesen los datos en el backend.</p>
+    <p><strong>Radio</strong>: selección única. La clave es que todos los radios del mismo grupo deben tener el <strong>mismo atributo name</strong>. Eso es lo que los agrupa. Solo uno puede estar activo a la vez.</p>
+  </div>
+</section>
+
+<!-- ══════════════ TEXTAREA + SELECT ══════════════ -->
+<section id="textarea-select" class="section">
+  <div class="eyebrow">04 · Otros elementos</div>
+  <h2>&lt;textarea&gt; y <span class="accent">&lt;select&gt;</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+      <h3>📝 &lt;textarea&gt; — texto multilínea</h3>
+<pre class="cb"><span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"msg"</span><span class="t">&gt;</span>Mensaje:<span class="t">&lt;/label&gt;</span>
+<span class="t">&lt;textarea</span>
+  <span class="a">id</span>=<span class="v">"msg"</span>
+  <span class="a">name</span>=<span class="v">"mensaje"</span>
+  <span class="a">rows</span>=<span class="v">"5"</span> <span class="a">cols</span>=<span class="v">"40"</span>
+  <span class="a">placeholder</span>=<span class="v">"Escriba aquí..."</span>
+  <span class="a">maxlength</span>=<span class="v">"500"</span>
+  <span class="a">required</span>
+<span class="t">&gt;&lt;/textarea&gt;</span>
+<span class="c">&lt;!-- Valor inicial entre etiquetas,
+     NO en atributo value --&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">▶ Vista previa</div>
+        <span class="fc-label">Mensaje (máx. 500 caracteres)</span>
+        <textarea placeholder="Escriba su mensaje aquí..."></textarea>
+        <div class="fc-hint">A diferencia de <code>&lt;input&gt;</code>, redimensionable con CSS <code>resize</code>.</div>
+      </div>
+    </div>
+    <div class="col">
+      <h3>▼ &lt;select&gt; + &lt;optgroup&gt;</h3>
+<pre class="cb"><span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"prov"</span><span class="t">&gt;</span>Provincia:<span class="t">&lt;/label&gt;</span>
+<span class="t">&lt;select</span> <span class="a">id</span>=<span class="v">"prov"</span> <span class="a">name</span>=<span class="v">"provincia"</span>
+        <span class="a">required</span><span class="t">&gt;</span>
+  <span class="c">&lt;!-- value="" = placeholder --&gt;</span>
+  <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">""</span><span class="t">&gt;</span>-- Seleccione --<span class="t">&lt;/option&gt;</span>
+  <span class="t">&lt;optgroup</span> <span class="a">label</span>=<span class="v">"Centro"</span><span class="t">&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"cba"</span><span class="t">&gt;</span>Córdoba<span class="t">&lt;/option&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"sf"</span><span class="t">&gt;</span>Santa Fe<span class="t">&lt;/option&gt;</span>
+  <span class="t">&lt;/optgroup&gt;</span>
+  <span class="t">&lt;optgroup</span> <span class="a">label</span>=<span class="v">"Patagonia"</span><span class="t">&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"rn"</span><span class="t">&gt;</span>Río Negro<span class="t">&lt;/option&gt;</span>
+    <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"nq"</span><span class="t">&gt;</span>Neuquén<span class="t">&lt;/option&gt;</span>
+  <span class="t">&lt;/optgroup&gt;</span>
+<span class="t">&lt;/select&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">▶ Vista previa</div>
+        <span class="fc-label">Provincia de residencia</span>
+        <select>
+          <option value="" style="background:#1a2235">-- Seleccione --</option>
+          <optgroup label="Centro" style="background:#1a2235">
+            <option value="cba" style="background:#1a2235">Córdoba</option>
+            <option value="sf" style="background:#1a2235">Santa Fe</option>
+            <option value="ba" style="background:#1a2235">Buenos Aires</option>
+          </optgroup>
+          <optgroup label="Patagonia" style="background:#1a2235">
+            <option value="rn" style="background:#1a2235">Río Negro</option>
+            <option value="nq" style="background:#1a2235">Neuquén</option>
+          </optgroup>
+        </select>
+        <div class="fc-hint">💡 <code>value</code> = llega al servidor · texto visible = solo para el usuario<br><code>value=""</code> con <code>required</code> obliga a elegir una opción real.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ DATALIST + BUTTON ══════════════ -->
+<section id="datalist-button" class="section">
+  <div class="eyebrow">04 · Otros elementos</div>
+  <h2>&lt;datalist&gt; y <span class="accent">&lt;button&gt;</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+      <h3>🔍 &lt;datalist&gt; — sugerencias de autocompletado</h3>
+<pre class="cb"><span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span>
+       <span class="a">list</span>=<span class="v">"ciudades-ar"</span>
+       <span class="a">placeholder</span>=<span class="v">"Escribí..."</span><span class="t">&gt;</span>
+
+<span class="t">&lt;datalist</span> <span class="a">id</span>=<span class="v">"ciudades-ar"</span><span class="t">&gt;</span>
+  <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"Córdoba"</span><span class="t">&gt;</span>
+  <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"Buenos Aires"</span><span class="t">&gt;</span>
+  <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"Rosario"</span><span class="t">&gt;</span>
+  <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"Mendoza"</span><span class="t">&gt;</span>
+<span class="t">&lt;/datalist&gt;</span>
+<span class="c">&lt;!-- ≠ select: el usuario puede
+     escribir un valor libre --&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">▶ Escribí una letra para ver sugerencias</div>
+        <span class="fc-label">Ciudad</span>
+        <input type="text" list="ciudades-d" placeholder="Ej: Cór..." style="width:100%;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;outline:none;transition:border-color .15s" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+        <datalist id="ciudades-d">
+          <option value="Córdoba"><option value="Buenos Aires"><option value="Rosario">
+          <option value="Mendoza"><option value="Tucumán"><option value="Salta"><option value="La Plata">
+        </datalist>
+        <div class="fc-hint">Diferencia clave vs <code>&lt;select&gt;</code>: el usuario puede tipear un valor no listado.</div>
+      </div>
+    </div>
+    <div class="col">
+      <h3>🔘 &lt;button&gt; — tres tipos</h3>
+<pre class="cb"><span class="c">&lt;!-- submit: envía el form (defecto) --&gt;</span>
+<span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+
+<span class="c">&lt;!-- reset: limpia todos los campos --&gt;</span>
+<span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"reset"</span><span class="t">&gt;</span>Limpiar<span class="t">&lt;/button&gt;</span>
+
+<span class="c">&lt;!-- button: acción JS, NO envía --&gt;</span>
+<span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"button"</span>
+        <span class="a">onclick</span>=<span class="v">"validar()"</span><span class="t">&gt;</span>
+  Verificar
+<span class="t">&lt;/button&gt;</span></pre>
+      <div class="fc-card" style="margin-top:10px">
+        <div class="fc-ttl">▶ Vista previa — hacé clic</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <button type="button" style="background:var(--acc);color:#fff;border:none;border-radius:7px;padding:9px 16px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:var(--sans);width:100%">type="submit" — Enviar formulario</button>
+          <button type="button" style="background:transparent;color:var(--muted);border:1px solid var(--bd);border-radius:7px;padding:9px 16px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:var(--sans);width:100%" onmouseover="this.style.color='var(--red)';this.style.borderColor='var(--red)'" onmouseout="this.style.color='var(--muted)';this.style.borderColor='var(--bd)'">type="reset" — Limpiar formulario</button>
+          <button type="button" style="background:rgba(34,211,238,.1);color:var(--acc2);border:1px solid rgba(34,211,238,.25);border-radius:7px;padding:9px 16px;font-size:.78rem;font-weight:700;cursor:pointer;font-family:var(--sans);width:100%" onclick="alert('type=button: ejecuta JS\nNO envía el formulario')">type="button" — Verificar (click aquí!)</button>
+        </div>
+        <div class="warn" style="margin-top:8px">⚠️ Sin <code>type</code> explícito dentro de un form → actúa como <code>type="submit"</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ LABEL + FIELDSET ══════════════ -->
+<section id="label-fieldset" class="section">
+  <div class="eyebrow">05 · Estructura y accesibilidad</div>
+  <h2>&lt;label&gt;, &lt;fieldset&gt; y <span class="accent">&lt;legend&gt;</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+<pre class="cb"><span class="c">&lt;!-- Forma 1: for=id (recomendada) --&gt;</span>
+<span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"nombre"</span><span class="t">&gt;</span>Nombre:<span class="t">&lt;/label&gt;</span>
+<span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span> <span class="a">id</span>=<span class="v">"nombre"</span>
+       <span class="a">name</span>=<span class="v">"nombre"</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- Forma 2: label implícito --&gt;</span>
+<span class="t">&lt;label&gt;</span>
+  Nombre:
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span> <span class="a">name</span>=<span class="v">"nombre"</span><span class="t">&gt;</span>
+<span class="t">&lt;/label&gt;</span>
+
+<span class="c">&lt;!-- fieldset + legend --&gt;</span>
+<span class="t">&lt;fieldset&gt;</span>
+  <span class="t">&lt;legend&gt;</span>Datos Personales<span class="t">&lt;/legend&gt;</span>
+
+  <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"email"</span><span class="t">&gt;</span>Email: *<span class="t">&lt;/label&gt;</span>
+  <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"email"</span>
+         <span class="a">id</span>=<span class="v">"email"</span>
+         <span class="a">name</span>=<span class="v">"email"</span>
+         <span class="a">required</span><span class="t">&gt;</span>
+<span class="t">&lt;/fieldset&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="fc-card">
+        <div class="fc-ttl">▶ Clic en el texto del label → foco en el campo</div>
+        <div style="background:var(--surf2);border-radius:8px;padding:12px 14px;margin-bottom:10px">
+          <div style="font-size:.68rem;color:var(--muted);margin-bottom:8px">Hacé clic en el texto "Nombre completo:" ↓</div>
+          <label for="lbl-d" style="font-size:.78rem;color:var(--acc2);cursor:pointer;display:block;margin-bottom:4px;font-weight:600">Nombre completo: <em style="font-size:.65rem;color:var(--muted)">(clic acá)</em></label>
+          <input type="text" id="lbl-d" placeholder="El foco va aquí automáticamente" style="width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none;transition:border-color .15s" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+        </div>
+        <div style="border:1px solid rgba(59,130,246,.35);border-radius:8px;padding:12px 14px;position:relative">
+          <div style="position:absolute;top:-10px;left:12px;background:var(--surf);padding:0 8px;font-family:var(--mono);font-size:.68rem;color:var(--acc2);font-weight:700">Datos personales</div>
+          <label for="fs-em" style="font-size:.72rem;color:var(--muted);display:block;margin-bottom:3px;font-weight:600">Email *</label>
+          <input type="email" id="fs-em" placeholder="usuario@dominio.com" style="width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none;margin-bottom:8px;transition:border-color .15s" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+          <label for="fs-tel" style="font-size:.72rem;color:var(--muted);display:block;margin-bottom:3px;font-weight:600">Teléfono</label>
+          <input type="tel" id="fs-tel" placeholder="+54 351 ..." style="width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none;transition:border-color .15s" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+        </div>
+        <div class="fc-hint">♿ Lectores de pantalla leen <code>&lt;legend&gt;</code> como título del grupo de campos</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ VALIDACIÓN ══════════════ -->
+<section id="validacion" class="section">
+  <div class="eyebrow">06 · Validación</div>
+  <h2>Validación nativa <span class="accent">HTML5</span></h2>
+  <p>HTML5 nos da validación gratuita del lado del cliente. El browser comprueba las reglas antes de enviar y muestra un tooltip de error si algo falla.</p>
+
+  <div class="val-grid">
+    <div class="val-card"><div class="val-attr">required</div><div class="val-desc">Campo obligatorio. El form no se envía si está vacío.</div><div class="val-ex">&lt;input type="text" required&gt;</div></div>
+    <div class="val-card"><div class="val-attr">minlength / maxlength</div><div class="val-desc">Mínimo / máximo de caracteres para texto.</div><div class="val-ex">&lt;input minlength="3" maxlength="50"&gt;</div></div>
+    <div class="val-card"><div class="val-attr">min / max</div><div class="val-desc">Rango para number, date, time, range.</div><div class="val-ex">&lt;input type="number" min="0" max="100"&gt;</div></div>
+    <div class="val-card"><div class="val-attr">pattern</div><div class="val-desc">Expresión regular. Usar con <code>title</code> para el mensaje de error personalizado.</div><div class="val-ex">&lt;input pattern="[0-9]{8,15}"<br>       title="Solo números"&gt;</div></div>
+    <div class="val-card"><div class="val-attr">type automático</div><div class="val-desc"><code>email</code> valida @dominio · <code>url</code> valida protocolo · <code>number</code> valida rango.</div><div class="val-ex">&lt;input type="email"&gt;<br>→ rechaza "abc" sin @</div></div>
+    <div class="val-card"><div class="val-attr">novalidate</div><div class="val-desc">En <code>&lt;form&gt;</code>: desactiva toda validación del browser. Para testing o validación JS.</div><div class="val-ex">&lt;form method="post" novalidate&gt;</div></div>
+  </div>
+
+  <div class="warn">⚠️ La validación HTML5 mejora la UX pero <strong>nunca reemplaza</strong> la validación del servidor. Con DevTools se puede modificar el HTML y enviar datos inválidos en segundos. <strong>Siempre validar en el backend.</strong></div>
+
+  <div class="speech">
+    <div class="speech-header"><span class="speech-icon">🎤</span><span class="speech-label">Nota clave para el examen</span></div>
+    <p>La validación del cliente es para el usuario, la validación del servidor es lo que protege el sistema. Un usuario con DevTools puede borrar el atributo <code>required</code> o cambiar un <code>pattern</code> en dos segundos. El servidor nunca debe asumir que los datos que recibe son válidos.</p>
+  </div>
+</section>
+
+<!-- ══════════════ NAME vs ID ══════════════ -->
+<section id="name-id" class="section">
+  <div class="eyebrow">03 · Controles</div>
+  <h2>name vs id — <span class="accent">disabled vs readonly</span></h2>
+
+  <div class="two-col">
+    <div class="col">
+<pre class="cb"><span class="c">&lt;!-- name ≠ id: roles distintos --&gt;</span>
+<span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"leg"</span><span class="t">&gt;</span>Legajo:<span class="t">&lt;/label&gt;</span>
+<span class="t">&lt;input</span>
+  <span class="a">type</span>=<span class="v">"text"</span>
+  <span class="a">id</span>=<span class="v">"leg"</span>       <span class="c">← para label y DOM</span>
+  <span class="a">name</span>=<span class="v">"legajo"</span>  <span class="c">← clave al servidor</span>
+  <span class="a">value</span>=<span class="v">"12345"</span>
+  <span class="a">readonly</span>
+<span class="t">&gt;</span>
+
+<span class="c">&lt;!-- disabled: NO se envía --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">name</span>=<span class="v">"estado"</span>
+       <span class="a">value</span>=<span class="v">"Inactivo"</span>
+       <span class="a">disabled</span><span class="t">&gt;</span>
+
+<span class="c">&lt;!-- readonly: SÍ se envía --&gt;</span>
+<span class="t">&lt;input</span> <span class="a">name</span>=<span class="v">"legajo"</span>
+       <span class="a">value</span>=<span class="v">"12345"</span>
+       <span class="a">readonly</span><span class="t">&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="fc-card">
+        <div class="fc-ttl">▶ Notá la diferencia visual</div>
+        <span class="fc-label">Campo normal — editable y se envía</span>
+        <input type="text" placeholder="Escribí acá..." style="width:100%;padding:6px 10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:6px;color:var(--txt);font-family:var(--sans);font-size:.77rem;outline:none;margin-bottom:8px;transition:border-color .15s" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+        <span class="fc-label">readonly — <em style="color:var(--green)">SÍ se envía</em> · no editable</span>
+        <input type="text" value="12345" readonly class="ni-ro">
+        <span class="fc-label">disabled — <em style="color:var(--red)">NO se envía</em> · no editable</span>
+        <input type="text" value="Inactivo" disabled class="ni-dis">
+        <table class="mini-table">
+          <tr><th>Atributo</th><th>Editable</th><th>Se envía</th></tr>
+          <tr><td>disabled</td><td style="color:var(--red)">❌ No</td><td style="color:var(--red)">❌ No</td></tr>
+          <tr><td>readonly</td><td style="color:var(--red)">❌ No</td><td style="color:var(--green)">✅ Sí</td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ DEMO ══════════════ -->
+<section id="demo" class="section">
+  <div class="eyebrow">07 · Demo integrador</div>
+  <h2>Formulario de contacto — <span class="accent">en vivo</span></h2>
+  <p>Un formulario completo con dos fieldsets, labels, select, textarea y validación en JavaScript. Completalo y presioná "Enviar" para ver el body del POST simulado.</p>
+
+  <div class="two-col">
+    <div class="col">
+      <div class="code-file">📄 contacto.html</div>
+<pre class="cb" style="font-size:.68rem"><span class="t">&lt;form</span> <span class="a">action</span>=<span class="v">"/contacto"</span> <span class="a">method</span>=<span class="v">"post"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;fieldset&gt;</span>
+    <span class="t">&lt;legend&gt;</span>Datos personales<span class="t">&lt;/legend&gt;</span>
+    <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"nom"</span><span class="t">&gt;</span>Nombre *<span class="t">&lt;/label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"text"</span> <span class="a">id</span>=<span class="v">"nom"</span>
+           <span class="a">name</span>=<span class="v">"nombre"</span> <span class="a">required</span>
+           <span class="a">minlength</span>=<span class="v">"3"</span><span class="t">&gt;</span>
+    <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"mail"</span><span class="t">&gt;</span>Email *<span class="t">&lt;/label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"email"</span> <span class="a">id</span>=<span class="v">"mail"</span>
+           <span class="a">name</span>=<span class="v">"email"</span> <span class="a">required</span><span class="t">&gt;</span>
+    <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"tel"</span><span class="t">&gt;</span>Teléfono<span class="t">&lt;/label&gt;</span>
+    <span class="t">&lt;input</span> <span class="a">type</span>=<span class="v">"tel"</span> <span class="a">id</span>=<span class="v">"tel"</span>
+           <span class="a">name</span>=<span class="v">"telefono"</span><span class="t">&gt;</span>
+  <span class="t">&lt;/fieldset&gt;</span>
+
+  <span class="t">&lt;fieldset&gt;</span>
+    <span class="t">&lt;legend&gt;</span>Consulta<span class="t">&lt;/legend&gt;</span>
+    <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"asu"</span><span class="t">&gt;</span>Asunto *<span class="t">&lt;/label&gt;</span>
+    <span class="t">&lt;select</span> <span class="a">id</span>=<span class="v">"asu"</span> <span class="a">name</span>=<span class="v">"asunto"</span>
+            <span class="a">required</span><span class="t">&gt;</span>
+      <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">""</span><span class="t">&gt;</span>-- Elegir --<span class="t">&lt;/option&gt;</span>
+      <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"consulta"</span><span class="t">&gt;</span>Consulta<span class="t">&lt;/option&gt;</span>
+      <span class="t">&lt;option</span> <span class="a">value</span>=<span class="v">"reclamo"</span><span class="t">&gt;</span>Reclamo<span class="t">&lt;/option&gt;</span>
+    <span class="t">&lt;/select&gt;</span>
+    <span class="t">&lt;label</span> <span class="a">for</span>=<span class="v">"msg"</span><span class="t">&gt;</span>Mensaje *<span class="t">&lt;/label&gt;</span>
+    <span class="t">&lt;textarea</span> <span class="a">id</span>=<span class="v">"msg"</span> <span class="a">name</span>=<span class="v">"mensaje"</span>
+              <span class="a">rows</span>=<span class="v">"3"</span> <span class="a">required</span><span class="t">&gt;&lt;/textarea&gt;</span>
+  <span class="t">&lt;/fieldset&gt;</span>
+
+  <span class="t">&lt;button</span> <span class="a">type</span>=<span class="v">"submit"</span><span class="t">&gt;</span>Enviar<span class="t">&lt;/button&gt;</span>
+<span class="t">&lt;/form&gt;</span></pre>
+    </div>
+    <div class="col">
+      <div class="demo-form-wrap">
+        <div style="font-family:var(--mono);font-size:9px;color:var(--acc2);letter-spacing:2px;text-transform:uppercase;margin-bottom:14px">▶ Formulario interactivo</div>
+        <div class="demo-fieldset">
+          <div class="demo-legend">Datos personales</div>
+          <span class="fc-label" style="display:block">Nombre *</span>
+          <input type="text" id="dn" placeholder="Nombre y apellido" style="width:100%;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;outline:none;margin-bottom:9px;transition:border-color .15s;display:block" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+          <span class="fc-label" style="display:block">Email *</span>
+          <input type="email" id="de" placeholder="usuario@dominio.com" style="width:100%;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;outline:none;margin-bottom:9px;transition:border-color .15s;display:block" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+          <span class="fc-label" style="display:block">Teléfono</span>
+          <input type="tel" id="dt" placeholder="+54 351 ..." style="width:100%;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;outline:none;transition:border-color .15s;display:block" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'">
+        </div>
+        <div class="demo-fieldset">
+          <div class="demo-legend">Consulta</div>
+          <span class="fc-label" style="display:block">Asunto *</span>
+          <select id="da" style="width:100%;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;outline:none;margin-bottom:9px;display:block">
+            <option value="" style="background:#1a2235">-- Elegir --</option>
+            <option value="consulta" style="background:#1a2235">Consulta</option>
+            <option value="reclamo" style="background:#1a2235">Reclamo</option>
+            <option value="sug" style="background:#1a2235">Sugerencia</option>
+          </select>
+          <span class="fc-label" style="display:block">Mensaje *</span>
+          <textarea id="dm" placeholder="Escribí tu mensaje..." style="width:100%;height:65px;padding:7px 11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:7px;color:var(--txt);font-family:var(--sans);font-size:.78rem;outline:none;resize:none;transition:border-color .15s;display:block" onfocus="this.style.borderColor='var(--acc)'" onblur="this.style.borderColor='rgba(255,255,255,.12)'"></textarea>
+        </div>
+        <button class="demo-btn" type="button" onclick="runDemo()">Enviar consulta</button>
+        <div id="dr" class="demo-result"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CICLO ══════════════ -->
+<section id="ciclo" class="section">
+  <div class="eyebrow">Integrando todo</div>
+  <h2>¿Qué pasa cuando el usuario presiona <span class="accent">"Enviar"</span>?</h2>
+
+  <div style="display:flex;flex-direction:column;gap:9px">
+    <div class="step-row"><div class="step-num">1️⃣</div><div><div class="step-title">Validación del cliente (browser HTML5)</div><div class="step-desc"><code>required</code>, <code>type</code>, <code>pattern</code>, <code>min/max</code>. Si falla → muestra tooltip y <strong>no envía</strong>.</div></div></div>
+    <div class="step-row"><div class="step-num">2️⃣</div><div><div class="step-title">El browser empaqueta los datos</div><div class="step-desc"><span class="pill pb" style="font-size:.65rem">GET</span> → URL: <code>/buscar?nombre=Ana&email=ana@mail.com</code> &nbsp;·&nbsp; <span class="pill pg" style="font-size:.65rem">POST</span> → body: <code>nombre=Ana&email=ana@mail.com</code></div></div></div>
+    <div class="step-row"><div class="step-num">3️⃣</div><div><div class="step-title">Request HTTP al servidor</div><div class="step-desc">Conexión TCP/IP al servidor web (IIS, Apache, NGINX). Con HTTPS los datos van cifrados.</div></div></div>
+    <div class="step-row"><div class="step-num">4️⃣</div><div><div class="step-title">Validación y procesamiento del servidor</div><div class="step-desc">Backend (Python/FastAPI, Node, PHP, .NET…): recibe, <strong>valida de nuevo</strong>, ejecuta lógica y prepara respuesta.</div></div></div>
+    <div class="step-row"><div class="step-num">5️⃣</div><div><div class="step-title">Response HTTP</div><div class="step-desc">Código de estado (<code>200</code>, <code>302</code>, <code>422</code>…) + cuerpo: página de confirmación, redirect, o JSON para SPA/React.</div></div></div>
+  </div>
+</section>
+
+<!-- ══════════════ RESUMEN ══════════════ -->
+<section id="resumen" class="section">
+  <div class="eyebrow">Repaso rápido</div>
+  <h2>Todo lo que vimos — <span class="accent">resumen</span></h2>
+
+  <div class="grid g4" style="margin-bottom:20px">
+    <div class="card"><div class="ci">🌐</div><div class="ct">HTTP / HTTPS</div><div class="cd">Request → servidor → Response. HTTPS cifra todo. Obligatorio en producción con datos sensibles.</div></div>
+    <div class="card"><div class="ci">📡</div><div class="ct">Verbos HTTP</div><div class="cd"><span class="pill pb" style="font-size:.6rem">GET</span> obtener · <span class="pill pg" style="font-size:.6rem">POST</span> crear · <span class="pill pa" style="font-size:.6rem">PUT</span> reemplazar · <span class="pill pr" style="font-size:.6rem">DELETE</span> eliminar. Forms: GET y POST.</div></div>
+    <div class="card"><div class="ci">📋</div><div class="ct">Formularios</div><div class="cd"><code>&lt;form action method enctype&gt;</code> · input, textarea, select, datalist, button · label + fieldset.</div></div>
+    <div class="card"><div class="ci">✅</div><div class="ct">Validación</div><div class="cd"><code>required</code>, <code>pattern</code>, <code>min/max</code>, <code>type</code>. Solo mejora UX — <strong>siempre validar en backend</strong>.</div></div>
+  </div>
+
+  <div class="pills-bar">
+    <span class="pill pb">name ≠ id</span>
+    <span class="pill pc">label for=id</span>
+    <span class="pill pa">GET→URL · POST→body</span>
+    <span class="pill pg">enctype multipart para files</span>
+    <span class="pill pr">disabled ≠ readonly</span>
+    <span class="pill pp">datalist ≠ select</span>
+    <span class="pill pb">HTTPS en producción</span>
+    <span class="pill pc">validar siempre en backend</span>
+    <span class="pill pa">checkbox no marcado = no enviado</span>
+    <span class="pill pg">radio: mismo name = mismo grupo</span>
+    <span class="pill pr">value="" + required = placeholder obligatorio</span>
+    <span class="pill pp">type=button no envía el form</span>
+  </div>
+
+  <div class="tip">📚 Referencias: MDN Web Docs — HTML forms · Apunte03 · labsys.frc.utn.edu.ar/dds · getbootstrap.com</div>
+</section>
+
+</main>
+
+<!-- SCROLL TO TOP -->
+<button id="totop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+// ── Active nav link on scroll ──
+const sections = document.querySelectorAll('section[id]');
+const links = document.querySelectorAll('.sb-link');
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`.sb-link[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => observer.observe(s));
+
+// ── Scroll to top button ──
+window.addEventListener('scroll', () => {
+  document.getElementById('totop').classList.toggle('show', window.scrollY > 300);
+});
+
+// ── Demo form ──
+function runDemo() {
+  const n = document.getElementById('dn').value.trim();
+  const e = document.getElementById('de').value.trim();
+  const a = document.getElementById('da').value;
+  const m = document.getElementById('dm').value.trim();
+  const t = document.getElementById('dt').value.trim();
+  const r = document.getElementById('dr');
+
+  if (!n || n.length < 3) { show('⚠ Nombre obligatorio (mínimo 3 caracteres).','err'); return; }
+  if (!e || !e.includes('@')) { show('⚠ Email inválido — falta el @.','err'); return; }
+  if (!a) { show('⚠ Seleccioná un asunto.','err'); return; }
+  if (!m) { show('⚠ El mensaje es obligatorio.','err'); return; }
+
+  const body = [
+    `nombre=${encodeURIComponent(n)}`,
+    `email=${encodeURIComponent(e)}`,
+    t ? `telefono=${encodeURIComponent(t)}` : null,
+    `asunto=${a}`,
+    `mensaje=${encodeURIComponent(m).substring(0,60)}${m.length>60?'...':''}`
+  ].filter(Boolean).join('\n');
+
+  show('✅ POST /contacto HTTP/1.1\nContent-Type: application/x-www-form-urlencoded\n\n' + body, 'ok');
+}
+function show(txt, type) {
+  const el = document.getElementById('dr');
+  el.style.display = 'block';
+  el.style.color = type==='ok' ? '#6ee7b7' : '#f87171';
+  el.style.borderLeft = `3px solid ${type==='ok' ? '#10b981' : '#ef4444'}`;
+  el.textContent = txt;
+}
+</script>
+</body>
+</html>
