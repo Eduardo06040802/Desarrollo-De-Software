@@ -1,0 +1,58 @@
+https://labsys.frc.utn.edu.ar/gitlab/desarrollo-de-software1/proyectos2025
+
+git config --global --list
+
+git config --global user.name ""
+git config --global user.email ""
+
+git config --global --list
+git config --global user.name
+git config --global user.email
+
+CD base
+git clone ""
+
+CD repositorio
+git status
+
+Abrir el la carpeta en VSC
+Modificar el archivo .js
+git status
+git add
+git status
+git commit -a -m ""
+
+Revisar el proyecto en Web
+
+Git push
+
+Revisar el proyecto en Web
+
+Actualizar el archivo en el servidor y hacer commit
+
+Actualizar el archivo en el local
+git status
+git add
+git status
+git commit -a -m ""
+git push (will fail)
+git pull
+Revisar el cambio en VSC
+Revisar el merge y aceptar el del servidor
+git get status
+
+Actualizar el archivo en el local nuevamente
+git add .
+git commit -a -m ""
+git push
+Revisar el proyecto en Web
+
+git branch "DDS2502"
+git checkout DDS2502
+Actualizar el archivo en el local nuevamente
+git add .
+git commit -a -m ""
+git push --set-upstream origin "DDS2502"
+
+git checkout main
+git pull

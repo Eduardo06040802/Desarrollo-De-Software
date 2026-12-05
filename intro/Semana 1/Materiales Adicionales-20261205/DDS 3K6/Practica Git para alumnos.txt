@@ -1,0 +1,65 @@
+Práctica I: Creación de Repositorio
+
+Objetivo:
+
+Familiarizarse con el flujo básico de trabajo con Git, incluyendo la creación de un repositorio, clonado, adición de archivos, confirmación de cambios y empuje (push) a un repositorio remoto.
+Instrucciones:
+
+Crea un nuevo repositorio en GitHub o en tu servidor Git preferido. Puedes nombrarlo como desees y agregar una descripción adecuada.
+
+Clona el repositorio recién creado en tu máquina local utilizando el comando git clone <URL_del_repositorio>.
+
+Dentro del repositorio clonado, crea una carpeta llamada "proyecto" utilizando el comando mkdir proyecto.
+
+Ingresa a la carpeta "proyecto" utilizando cd proyecto.
+
+Agrega archivos relevantes para tu proyecto dentro de la carpeta "proyecto". Pueden ser archivos de código fuente, documentos, imágenes, etc. Puedes crear archivos manualmente o copiar archivos existentes en tu sistema de archivos local.
+
+Regresa al directorio raíz del repositorio clonado utilizando cd ...
+
+Utiliza el comando git status para verificar los cambios realizados en el repositorio. Deberías ver la nueva carpeta "proyecto" y los archivos agregados dentro de ella como "archivos no rastreados".
+
+Agrega los cambios al área de preparación (staging area) utilizando el comando git add ..
+
+Confirma los cambios utilizando el comando git commit -m "Agregado proyecto inicial".
+
+Empuja (push) los cambios confirmados a la rama principal (master) del repositorio remoto utilizando git push origin master.
+
+Verifica en el repositorio remoto que los cambios se hayan reflejado correctamente, asegurándote de que la carpeta "proyecto" y sus archivos estén presentes.
+
+Recursos adicionales:
+
+Documentación oficial de Git: https://git-scm.com/doc
+Tutoriales en línea sobre Git y GitHub.
+
+------------------------------------------------------------------------------------------------------------------------------------
+
+Práctica II: Creación de Ramas y Merge
+
+Objetivo:
+
+Familiarizarse con el uso de Git para el versionado de proyectos.
+Aprender a crear ramas alternativas y fusionarlas con la rama principal (master).
+Comprender el proceso de gestión de ramas y resolución de conflictos durante el merge.
+Instrucciones:
+
+Clona un repositorio de ejemplo desde GitHub o crea uno nuevo en tu máquina local utilizando Git.
+
+Crea una nueva rama llamada "feature/nueva-caracteristica" a partir de la rama principal (master) utilizando el comando git checkout -b feature/nueva-caracteristica.
+
+En la nueva rama, agrega un archivo llamado "nueva_funcionalidad.txt" que contenga información relevante para esta nueva característica. Utiliza el comando git add para añadir el archivo y git commit -m "Agregada nueva funcionalidad" para confirmar los cambios.
+
+Cambia de nuevo a la rama principal (master) con git checkout master.
+
+Verifica que el archivo "nueva_funcionalidad.txt" no existe en la rama principal. Puedes usar el comando git status para comprobar el estado del repositorio.
+
+Fusiona la rama "feature/nueva-caracteristica" con la rama principal (master) utilizando el comando git merge feature/nueva-caracteristica.
+
+Durante el proceso de merge, es posible que surjan conflictos si se han realizado cambios en las mismas líneas de código en ambas ramas. Si esto sucede, utiliza un editor de texto para resolver los conflictos, guarda los cambios y luego ejecuta git add seguido de git commit para finalizar el merge.
+
+Una vez completado el merge, visualiza las diferencias entre las dos ramas utilizando el comando git diff master feature/nueva-caracteristica.
+
+Finalmente, confirma que la nueva funcionalidad ha sido integrada correctamente en la rama principal (master) revisando el contenido del archivo "nueva_funcionalidad.txt" en esa rama.
+
+Realiza un último commit con los cambios del merge utilizando git commit -m "Merge branch 'feature/nueva-caracteristica' into master".
+

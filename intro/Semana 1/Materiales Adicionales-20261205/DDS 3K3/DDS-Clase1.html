@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS — Unidad 1: Iniciándose en el Desarrollo Full Stack</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --border: #1e1e2e;
+    --accent: #4fffb0;
+    --accent2: #ff6b6b;
+    --accent3: #ffd93d;
+    --text: #e8e8f0;
+    --muted: #6b6b8a;
+    --slide-w: 100vw;
+    --slide-h: 100vh;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── DECK ── */
+  .deck { width:100%; height:100%; position:relative; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px;
+    opacity: 0;
+    transform: translateX(60px);
+    transition: opacity .5s ease, transform .5s ease;
+    pointer-events: none;
+  }
+  .slide.active {
+    opacity: 1;
+    transform: translateX(0);
+    pointer-events: all;
+  }
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* ── NAV ── */
+  .nav {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    padding: 12px 24px;
+    border-radius: 100px;
+    backdrop-filter: blur(20px);
+    z-index: 100;
+  }
+  .nav button {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    cursor: pointer;
+    padding: 4px 10px;
+    border-radius: 8px;
+    transition: color .2s, background .2s;
+    font-family: 'Space Mono', monospace;
+  }
+  .nav button:hover { color: var(--accent); background: rgba(79,255,176,.08); }
+  .counter {
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    min-width: 60px;
+    text-align: center;
+  }
+  .progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    background: var(--accent);
+    transition: width .4s ease;
+    z-index: 200;
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  /* ── BADGE ── */
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    background: rgba(79,255,176,.1);
+    border: 1px solid rgba(79,255,176,.3);
+    padding: 6px 14px;
+    border-radius: 100px;
+    margin-bottom: 24px;
+  }
+
+  /* ── TITLE ── */
+  h1.display {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: clamp(3rem, 7vw, 6rem);
+    line-height: 1;
+    letter-spacing: -.03em;
+    text-align: center;
+    background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  h2.slide-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    letter-spacing: -.02em;
+    margin-bottom: 32px;
+  }
+  h2.slide-title span { color: var(--accent); }
+
+  /* ── GRID CARDS ── */
+  .card-grid {
+    display: grid;
+    gap: 16px;
+    width: 100%;
+    max-width: 960px;
+  }
+  .card-grid.cols-3 { grid-template-columns: repeat(3,1fr); }
+  .card-grid.cols-2 { grid-template-columns: repeat(2,1fr); }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--accent);
+  }
+  .card.red::before { background: var(--accent2); }
+  .card.yellow::before { background: var(--accent3); }
+
+  .card-icon { font-size: 2rem; margin-bottom: 12px; }
+  .card h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--accent);
+  }
+  .card.red h3 { color: var(--accent2); }
+  .card.yellow h3 { color: var(--accent3); }
+  .card p { font-size: .9rem; color: #a0a0c0; line-height: 1.6; }
+
+  /* ── LIST ── */
+  .check-list { list-style: none; max-width: 700px; width: 100%; }
+  .check-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: #c0c0d8;
+  }
+  .check-list li:last-child { border-bottom: none; }
+  .check-list .icon {
+    color: var(--accent);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .check-list .icon.red { color: var(--accent2); }
+
+  /* ── STACK DIAGRAM ── */
+  .stack-diagram {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    max-width: 700px;
+  }
+  .stack-layer {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s, border-color .2s;
+  }
+  .stack-layer:hover { transform: translateX(6px); border-color: var(--accent); }
+  .stack-layer .layer-bar {
+    width: 4px;
+    height: 100%;
+    border-radius: 2px;
+    position: absolute;
+    left: 0; top: 0;
+  }
+  .stack-layer .layer-label {
+    font-family: 'Space Mono', monospace;
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    min-width: 90px;
+    color: var(--muted);
+  }
+  .stack-layer .layer-tech {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 1rem;
+  }
+  .stack-layer .layer-desc {
+    margin-left: auto;
+    font-size: .8rem;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* ── COMPARE TABLE ── */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 860px;
+    width: 100%;
+  }
+  .compare-col {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px;
+    overflow: hidden;
+    position: relative;
+  }
+  .compare-col h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-col.fe h3 { color: var(--accent); }
+  .compare-col.be h3 { color: var(--accent3); }
+  .compare-col ul { list-style: none; }
+  .compare-col ul li {
+    padding: 8px 0;
+    font-size: .92rem;
+    color: #a0a0c0;
+    border-bottom: 1px solid rgba(255,255,255,.04);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .compare-col ul li::before {
+    content: '▸';
+    color: var(--accent);
+    font-size: .8rem;
+  }
+  .compare-col.be ul li::before { color: var(--accent3); }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #080810;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px 32px;
+    font-family: 'Space Mono', monospace;
+    font-size: .95rem;
+    line-height: 1.8;
+    width: 100%;
+    max-width: 700px;
+    position: relative;
+  }
+  .code-block .dot-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .dot { width:12px; height:12px; border-radius:50%; }
+  .dot.r { background: #ff5f57; }
+  .dot.y { background: #febc2e; }
+  .dot.g { background: #28c840; }
+  .kw { color: #ff79c6; }
+  .fn { color: #50fa7b; }
+  .str { color: #f1fa8c; }
+  .cm { color: #6272a4; }
+  .num { color: #bd93f9; }
+
+  /* ── STACKS KNOWN ── */
+  .stacks-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 800px;
+    width: 100%;
+  }
+  .stack-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 28px;
+  }
+  .stack-card h3 {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .stack-card p { font-size: .88rem; color: var(--muted); line-height: 1.6; }
+  .lamp h3 { color: #f97316; }
+  .mern h3 { color: var(--accent); }
+  .mean h3 { color: #60a5fa; }
+  .our h3 { color: var(--accent3); }
+
+  /* ── NODE DIAGRAM ── */
+  .node-why {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    max-width: 820px;
+    width: 100%;
+  }
+  .why-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+  }
+  .why-card .icon2 { font-size: 1.6rem; flex-shrink: 0; }
+  .why-card h4 {
+    font-family: 'Syne', sans-serif;
+    font-size: .95rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .why-card p { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+
+  /* ── INTRO SLIDE DECORATIONS ── */
+  .glow-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .orb1 { width:400px; height:400px; background:rgba(79,255,176,.12); top:-100px; right:-100px; }
+  .orb2 { width:300px; height:300px; background:rgba(96,165,250,.08); bottom:-80px; left:-80px; }
+
+  .subtitle {
+    font-size: 1.1rem;
+    color: var(--muted);
+    margin-top: 16px;
+    text-align: center;
+    font-weight: 300;
+    letter-spacing: .05em;
+  }
+  .meta {
+    margin-top: 40px;
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+  .meta-item {
+    font-family: 'Space Mono', monospace;
+    font-size: .75rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+  }
+  .sep { width: 1px; height: 20px; background: var(--border); }
+
+  /* ── ECMAScript timeline ── */
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    max-width: 760px;
+    width: 100%;
+    position: relative;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 90px;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: var(--border);
+  }
+  .tl-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 24px;
+    padding: 16px 0;
+  }
+  .tl-year {
+    font-family: 'Space Mono', monospace;
+    font-size: .85rem;
+    color: var(--accent);
+    min-width: 70px;
+    text-align: right;
+    padding-top: 2px;
+  }
+  .tl-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    margin-top: 5px;
+    box-shadow: 0 0 8px var(--accent);
+  }
+  .tl-dot.dim { background: var(--muted); box-shadow: none; }
+  .tl-text h4 { font-family: 'Syne', sans-serif; font-size: .95rem; font-weight: 700; margin-bottom: 2px; }
+  .tl-text p { font-size: .82rem; color: var(--muted); line-height: 1.5; }
+
+  /* ── MEME ── */
+  .meme-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 600px;
+    text-align: center;
+  }
+  .meme-card .emoji { font-size: 5rem; margin-bottom: 20px; }
+  .meme-card h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+  .meme-card p { color: var(--muted); font-size: 1rem; line-height: 1.6; }
+  .tag { color: var(--accent); }
+
+</style>
+</head>
+<body>
+
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+  <!-- ══ SLIDE 0: PORTADA ══ -->
+  <div class="slide active" data-index="0">
+    <div class="glow-orb orb1"></div>
+    <div class="glow-orb orb2"></div>
+    <div class="badge">UTN · FRC · DDS · Unidad 1</div>
+    <h1 class="display">Desarrollo<br>Full Stack</h1>
+    <p class="subtitle">Del cliente al servidor — un solo lenguaje, una visión completa</p>
+    <div class="meta">
+      <span class="meta-item">JavaScript</span>
+      <div class="sep"></div>
+      <span class="meta-item">Node.js</span>
+      <div class="sep"></div>
+      <span class="meta-item">React</span>
+      <div class="sep"></div>
+      <span class="meta-item">SQLite</span>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 1: ¿QUÉ ES UN DEV FULL STACK? ══ -->
+  <div class="slide" data-index="1">
+    <div class="badge">Conceptos base</div>
+    <h2 class="slide-title">¿Qué es un <span>Desarrollador Full Stack</span>?</h2>
+    <div class="card-grid cols-3" style="max-width:960px">
+      <div class="card">
+        <div class="card-icon">🔄</div>
+        <h3>Proceso</h3>
+        <p>Conoce el proceso completo de construcción del software y los extremos conectados en la cadena de valor.</p>
+      </div>
+      <div class="card red">
+        <div class="card-icon">⚙️</div>
+        <h3>Tecnología</h3>
+        <p>Domina las tecnologías de cada componente de la solución: frontend, backend, base de datos y herramientas.</p>
+      </div>
+      <div class="card yellow">
+        <div class="card-icon">🤝</div>
+        <h3>Equipo</h3>
+        <p>Maneja herramientas transversales: gestión de configuración, despliegue, pruebas y administración de datos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 2: STACK ══ -->
+  <div class="slide" data-index="2">
+    <div class="badge">Arquitectura en capas</div>
+    <h2 class="slide-title">El <span>Stack</span> de la cátedra</h2>
+    <div class="stack-diagram">
+      <div class="stack-layer">
+        <div class="layer-bar" style="background:#a78bfa"></div>
+        <span class="layer-label">Cliente</span>
+        <span class="layer-tech">Browser / Dispositivo</span>
+        <span class="layer-desc">Smartphone · Tablet · PC</span>
+      </div>
+      <div class="stack-layer">
+        <div class="layer-bar" style="background:#4fffb0"></div>
+        <span class="layer-label">Frontend</span>
+        <span class="layer-tech">React · HTML5 · CSS3 · JS</span>
+        <span class="layer-desc">Presentación e interacción</span>
+      </div>
+      <div style="text-align:center;color:var(--muted);font-family:'Space Mono',monospace;font-size:.8rem;padding:2px 0">↕ HTTP / JSON</div>
+      <div class="stack-layer">
+        <div class="layer-bar" style="background:#ffd93d"></div>
+        <span class="layer-label">Backend</span>
+        <span class="layer-tech">Node.js · Express · Sequelize</span>
+        <span class="layer-desc">Lógica de negocio · API REST</span>
+      </div>
+      <div class="stack-layer">
+        <div class="layer-bar" style="background:#ff6b6b"></div>
+        <span class="layer-label">Database</span>
+        <span class="layer-tech">SQLite</span>
+        <span class="layer-desc">Persistencia relacional embebida</span>
+      </div>
+      <div class="stack-layer" style="border-style:dashed">
+        <div class="layer-bar" style="background:#6b6b8a"></div>
+        <span class="layer-label">Tools</span>
+        <span class="layer-tech">Git · Postman · Jest · Swagger · VSCode</span>
+        <span class="layer-desc">Transversales al proceso</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 3: STACKS CONOCIDOS ══ -->
+  <div class="slide" data-index="3">
+    <div class="badge">Contexto de industria</div>
+    <h2 class="slide-title">Stacks <span>conocidos</span></h2>
+    <div class="stacks-grid">
+      <div class="stack-card lamp">
+        <h3>LAMP</h3>
+        <p><strong>Linux + Apache + MySQL + PHP</strong><br>El estándar histórico del open-source web. Décadas de aplicaciones reales.</p>
+      </div>
+      <div class="stack-card mern">
+        <h3>MERN</h3>
+        <p><strong>MongoDB + Express + React + Node</strong><br>Stack moderno con React en el frontend. Todo JavaScript.</p>
+      </div>
+      <div class="stack-card mean">
+        <h3>MEAN</h3>
+        <p><strong>MongoDB + Express + Angular + Node</strong><br>Igual que MERN pero con Angular. Popular en proyectos enterprise.</p>
+      </div>
+      <div class="stack-card our" style="border-color:rgba(255,217,61,.3)">
+        <h3>Nuestro Stack</h3>
+        <p><strong>React + Node + Express + Sequelize + SQLite</strong><br>Adaptado a la curva de aprendizaje y a los objetivos de la materia.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 4: FRONTEND vs BACKEND ══ -->
+  <div class="slide" data-index="4">
+    <div class="badge">Responsabilidades</div>
+    <h2 class="slide-title"><span>Frontend</span> vs <span style="color:var(--accent3)">Backend</span></h2>
+    <div class="compare">
+      <div class="compare-col fe">
+        <h3>🖥 Frontend</h3>
+        <ul>
+          <li>Interfaz de usuario (UI/UX)</li>
+          <li>HTML, CSS, JavaScript, React</li>
+          <li>Manipulación del DOM</li>
+          <li>Eventos de usuario</li>
+          <li>Comunicación vía fetch / AJAX</li>
+          <li>Validación de formularios</li>
+          <li>Ejecución en el <em>browser</em></li>
+        </ul>
+      </div>
+      <div class="compare-col be">
+        <h3>⚙️ Backend</h3>
+        <ul>
+          <li>Lógica y reglas de negocio</li>
+          <li>Node.js + Express</li>
+          <li>Diseño y mantenimiento de API</li>
+          <li>Control de acceso / Auth</li>
+          <li>Integración con BD y servicios</li>
+          <li>Escalabilidad y rendimiento</li>
+          <li>Ejecución en el <em>servidor</em></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 5: ¿QUÉ ES JAVASCRIPT? ══ -->
+  <div class="slide" data-index="5">
+    <div class="badge">El lenguaje del stack</div>
+    <h2 class="slide-title">¿Qué es <span>JavaScript</span>?</h2>
+    <ul class="check-list">
+      <li><span class="icon">✦</span>Lenguaje interpretado, dinámico y orientado a objetos</li>
+      <li><span class="icon">✦</span>Cross-platform — ejecutado por un entorno virtual (motor JS)</li>
+      <li><span class="icon">✦</span>Frontend: manipula el DOM, reacciona a eventos, AJAX/Fetch</li>
+      <li><span class="icon">✦</span>Backend: corre sobre Node.js fuera del navegador</li>
+      <li><span class="icon">✦</span>Amplio ecosistema: desde animaciones hasta el telescopio James Webb</li>
+      <li><span class="icon">✦</span><strong>Un solo lenguaje para todo el stack</strong> — la ventaja clave de esta cursada</li>
+    </ul>
+  </div>
+
+  <!-- ══ SLIDE 6: JS vs JAVA ══ -->
+  <div class="slide" data-index="6">
+    <div class="badge">Aclaración importante</div>
+    <h2 class="slide-title">JavaScript <span style="color:var(--accent2)">≠</span> Java</h2>
+    <div class="card-grid cols-2" style="max-width:820px">
+      <div class="card">
+        <h3 style="font-size:1.3rem;margin-bottom:16px">JavaScript</h3>
+        <ul class="check-list" style="max-width:100%">
+          <li style="font-size:.85rem"><span class="icon">▸</span>Dinámico y tipado implícito</li>
+          <li style="font-size:.85rem"><span class="icon">▸</span>Herencia basada en prototipos</li>
+          <li style="font-size:.85rem"><span class="icon">▸</span>Orientado a objetos <em>y</em> funcional</li>
+          <li style="font-size:.85rem"><span class="icon">▸</span>Creado por Brendan Eich (Netscape, 1995)</li>
+          <li style="font-size:.85rem"><span class="icon">▸</span>Estandarizado como ECMAScript (ECMA)</li>
+        </ul>
+      </div>
+      <div class="card red">
+        <h3 style="font-size:1.3rem;margin-bottom:16px;color:var(--accent2)">Java</h3>
+        <ul class="check-list" style="max-width:100%">
+          <li style="font-size:.85rem"><span class="icon red">▸</span>Fuertemente tipado (declarativo)</li>
+          <li style="font-size:.85rem"><span class="icon red">▸</span>Herencia basada en clases</li>
+          <li style="font-size:.85rem"><span class="icon red">▸</span>Puramente orientado a objetos</li>
+          <li style="font-size:.85rem"><span class="icon red">▸</span>Creado por James Gosling (Sun, 1995)</li>
+          <li style="font-size:.85rem"><span class="icon red">▸</span>Corre en la JVM</li>
+        </ul>
+      </div>
+    </div>
+    <p style="margin-top:20px;font-size:.85rem;color:var(--muted);font-family:'Space Mono',monospace">
+      Comparten época de nacimiento y el nombre — nada más. ☕ ≠ 🟨
+    </p>
+  </div>
+
+  <!-- ══ SLIDE 7: ECMAScript TIMELINE ══ -->
+  <div class="slide" data-index="7">
+    <div class="badge">Evolución del lenguaje</div>
+    <h2 class="slide-title">JavaScript y <span>ECMAScript</span></h2>
+    <div class="timeline">
+      <div class="tl-item">
+        <span class="tl-year">1995</span>
+        <div class="tl-dot dim"></div>
+        <div class="tl-text"><h4>Nacimiento</h4><p>Brendan Eich crea JS en Netscape en 10 días. Diseñado para páginas interactivas.</p></div>
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">1997</span>
+        <div class="tl-dot dim"></div>
+        <div class="tl-text"><h4>ECMAScript 1</h4><p>ECMA International estandariza el lenguaje. Especificación ECMA-262 / ISO-16262.</p></div>
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">2009</span>
+        <div class="tl-dot"></div>
+        <div class="tl-text"><h4>ES5 + Node.js</h4><p>ES5 consolida el lenguaje. Ryan Dahl lanza Node.js: JS sale del navegador.</p></div>
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">2015</span>
+        <div class="tl-dot"></div>
+        <div class="tl-text"><h4>ES6 / ES2015 — El gran salto</h4><p>Arrow functions, clases, promesas, destructuring, módulos. La JS moderna nace aquí.</p></div>
+      </div>
+      <div class="tl-item">
+        <span class="tl-year">2016+</span>
+        <div class="tl-dot"></div>
+        <div class="tl-text"><h4>Actualizaciones anuales</h4><p>async/await, optional chaining, nullish coalescing y más. Ritmo anual garantizado.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 8: NODE.JS ══ -->
+  <div class="slide" data-index="8">
+    <div class="badge">Runtime del backend</div>
+    <h2 class="slide-title">¿Por qué <span>Node.js</span>?</h2>
+    <div class="node-why">
+      <div class="why-card">
+        <div class="icon2">🔗</div>
+        <div>
+          <h4>Un solo lenguaje</h4>
+          <p>JavaScript tanto en el cliente como en el servidor. Menos contexto-switching, mayor productividad.</p>
+        </div>
+      </div>
+      <div class="why-card">
+        <div class="icon2">⚡</div>
+        <div>
+          <h4>I/O no bloqueante</h4>
+          <p>Modelo de eventos. Muchas conexiones concurrentes sin crear un hilo por cada una.</p>
+        </div>
+      </div>
+      <div class="why-card">
+        <div class="icon2">📦</div>
+        <div>
+          <h4>npm ecosystem</h4>
+          <p>Millones de paquetes listos para instalar. Express, Sequelize, Jest, dotenv y más.</p>
+        </div>
+      </div>
+      <div class="why-card">
+        <div class="icon2">🏎️</div>
+        <div>
+          <h4>Motor V8</h4>
+          <p>El mismo motor de Chrome. Compilación JIT que convierte JS en código máquina eficiente.</p>
+        </div>
+      </div>
+    </div>
+    <div style="margin-top:20px;font-size:.82rem;color:var(--muted);font-family:'Space Mono',monospace;text-align:center">
+      Node.js = V8 Engine + libuv (event loop) + Node.js API + npm
+    </div>
+  </div>
+
+  <!-- ══ SLIDE 9: HOLA MUNDO ══ -->
+  <div class="slide" data-index="9">
+    <div class="badge">Primera ejecución</div>
+    <h2 class="slide-title">Hola Mundo — <span>tres formas</span></h2>
+    <div class="code-block">
+      <div class="dot-row"><div class="dot r"></div><div class="dot y"></div><div class="dot g"></div></div>
+      <div><span class="cm">// 1️⃣  En la consola del browser (F12)</span></div>
+      <div><span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'Hola Mundo desde el browser'</span>);</div>
+      <br>
+      <div><span class="cm">// 2️⃣  Incrustado en HTML</span></div>
+      <div><span class="kw">&lt;script&gt;</span> <span class="fn">alert</span>(<span class="str">'Hola desde HTML'</span>); <span class="kw">&lt;/script&gt;</span></div>
+      <br>
+      <div><span class="cm">// 3️⃣  En Node.js (terminal)</span></div>
+      <div><span class="cm">// $ node hola.js</span></div>
+      <div><span class="fn">console</span>.<span class="fn">log</span>(<span class="str">'Hola Mundo desde Node.js'</span>);</div>
+    </div>
+    <p style="margin-top:20px;font-size:.85rem;color:var(--muted)">
+      Cada entorno tiene su propio motor JavaScript — el código es el mismo, el contexto cambia.
+    </p>
+  </div>
+
+  <!-- ══ SLIDE 10: CIERRE ══ -->
+  <div class="slide" data-index="10">
+    <div class="glow-orb orb1"></div>
+    <div class="glow-orb orb2"></div>
+    <div class="badge">Resumen de la unidad</div>
+    <h2 class="slide-title" style="text-align:center;margin-bottom:36px">Hoja de ruta <span>de la materia</span></h2>
+    <div class="card-grid cols-3" style="max-width:900px">
+      <div class="card">
+        <div class="card-icon">1️⃣</div>
+        <h3>Hoy</h3>
+        <p>Conceptos de full stack, JavaScript, Node.js. Primeros pasos con la consola y el runtime.</p>
+      </div>
+      <div class="card red">
+        <div class="card-icon">2️⃣</div>
+        <h3>Próximas semanas</h3>
+        <p>JavaScript moderno (ES6+), DOM, eventos, fetch. Construimos el frontend con React.</p>
+      </div>
+      <div class="card yellow">
+        <div class="card-icon">3️⃣</div>
+        <h3>Más adelante</h3>
+        <p>API REST con Express, Sequelize + SQLite, pruebas con Jest, documentación con Swagger.</p>
+      </div>
+    </div>
+    <p style="margin-top:32px;font-size:.95rem;color:var(--muted);text-align:center">
+      Un cuatrimestre · Un stack · Un lenguaje · Una aplicación real completa 🚀
+    </p>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- NAV -->
+<div class="nav">
+  <button onclick="go(-1)">←</button>
+  <span class="counter" id="counter">1 / 11</span>
+  <button onclick="go(1)">→</button>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  let cur = 0;
+
+  function go(dir) {
+    const next = cur + dir;
+    if (next < 0 || next >= slides.length) return;
+    slides[cur].classList.remove('active');
+    slides[cur].classList.add('exit');
+    setTimeout(() => slides[cur].classList.remove('exit'), 500);
+    cur = next;
+    slides[cur].classList.add('active');
+    update();
+  }
+
+  function update() {
+    document.getElementById('counter').textContent = `${cur+1} / ${slides.length}`;
+    document.getElementById('progress').style.width = `${((cur+1)/slides.length)*100}%`;
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   go(-1);
+  });
+
+  update();
+</script>
+</body>
+</html>
