@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · Tutorial de router y formularios controlados</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.09);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --coral:#ff9f7a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:46px 62px 76px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .35s ease, transform .35s ease;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{
+  position:relative; font-size:clamp(2.4rem, 6.5vw, 4.6rem); line-height:.98;
+  font-weight:900; margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.08rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.1rem; line-height:1.14; margin-bottom:20px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1050px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;
+}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}
+.card .cd{font-size:.88rem; color:var(--muted); line-height:1.55}
+.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}
+.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px;
+  padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.76rem; line-height:1.55; max-height:58vh;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}.r{color:#fca5a5}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:4px 10px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 6px 0 0; border:1px solid var(--line); color:var(--muted)}
+.table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.86rem}
+.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 4px}
+.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 12px}
+.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+/* Burbuja de profundización teórica */
+.bubble{position:relative; padding:16px 18px 16px 48px; background:rgba(167,139,250,.08); border:1px solid rgba(167,139,250,.30); border-radius:14px; color:#e7ddff; line-height:1.55; font-size:.9rem; margin-top:16px}
+.bubble::before{content:"💡"; position:absolute; left:16px; top:15px; font-size:1.1rem}
+.bubble strong{color:var(--violet)}
+.bubble.amber{background:rgba(245,158,11,.08); border-color:rgba(245,158,11,.30); color:#ffe9c2}
+.bubble.amber::before{content:"🧠"}
+.bubble.amber strong{color:var(--amber)}
+.bubble.cyan{background:rgba(86,224,255,.07); border-color:rgba(86,224,255,.30); color:#d6f8ff}
+.bubble.cyan::before{content:"🔎"}
+.bubble.cyan strong{color:var(--cyan)}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.82rem}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)} .accent-pink{color:var(--pink)} .accent-coral{color:var(--coral)}
+
+.http-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.http-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surf)}
+.http-card .method{font-family:var(--mono);font-weight:800;font-size:1.25rem;margin-bottom:8px}
+.http-card.post .method{color:var(--green)} .http-card.get .method{color:var(--blue)} .http-card.put .method{color:var(--amber)} .http-card.delete .method{color:var(--coral)}
+.http-card .ep{font-family:var(--mono);font-size:.78rem;color:var(--muted);line-height:1.5}
+.filetree{font-family:var(--mono);background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px;line-height:1.7;font-size:.86rem}
+.filetree .dir{color:var(--green)} .filetree .key{color:var(--blue)} .filetree .note{color:var(--muted);font-family:var(--sans)}
+
+.diagram-line{display:grid;grid-template-columns:1fr 46px 1fr 46px 1fr;gap:12px;align-items:center;margin-top:10px}
+.node{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;min-height:112px;display:flex;flex-direction:column;justify-content:center}
+.node strong{display:block;margin-bottom:6px}.node span{color:var(--muted);font-size:.85rem;line-height:1.45}
+.arrowbig{text-align:center;color:var(--cyan);font-family:var(--mono);font-size:1.8rem}
+
+/* Diagrama elevación de estado */
+.lift{display:grid;grid-template-columns:1fr;gap:10px;font-family:var(--mono);font-size:.85rem}
+.lift .parent{background:rgba(77,163,255,.10);border:1px solid rgba(77,163,255,.35);border-radius:16px;padding:16px}
+.lift .parent .ttl{color:var(--blue);font-weight:800;margin-bottom:6px}
+.lift .children{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.lift .child{background:rgba(34,197,94,.08);border:1px solid rgba(34,197,94,.30);border-radius:14px;padding:14px}
+.lift .child .ttl{color:var(--green);font-weight:800;margin-bottom:6px}
+.lift small{display:block;color:var(--muted);font-family:var(--sans);font-size:.78rem;margin-top:6px;line-height:1.45}
+.lift .updown{display:flex;justify-content:space-around;color:var(--cyan);font-size:.8rem;margin:4px 0}
+
+/* Mini navegador demo */
+.mini-browser{background:#0b1120;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.mini-top{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+.mini-dots{display:flex;gap:5px}.mini-dots i{width:10px;height:10px;border-radius:50%;display:inline-block}.mini-dots i:nth-child(1){background:#ff5f57}.mini-dots i:nth-child(2){background:#febc2e}.mini-dots i:nth-child(3){background:#28c840}
+.mini-url{font-family:var(--mono);font-size:.8rem;background:#060a13;border:1px solid var(--line);border-radius:999px;padding:7px 12px;flex:1;color:var(--cyan)}
+.app-menu{display:flex;gap:6px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.02)}
+.app-menu button{border:1px solid var(--line);background:var(--surf2);color:var(--txt);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:.82rem;font-family:var(--sans)}
+.app-menu button.active{background:var(--blue);color:#06101e;font-weight:800;border-color:var(--blue)}
+.app-menu button:hover{border-color:var(--cyan)}
+.app-body{padding:18px;min-height:300px}
+.app-foot{padding:10px 16px;border-top:1px solid var(--line);color:var(--muted);font-size:.74rem;text-align:center;font-family:var(--mono);background:rgba(255,255,255,.02)}
+.filter-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.filter-row input{background:#0b1120;border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--txt);min-width:200px}
+.filter-row button{border:1px solid var(--line);background:var(--surf2);color:var(--txt);border-radius:10px;padding:9px 14px;cursor:pointer}
+.filter-row button:hover{border-color:var(--cyan)}
+.filter-row button.primary{background:var(--blue);color:#06101e;font-weight:800;border-color:var(--blue)}
+.demo-table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:.82rem}
+.demo-table td,.demo-table th{padding:9px 10px;background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.demo-table th{color:var(--muted);font-family:var(--mono);font-size:.7rem;text-transform:uppercase;text-align:left}
+.demo-table td:first-child,.demo-table th:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.demo-table td:last-child,.demo-table th:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.row-actions button{background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:5px 8px;cursor:pointer;margin-right:4px;font-size:.78rem}
+.row-actions button:hover{border-color:var(--cyan)}
+.detalle-box{background:#0b1120;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.detalle-box label{display:block;color:var(--muted);font-size:.76rem;margin:8px 0 4px}
+.detalle-box input{width:100%;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:9px 12px;color:var(--txt)}
+.detalle-box .frow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.detalle-box .btns{margin-top:14px}
+.detalle-box .btns button{border:none;border-radius:10px;padding:9px 14px;font-weight:800;cursor:pointer;margin-right:8px}
+.detalle-box .btns .save{background:var(--green);color:#04130a}
+.detalle-box .btns .cancel{background:transparent;color:var(--muted);border:1px solid var(--line)}
+.tag-modo{font-family:var(--mono);font-size:.72rem;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--cyan);background:rgba(86,224,255,.06)}
+
+#nav{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;
+}
+#nav button{background:none;border:1px solid var(--line);color:var(--muted);font-size:20px;line-height:1;cursor:pointer;width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:all .2s}
+#nav button:hover{color:var(--cyan);border-color:var(--cyan);background:rgba(86,224,255,.08)}
+#nav button:active{transform:scale(.92)}
+#num{font-family:var(--mono); color:var(--muted); min-width:52px; text-align:center; font-size:11px}
+
+@media (max-width: 1100px){
+  .g4,.g3,.g2,.http-grid{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  .diagram-line{grid-template-columns:1fr}.arrowbig{transform:rotate(90deg)}
+  .lift .children{grid-template-columns:1fr}
+  .detalle-box .frow{grid-template-columns:1fr}
+  h2.stitle{font-size:1.8rem}
+  .slide{padding:34px 28px 80px; overflow:auto}
+  html,body{overflow:auto}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- 1 -->
+<section class="slide cover active" data-i="1">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">Tutorial de router y<br>formularios controlados</div>
+  <p>Demo-tutorial práctico: páginas, componentes, elevación de estado y consumo de API</p>
+  <div class="meta">React Router + React Avanzado · enfoque práctico</div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-i="2">
+  <div class="eyebrow">De la teoría a la práctica</div>
+  <h2 class="stitle">Qué vamos a construir hoy</h2>
+  <p class="lead">Una pequeña aplicación con tres pantallas. Dos son informativas y una es funcional: gestiona artículos contra un backend real mediante una API REST.</p>
+  <div class="grid g3">
+    <div class="card"><div class="icon">🏠</div><div class="ct">Home</div><div class="cd">Página genérica de bienvenida.</div></div>
+    <div class="card"><div class="icon">ℹ️</div><div class="ct">Acerca</div><div class="cd">Página genérica informativa.</div></div>
+    <div class="card"><div class="icon">📦</div><div class="ct">Artículos</div><div class="cd">CRUD completo contra el backend: listar, crear, editar y eliminar.</div></div>
+  </div>
+  <div class="bubble cyan"><strong>Foco pedagógico:</strong> el corazón de la clase es la página <em>Artículos</em>. Allí veremos cómo dos componentes hijos coordinan su trabajo a través del padre, sin Context ni Outlet.</div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-i="3">
+  <div class="eyebrow">Mapa de la clase</div>
+  <h2 class="stitle">Recorrido del demo-tutorial</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">1. Crear el proyecto</div><div class="cd">Vite + React Router + Bootstrap.</div></div>
+    <div class="card"><div class="ct">2. Estructura del proyecto</div><div class="cd"><code>/src/pages</code>, <code>/src/components</code> y <code>/src/services</code>.</div></div>
+    <div class="card"><div class="ct">3. El backend y la API</div><div class="cd">Endpoint <code>/api/articulos</code> con GET, POST, PUT y DELETE.</div></div>
+    <div class="card"><div class="ct">4. Elevación de estado</div><div class="cd">El padre <code>Articulos</code> coordina a <code>Listado</code> y <code>Detalle</code>.</div></div>
+    <div class="card"><div class="ct">5. Formulario controlado</div><div class="cd">Alta, edición y consulta del artículo.</div></div>
+    <div class="card"><div class="ct">6. Demo en vivo</div><div class="cd">Probar el flujo completo en el navegador y DevTools.</div></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-i="4">
+  <div class="eyebrow">Paso 0 · crear el proyecto</div>
+  <h2 class="stitle">Andamiaje con Vite</h2>
+  <p class="lead">Creamos el frontend con Vite, una herramienta moderna de build rápida para proyectos React. El comando genera la estructura base y deja todo listo para desarrollar.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">terminal</div>
+<pre><span class="c"># Crear el proyecto (elegir React + JavaScript)</span>
+npx create vite@latest frontend
+
+<span class="c"># Entrar a la carpeta generada</span>
+cd frontend
+
+<span class="c"># Instalar dependencias</span>
+npm install
+
+<span class="c"># Agregar React Router</span>
+npm install react-router-dom
+
+<span class="c"># Levantar el servidor de desarrollo</span>
+npm run dev
+<span class="c"># → http://localhost:5173</span></pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><strong>¿Por qué Vite?</strong> Arranca el servidor de desarrollo casi al instante y recarga los cambios en caliente (HMR). Es el reemplazo moderno de Create React App.</div>
+      <div class="bubble amber"><strong>El asistente:</strong> al ejecutar el comando, Vite pregunta el <em>framework</em> (React) y la <em>variante</em> (JavaScript). Esas dos respuestas definen el template inicial.</div>
+      <div class="bubble cyan"><strong>Puerto 5173:</strong> es el puerto por defecto de Vite. El frontend corre ahí; el backend, en el 3000. Son dos procesos separados que se comunican vía HTTP.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-i="5">
+  <div class="eyebrow">Paso 1 · estilos</div>
+  <h2 class="stitle">Agregar Bootstrap al proyecto</h2>
+  <p class="lead">Usamos Bootstrap para dar estilo a la interfaz sin escribir CSS desde cero: grilla responsiva, tablas, formularios y botones listos para usar.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">terminal</div>
+<pre><span class="c"># Instalar Bootstrap como dependencia</span>
+npm install bootstrap</pre>
+      <div class="code-tab" style="margin-top:14px">src/main.jsx</div>
+<pre><span class="c">// Importar el CSS de Bootstrap una sola vez</span>
+<span class="k">import</span> <span class="s">"bootstrap/dist/css/bootstrap.min.css"</span>;
+
+<span class="k">import</span> { StrictMode } <span class="k">from</span> <span class="s">"react"</span>;
+<span class="k">import</span> { createRoot } <span class="k">from</span> <span class="s">"react-dom/client"</span>;
+<span class="k">import</span> App <span class="k">from</span> <span class="s">"./App.jsx"</span>;
+
+<span class="g">createRoot</span>(document.<span class="g">getElementById</span>(<span class="s">"root"</span>))
+  .<span class="g">render</span>(
+    &lt;<span class="v">StrictMode</span>&gt;
+      &lt;<span class="v">App</span> /&gt;
+    &lt;/<span class="v">StrictMode</span>&gt;
+  );</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><strong>Un solo import:</strong> al importar el CSS en <code>main.jsx</code> (punto de entrada), los estilos quedan disponibles en toda la app. No hace falta repetirlo en cada componente.</div>
+      <div class="bubble amber"><strong>Clases utilitarias:</strong> con Bootstrap se aplica estilo agregando <code>className</code> a los elementos: <code>container</code>, <code>table</code>, <code>btn btn-primary</code>, <code>form-control</code>. No se escribe CSS propio.</div>
+      <div class="bubble cyan"><strong>Alternativa por CDN:</strong> también se puede enlazar Bootstrap con un <code>&lt;link&gt;</code> en <code>index.html</code>, pero instalarlo por npm lo deja versionado junto al resto de dependencias.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-i="6">
+  <div class="eyebrow">Estructura</div>
+  <h2 class="stitle">Organización de carpetas</h2>
+  <p class="lead">Separamos las <strong>páginas</strong> (vistas asociadas a una ruta) de los <strong>componentes reutilizables</strong>. Esta convención hace que el proyecto escale con claridad.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="filetree">
+src/<br>
+├── <span class="dir">pages/</span> <span class="note">vistas de cada ruta</span><br>
+│   ├── <span class="key">Home.jsx</span><br>
+│   ├── <span class="key">Acerca.jsx</span><br>
+│   └── <span class="key">Articulos.jsx</span> <span class="note">← padre / coordinador</span><br>
+├── <span class="dir">components/</span> <span class="note">reutilizables</span><br>
+│   ├── <span class="key">Menu.jsx</span><br>
+│   ├── <span class="key">Footer.jsx</span><br>
+│   ├── <span class="key">ArticulosListado.jsx</span> <span class="note">← hijo</span><br>
+│   └── <span class="key">ArticulosDetalle.jsx</span> <span class="note">← hijo</span><br>
+├── <span class="dir">services/</span> <span class="note">acceso a la API</span><br>
+│   └── <span class="key">articulosService.js</span> <span class="note">← encapsula fetch</span><br>
+├── <span class="key">App.jsx</span> <span class="note">rutas + menú + footer</span><br>
+└── <span class="key">main.jsx</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><div class="ct accent-blue">pages/</div><div class="cd">Cada archivo representa una pantalla completa enlazada a una ruta del Router.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct accent-green">components/</div><div class="cd">Piezas que se combinan dentro de las páginas. Los hijos de Artículos viven aquí.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct accent-violet">services/</div><div class="cd">Aísla el acceso a la API. Los componentes no usan <code>fetch</code> directo: llaman al servicio.</div></div>
+      <div class="bubble"><strong>¿Por qué separar?</strong> Una <em>página</em> es responsable de orquestar datos y rutas; un <em>componente</em> resuelve una parte concreta de la UI. Mantener esta distinción evita componentes gigantes y difíciles de mantener.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="slide" data-i="7">
+  <div class="eyebrow">Punto de entrada</div>
+  <h2 class="stitle">App.jsx: rutas, menú y footer</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">App.jsx</div>
+<pre><span class="k">import</span> { BrowserRouter, Routes, Route } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+<span class="k">import</span> Menu <span class="k">from</span> <span class="s">"./components/Menu"</span>;
+<span class="k">import</span> Footer <span class="k">from</span> <span class="s">"./components/Footer"</span>;
+<span class="k">import</span> Home <span class="k">from</span> <span class="s">"./pages/Home"</span>;
+<span class="k">import</span> Acerca <span class="k">from</span> <span class="s">"./pages/Acerca"</span>;
+<span class="k">import</span> Articulos <span class="k">from</span> <span class="s">"./pages/Articulos"</span>;
+
+<span class="k">function</span> <span class="g">App</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="v">BrowserRouter</span>&gt;
+      &lt;<span class="v">div</span> className=<span class="s">"d-flex flex-column min-vh-100"</span>&gt;
+        &lt;<span class="v">Menu</span> /&gt;
+        &lt;<span class="v">main</span> className=<span class="s">"container my-4 flex-grow-1"</span>&gt;
+          &lt;<span class="v">Routes</span>&gt;
+            &lt;<span class="v">Route</span> path=<span class="s">"/"</span> element={&lt;<span class="v">Home</span> /&gt;} /&gt;
+            &lt;<span class="v">Route</span> path=<span class="s">"/acerca"</span> element={&lt;<span class="v">Acerca</span> /&gt;} /&gt;
+            &lt;<span class="v">Route</span> path=<span class="s">"/articulos"</span> element={&lt;<span class="v">Articulos</span> /&gt;} /&gt;
+          &lt;/<span class="v">Routes</span>&gt;
+        &lt;/<span class="v">main</span>&gt;
+        &lt;<span class="v">Footer</span> /&gt;
+      &lt;/<span class="v">div</span>&gt;
+    &lt;/<span class="v">BrowserRouter</span>&gt;
+  );
+}
+
+<span class="k">export default</span> App;</pre>
+    </div>
+    <div class="col">
+      <div class="card"><div class="ct accent-cyan">Menu y Footer fuera de Routes</div><div class="cd">Quedan visibles en todas las rutas: se renderizan una vez y persisten mientras cambia el contenido central.</div></div>
+      <div class="bubble"><strong>Sticky footer:</strong> el <code>div</code> raíz usa <code>d-flex flex-column min-vh-100</code> (alto mínimo = toda la ventana) y el <code>main</code> lleva <code>flex-grow-1</code>, que absorbe el espacio sobrante. Así el footer queda abajo aunque la página tenga poco contenido, y baja con el scroll cuando hay mucho.</div>
+      <div class="bubble amber"><strong>El Router como contexto de navegación:</strong> <code>BrowserRouter</code> envuelve toda la app y habilita el ruteo del lado del cliente. Cambiar de ruta no recarga la página: React reemplaza solo el componente dentro de <code>Routes</code>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="slide" data-i="8">
+  <div class="eyebrow">Componentes reutilizables</div>
+  <h2 class="stitle">Menú y Footer</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">components/Menu.jsx</div>
+<pre><span class="k">import</span> { Link } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> <span class="g">Menu</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="v">nav</span> className=<span class="s">"navbar navbar-expand bg-dark px-3"</span>&gt;
+      &lt;<span class="v">span</span> className=<span class="s">"navbar-brand text-info"</span>&gt;DDS&lt;/<span class="v">span</span>&gt;
+      &lt;<span class="v">div</span> className=<span class="s">"navbar-nav gap-2"</span>&gt;
+        &lt;<span class="v">Link</span> className=<span class="s">"nav-link text-light"</span> to=<span class="s">"/"</span>&gt;Home&lt;/<span class="v">Link</span>&gt;
+        &lt;<span class="v">Link</span> className=<span class="s">"nav-link text-light"</span> to=<span class="s">"/acerca"</span>&gt;Acerca&lt;/<span class="v">Link</span>&gt;
+        &lt;<span class="v">Link</span> className=<span class="s">"nav-link text-light"</span> to=<span class="s">"/articulos"</span>&gt;Artículos&lt;/<span class="v">Link</span>&gt;
+      &lt;/<span class="v">div</span>&gt;
+    &lt;/<span class="v">nav</span>&gt;
+  );
+}
+<span class="k">export default</span> Menu;</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">components/Footer.jsx</div>
+<pre><span class="k">function</span> <span class="g">Footer</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="v">footer</span> className=<span class="s">"bg-dark text-light text-center py-3 mt-4"</span>&gt;
+      &lt;<span class="v">p</span> className=<span class="s">"m-0"</span>&gt;DDS · UTN FRC — Tutorial router y formularios&lt;/<span class="v">p</span>&gt;
+    &lt;/<span class="v">footer</span>&gt;
+  );
+}
+<span class="k">export default</span> Footer;</pre>
+      <div class="bubble"><strong>Link vs &lt;a&gt;:</strong> <code>&lt;Link&gt;</code> navega sin recargar la página y sin perder el estado de la SPA. Un <code>&lt;a href&gt;</code> tradicional provocaría una recarga completa y reiniciaría todo el estado de React.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide" data-i="9">
+  <div class="eyebrow">Páginas genéricas</div>
+  <h2 class="stitle">Home y Acerca</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">pages/Home.jsx</div>
+<pre><span class="k">function</span> <span class="g">Home</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="v">section</span>&gt;
+      &lt;<span class="v">h1</span>&gt;Bienvenido&lt;/<span class="v">h1</span>&gt;
+      &lt;<span class="v">p</span>&gt;App de ejemplo para la clase de DDS.&lt;/<span class="v">p</span>&gt;
+    &lt;/<span class="v">section</span>&gt;
+  );
+}
+<span class="k">export default</span> Home;</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">pages/Acerca.jsx</div>
+<pre><span class="k">function</span> <span class="g">Acerca</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="v">section</span>&gt;
+      &lt;<span class="v">h1</span>&gt;Acerca&lt;/<span class="v">h1</span>&gt;
+      &lt;<span class="v">p</span>&gt;Demostración de CRUD con React.&lt;/<span class="v">p</span>&gt;
+    &lt;/<span class="v">section</span>&gt;
+  );
+}
+<span class="k">export default</span> Acerca;</pre>
+      <div class="bubble cyan"><strong>Componentes funcionales:</strong> en React moderno cada vista es una función que devuelve JSX. Son simples, predecibles y se combinan como piezas. Home y Acerca no tienen estado: solo presentan contenido.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="slide" data-i="10">
+  <div class="eyebrow">Backend</div>
+  <h2 class="stitle">La API REST de artículos</h2>
+  <p class="lead">El backend ya está listo. Lo consumimos en <code>http://localhost:3000/api/articulos</code>. Un artículo tiene: <code>id</code>, <code>nombre</code>, <code>precio</code> y <code>stock</code>.</p>
+  <div class="http-grid">
+    <div class="http-card get"><div class="method">GET</div><div class="ep">/api/articulos<br>→ lista completa</div></div>
+    <div class="http-card post"><div class="method">POST</div><div class="ep">/api/articulos<br>→ crea (alta)</div></div>
+    <div class="http-card put"><div class="method">PUT</div><div class="ep">/api/articulos/:id<br>→ edita</div></div>
+    <div class="http-card delete"><div class="method">DELETE</div><div class="ep">/api/articulos/:id<br>→ elimina</div></div>
+  </div>
+  <div class="bubble amber"><strong>REST en una línea:</strong> el mismo recurso (<code>/articulos</code>) responde distinto según el verbo HTTP. La URL identifica <em>qué</em>; el método indica <em>qué hacer</em> con ello. Esto se mapea directo a las cuatro operaciones de un CRUD.</div>
+</section>
+
+<!-- 9 (servicio) -->
+<section class="slide" data-i="11">
+  <div class="eyebrow">Capa de servicio</div>
+  <h2 class="stitle">articulosService.js: encapsular la API</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">services/articulosService.js</div>
+<pre><span class="k">const</span> API = <span class="s">"http://localhost:3000/api/articulos"</span>;
+
+<span class="c">// Listar (con filtro opcional por nombre)</span>
+<span class="k">export async function</span> <span class="g">listar</span>(nombre = <span class="s">""</span>) {
+  <span class="k">const</span> url = nombre ? `${API}?nombre=${nombre}` : API;
+  <span class="k">const</span> res = <span class="k">await</span> <span class="g">fetch</span>(url);
+  <span class="k">return</span> res.<span class="g">json</span>();
+}
+
+<span class="c">// Crear (alta)</span>
+<span class="k">export async function</span> <span class="g">crear</span>(art) {
+  <span class="k">await</span> <span class="g">fetch</span>(API, {
+    method: <span class="s">"POST"</span>,
+    headers: { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> },
+    body: <span class="v">JSON</span>.<span class="g">stringify</span>(art),
+  });
+}
+
+<span class="c">// Actualizar (edición)</span>
+<span class="k">export async function</span> <span class="g">actualizar</span>(art) {
+  <span class="k">await</span> <span class="g">fetch</span>(`${API}/${art.id}`, {
+    method: <span class="s">"PUT"</span>,
+    headers: { <span class="s">"Content-Type"</span>: <span class="s">"application/json"</span> },
+    body: <span class="v">JSON</span>.<span class="g">stringify</span>(art),
+  });
+}
+
+<span class="c">// Eliminar</span>
+<span class="k">export async function</span> <span class="g">eliminar</span>(id) {
+  <span class="k">await</span> <span class="g">fetch</span>(`${API}/${id}`, { method: <span class="s">"DELETE"</span> });
+}</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><strong>Separación de responsabilidades:</strong> el componente se ocupa de la UI y el estado; el servicio se ocupa de <em>cómo</em> se habla con el backend. Si mañana cambia la URL o se agregan headers de autenticación, se toca un solo archivo.</div>
+      <div class="bubble amber"><strong>Named exports:</strong> exportamos funciones individuales (<code>listar</code>, <code>crear</code>, <code>actualizar</code>, <code>eliminar</code>). El componente importa solo las que necesita: <code>import * as articulosService from "../services/articulosService"</code>.</div>
+      <div class="bubble cyan"><strong>El componente queda más limpio:</strong> en lugar de repetir <code>fetch</code>, métodos y headers, el padre llama a <code>articulosService.listar()</code> o <code>articulosService.crear(art)</code>. Más legible y testeable.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-i="12">
+  <div class="eyebrow">Concepto central</div>
+  <h2 class="stitle">Elevación de estado: el padre coordina</h2>
+  <p class="lead">Los dos hijos necesitan compartir información: cuando elegís un artículo en el <em>Listado</em>, el <em>Detalle</em> debe mostrarlo. La solución es subir el estado compartido al padre común.</p>
+  <div class="lift">
+    <div class="parent">
+      <div class="ttl">Articulos (padre · pages/Articulos.jsx)</div>
+      <small>Posee el estado: lista de artículos + artículo seleccionado. Define las funciones que modifican ese estado.</small>
+      <div class="updown"><span>▼ datos por props</span><span>▲ eventos por callbacks</span></div>
+      <div class="children">
+        <div class="child"><div class="ttl">ArticulosListado</div><small>Recibe la lista. Avisa al padre: "seleccioná este", "editá este", "eliminá este".</small></div>
+        <div class="child"><div class="ttl">ArticulosDetalle</div><small>Recibe el artículo seleccionado. Avisa al padre: "guardá estos cambios".</small></div>
+      </div>
+    </div>
+  </div>
+  <div class="bubble"><strong>Regla de oro:</strong> cuando dos componentes hermanos necesitan el mismo dato, ese dato no vive en ninguno de los dos, sino en su <em>ancestro común más cercano</em>. Los datos bajan por props; los eventos suben por callbacks.</div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-i="13">
+  <div class="eyebrow">Patrón</div>
+  <h2 class="stitle">Datos hacia abajo, eventos hacia arriba</h2>
+  <div class="diagram-line">
+    <div class="node"><strong class="accent-blue">Padre define estado</strong><span>useState con la lista y el seleccionado.</span></div>
+    <div class="arrowbig">↓</div>
+    <div class="node"><strong class="accent-green">Pasa props al hijo</strong><span>datos + funciones onAlgo.</span></div>
+    <div class="arrowbig">↑</div>
+    <div class="node"><strong class="accent-amber">Hijo invoca callback</strong><span>el padre actualiza su estado y re-renderiza.</span></div>
+  </div>
+  <div class="bubble amber"><strong>Convención onAlgo:</strong> nombrar las funciones del padre como <code>onVer</code>, <code>onEditar</code>, <code>onGuardar</code>, <code>onEliminar</code> y usarlas como <code>props.onAlgo</code> en el hijo hace evidente la dirección del flujo y mejora la legibilidad del código.</div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-i="14">
+  <div class="eyebrow">El padre · parte 1</div>
+  <h2 class="stitle">Articulos.jsx: estado y carga inicial</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">pages/Articulos.jsx (1/3)</div>
+<pre><span class="k">import</span> { useState, useEffect } <span class="k">from</span> <span class="s">"react"</span>;
+<span class="k">import</span> ArticulosListado <span class="k">from</span> <span class="s">"../components/ArticulosListado"</span>;
+<span class="k">import</span> ArticulosDetalle <span class="k">from</span> <span class="s">"../components/ArticulosDetalle"</span>;
+<span class="k">import</span> * <span class="k">as</span> articulosService <span class="k">from</span> <span class="s">"../services/articulosService"</span>;
+
+<span class="k">function</span> <span class="g">Articulos</span>() {
+  <span class="c">// Estado compartido, elevado al padre</span>
+  <span class="k">const</span> [articulos, setArticulos] = <span class="g">useState</span>([]);
+  <span class="k">const</span> [seleccionado, setSeleccionado] = <span class="g">useState</span>(<span class="k">null</span>);
+
+  <span class="c">// Cargar TODOS los artículos al montar la página</span>
+  <span class="g">useEffect</span>(() =&gt; {
+    <span class="g">cargarArticulos</span>();
+  }, []);
+
+  <span class="k">async function</span> <span class="g">cargarArticulos</span>(nombre) {
+    <span class="k">const</span> data = <span class="k">await</span> articulosService.<span class="g">listar</span>(nombre);
+    <span class="g">setArticulos</span>(data);
+  }</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><strong>useEffect con <code>[]</code>:</strong> el array de dependencias vacío hace que el efecto se ejecute <em>una sola vez</em>, justo después del primer render (al montar). Es el lugar correcto para disparar la carga inicial de datos desde el backend.</div>
+      <div class="bubble cyan"><strong>Dos piezas de estado:</strong> <code>articulos</code> es la lista que alimenta al Listado; <code>seleccionado</code> es el artículo que alimenta al Detalle. Ambos viven en el padre porque ambos hijos dependen de ellos.</div>
+      <div class="bubble amber"><strong>¿Por qué no en el hijo?</strong> Si la lista viviera dentro del Listado, el Detalle no podría leerla ni avisar cuando algo cambia. Elevar el estado resuelve esa coordinación.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-i="15">
+  <div class="eyebrow">El padre · parte 2</div>
+  <h2 class="stitle">Articulos.jsx: las acciones del CRUD</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">pages/Articulos.jsx (2/3)</div>
+<pre>  <span class="c">// Estado del modo: "ver" o "editar"</span>
+  <span class="k">const</span> [modo, setModo] = <span class="g">useState</span>(<span class="s">"editar"</span>);
+
+  <span class="c">// Ver: selecciona en modo lectura</span>
+  <span class="k">const</span> <span class="g">ver</span> = (art) =&gt; { <span class="g">setModo</span>(<span class="s">"ver"</span>); <span class="g">setSeleccionado</span>(art); };
+
+  <span class="c">// Editar: selecciona en modo formulario</span>
+  <span class="k">const</span> <span class="g">editar</span> = (art) =&gt; { <span class="g">setModo</span>(<span class="s">"editar"</span>); <span class="g">setSeleccionado</span>(art); };
+
+  <span class="c">// Preparar un alta (formulario vacío)</span>
+  <span class="k">const</span> <span class="g">nuevo</span> = () =&gt; {
+    <span class="g">setModo</span>(<span class="s">"editar"</span>);
+    <span class="g">setSeleccionado</span>({ nombre: <span class="s">""</span>, precio: <span class="s">""</span>, stock: <span class="s">""</span> });
+  };
+
+  <span class="c">// Guardar: decide crear o actualizar según tenga id</span>
+  <span class="k">async function</span> <span class="g">guardar</span>(art) {
+    <span class="k">if</span> (art.id) {
+      <span class="k">await</span> articulosService.<span class="g">actualizar</span>(art); <span class="c">// PUT</span>
+    } <span class="k">else</span> {
+      <span class="k">await</span> articulosService.<span class="g">crear</span>(art);      <span class="c">// POST</span>
+    }
+    <span class="g">setSeleccionado</span>(<span class="k">null</span>);
+    <span class="g">cargarArticulos</span>();
+  }
+
+  <span class="c">// Eliminar por id</span>
+  <span class="k">async function</span> <span class="g">eliminar</span>(id) {
+    <span class="k">await</span> articulosService.<span class="g">eliminar</span>(id); <span class="c">// DELETE</span>
+    <span class="g">cargarArticulos</span>();
+  }</pre>
+    </div>
+    <div class="col">
+      <div class="bubble amber"><strong>Un solo "guardar" para alta y edición:</strong> si el objeto tiene <code>id</code>, es una edición → <code>PUT</code>. Si no lo tiene, es un alta → <code>POST</code>. El mismo formulario sirve para ambos casos.</div>
+      <div class="bubble cyan"><strong>Recargar tras escribir:</strong> después de crear, actualizar o eliminar volvemos a pedir la lista con <code>cargarArticulos()</code>. Así la UI siempre refleja el estado real del backend (fuente de verdad de los datos).</div>
+      <div class="bubble"><strong>El padre no usa fetch:</strong> delega en <code>articulosService</code>. Su trabajo es coordinar el estado y decidir <em>qué</em> operación corresponde; el <em>cómo</em> queda en el servicio.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-i="16">
+  <div class="eyebrow">El padre · parte 3</div>
+  <h2 class="stitle">Articulos.jsx: render de los hijos</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">pages/Articulos.jsx (3/3)</div>
+<pre>  <span class="k">return</span> (
+    &lt;<span class="v">section</span>&gt;
+      &lt;<span class="v">h1</span>&gt;Artículos&lt;/<span class="v">h1</span>&gt;
+
+      <span class="c">{/* Hijo 1: lista + acciones + filtro */}</span>
+      &lt;<span class="v">ArticulosListado</span>
+        articulos={articulos}
+        onBuscar={cargarArticulos}
+        onVer={ver}
+        onEditar={editar}
+        onNuevo={nuevo}
+        onEliminar={eliminar}
+      /&gt;
+
+      <span class="c">{/* Hijo 2: detalle / formulario */}</span>
+      {seleccionado &amp;&amp; (
+        &lt;<span class="v">ArticulosDetalle</span>
+          articulo={seleccionado}
+          modo={modo}
+          onGuardar={guardar}
+          onCancelar={() =&gt; setSeleccionado(<span class="k">null</span>)}
+        /&gt;
+      )}
+    &lt;/<span class="v">section</span>&gt;
+  );
+}
+
+<span class="k">export default</span> Articulos;</pre>
+    </div>
+    <div class="col">
+      <div class="card"><div class="ct accent-blue">Hacia abajo: datos</div><div class="cd"><code>articulos</code> y <code>articulo</code> bajan como props.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct accent-green">Hacia arriba: callbacks</div><div class="cd"><code>onVer</code>, <code>onEditar</code>, <code>onGuardar</code>, <code>onEliminar</code>, <code>onBuscar</code> suben los eventos.</div></div>
+      <div class="bubble cyan"><strong>Renderizado condicional:</strong> <code>{seleccionado &amp;&amp; (...)}</code> muestra el Detalle solo cuando hay algo seleccionado. Si <code>seleccionado</code> es <code>null</code>, el formulario no aparece.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-i="17">
+  <div class="eyebrow">Hijo 1</div>
+  <h2 class="stitle">ArticulosListado: tabla, acciones y filtro</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">components/ArticulosListado.jsx</div>
+<pre><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">"react"</span>;
+
+<span class="c">// Formatea 15000 → $15.000 (es-AR)</span>
+<span class="k">const</span> <span class="g">formatearPrecio</span> = (n) =&gt;
+  <span class="s">"$"</span> + <span class="v">Number</span>(n).<span class="g">toLocaleString</span>(<span class="s">"es-AR"</span>);
+
+<span class="k">function</span> <span class="g">ArticulosListado</span>({
+  articulos, onBuscar, onVer, onEditar, onNuevo, onEliminar
+}) {
+  <span class="c">// Estado LOCAL: solo el texto del filtro</span>
+  <span class="k">const</span> [filtro, setFiltro] = <span class="g">useState</span>(<span class="s">""</span>);
+
+  <span class="k">return</span> (
+    &lt;<span class="v">div</span>&gt;
+      &lt;<span class="v">div</span> className=<span class="s">"input-group mb-3"</span>&gt;
+        &lt;<span class="v">input</span>
+          className=<span class="s">"form-control"</span>
+          placeholder=<span class="s">"Filtrar por nombre"</span>
+          value={filtro}
+          onChange={(e) =&gt; setFiltro(e.target.value)}
+        /&gt;
+        &lt;<span class="v">button</span> className=<span class="s">"btn btn-primary"</span> onClick={() =&gt; onBuscar(filtro)}&gt;Buscar&lt;/<span class="v">button</span>&gt;
+        &lt;<span class="v">button</span> className=<span class="s">"btn btn-success"</span> onClick={onNuevo}&gt;Nuevo&lt;/<span class="v">button</span>&gt;
+      &lt;/<span class="v">div</span>&gt;
+
+      &lt;<span class="v">table</span> className=<span class="s">"table table-striped align-middle"</span>&gt;
+        &lt;<span class="v">thead</span>&gt;
+          &lt;<span class="v">tr</span>&gt;
+            &lt;<span class="v">th</span>&gt;Nombre&lt;/<span class="v">th</span>&gt;
+            &lt;<span class="v">th</span>&gt;Precio&lt;/<span class="v">th</span>&gt;
+            &lt;<span class="v">th</span>&gt;Stock&lt;/<span class="v">th</span>&gt;
+            &lt;<span class="v">th</span> className=<span class="s">"text-end"</span>&gt;Acciones&lt;/<span class="v">th</span>&gt;
+          &lt;/<span class="v">tr</span>&gt;
+        &lt;/<span class="v">thead</span>&gt;
+        &lt;<span class="v">tbody</span>&gt;
+        {articulos.<span class="g">map</span>((a) =&gt; (
+          &lt;<span class="v">tr</span> key={a.id}&gt;
+            &lt;<span class="v">td</span>&gt;{a.nombre}&lt;/<span class="v">td</span>&gt;
+            &lt;<span class="v">td</span>&gt;{formatearPrecio(a.precio)}&lt;/<span class="v">td</span>&gt;
+            &lt;<span class="v">td</span>&gt;{a.stock}&lt;/<span class="v">td</span>&gt;
+            &lt;<span class="v">td</span> className=<span class="s">"text-end"</span>&gt;
+              &lt;<span class="v">button</span> className=<span class="s">"btn btn-sm btn-info me-1"</span> onClick={() =&gt; onVer(a)}&gt;Ver&lt;/<span class="v">button</span>&gt;
+              &lt;<span class="v">button</span> className=<span class="s">"btn btn-sm btn-warning me-1"</span> onClick={() =&gt; onEditar(a)}&gt;Editar&lt;/<span class="v">button</span>&gt;
+              &lt;<span class="v">button</span> className=<span class="s">"btn btn-sm btn-danger"</span> onClick={() =&gt; onEliminar(a.id)}&gt;Eliminar&lt;/<span class="v">button</span>&gt;
+            &lt;/<span class="v">td</span>&gt;
+          &lt;/<span class="v">tr</span>&gt;
+        ))}
+        &lt;/<span class="v">tbody</span>&gt;
+      &lt;/<span class="v">table</span>&gt;
+    &lt;/<span class="v">div</span>&gt;
+  );
+}
+<span class="k">export default</span> ArticulosListado;</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><strong>Estado local vs estado elevado:</strong> el texto del filtro es asunto exclusivo del Listado, así que vive <em>local</em> con su propio <code>useState</code>. La lista de artículos, en cambio, es compartida y vive en el padre. No todo se eleva: solo lo que se comparte.</div>
+      <div class="bubble amber"><strong>El filtro se ejecuta contra el backend:</strong> "Buscar" no filtra en memoria; invoca <code>onBuscar(filtro)</code>, y el padre pide al backend la lista filtrada por nombre. El filtro arranca vacío → trae todos.</div>
+      <div class="bubble cyan"><strong>key en map:</strong> cada fila usa <code>key={a.id}</code> para que React identifique los elementos de la lista y actualice solo lo que cambió.</div>
+      <div class="bubble"><strong>Ver vs Editar:</strong> ambos seleccionan el mismo artículo, pero <code>onVer</code> lo abre en modo lectura y <code>onEditar</code> en modo formulario. El padre decide el modo; el hijo solo avisa cuál acción se pidió.</div>
+      <div class="bubble amber"><strong>Formato de precio:</strong> <code>toLocaleString("es-AR")</code> agrupa los miles con punto según la convención argentina: <code>15000</code> se muestra como <code>$15.000</code>. Es solo presentación; el estado guarda el número crudo.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide" data-i="18">
+  <div class="eyebrow">Hijo 2 · formulario controlado</div>
+  <h2 class="stitle">ArticulosDetalle: alta, edición y consulta</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">components/ArticulosDetalle.jsx</div>
+<pre><span class="k">import</span> { useState, useEffect } <span class="k">from</span> <span class="s">"react"</span>;
+
+<span class="k">function</span> <span class="g">ArticulosDetalle</span>({ articulo, modo, onGuardar, onCancelar }) {
+  <span class="c">// Estado local del formulario controlado</span>
+  <span class="k">const</span> [form, setForm] = <span class="g">useState</span>(articulo);
+
+  <span class="c">// Si cambia el artículo seleccionado, sincronizar el form</span>
+  <span class="g">useEffect</span>(() =&gt; { <span class="g">setForm</span>(articulo); }, [articulo]);
+
+  <span class="k">const</span> soloLectura = modo === <span class="s">"ver"</span>; <span class="c">// deshabilita inputs</span>
+
+  <span class="k">const</span> <span class="g">handleChange</span> = (e) =&gt;
+    <span class="g">setForm</span>({ ...form, [e.target.name]: e.target.value });
+
+  <span class="k">const</span> <span class="g">handleSubmit</span> = (e) =&gt; {
+    e.<span class="g">preventDefault</span>();
+    <span class="g">onGuardar</span>(form);
+  };
+
+  <span class="k">return</span> (
+    &lt;<span class="v">form</span> className=<span class="s">"card card-body mt-3"</span> onSubmit={handleSubmit}&gt;
+      &lt;<span class="v">h2</span> className=<span class="s">"h5 mb-3"</span>&gt;Detalle del artículo&lt;/<span class="v">h2</span>&gt;
+      &lt;<span class="v">div</span> className=<span class="s">"mb-3"</span>&gt;
+        &lt;<span class="v">label</span> className=<span class="s">"form-label"</span>&gt;Nombre&lt;/<span class="v">label</span>&gt;
+        &lt;<span class="v">input</span> className=<span class="s">"form-control"</span> name=<span class="s">"nombre"</span> value={form.nombre}
+               onChange={handleChange} disabled={soloLectura} /&gt;
+      &lt;/<span class="v">div</span>&gt;
+      &lt;<span class="v">div</span> className=<span class="s">"row"</span>&gt;
+        &lt;<span class="v">div</span> className=<span class="s">"col mb-3"</span>&gt;
+          &lt;<span class="v">label</span> className=<span class="s">"form-label"</span>&gt;Precio&lt;/<span class="v">label</span>&gt;
+          &lt;<span class="v">input</span> className=<span class="s">"form-control"</span> name=<span class="s">"precio"</span> value={form.precio}
+                 onChange={handleChange} disabled={soloLectura} /&gt;
+        &lt;/<span class="v">div</span>&gt;
+        &lt;<span class="v">div</span> className=<span class="s">"col mb-3"</span>&gt;
+          &lt;<span class="v">label</span> className=<span class="s">"form-label"</span>&gt;Stock&lt;/<span class="v">label</span>&gt;
+          &lt;<span class="v">input</span> className=<span class="s">"form-control"</span> name=<span class="s">"stock"</span> value={form.stock}
+                 onChange={handleChange} disabled={soloLectura} /&gt;
+        &lt;/<span class="v">div</span>&gt;
+      &lt;/<span class="v">div</span>&gt;
+      &lt;<span class="v">div</span> className=<span class="s">"d-flex gap-2"</span>&gt;
+        {!soloLectura &amp;&amp; (
+          &lt;<span class="v">button</span> className=<span class="s">"btn btn-success"</span> type=<span class="s">"submit"</span>&gt;Guardar&lt;/<span class="v">button</span>&gt;
+        )}
+        &lt;<span class="v">button</span> className=<span class="s">"btn btn-secondary"</span> type=<span class="s">"button"</span> onClick={onCancelar}&gt;
+          {soloLectura ? <span class="s">"Cerrar"</span> : <span class="s">"Cancelar"</span>}
+        &lt;/<span class="v">button</span>&gt;
+      &lt;/<span class="v">div</span>&gt;
+    &lt;/<span class="v">form</span>&gt;
+  );
+}
+<span class="k">export default</span> ArticulosDetalle;</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><strong>Formulario controlado:</strong> cada <code>input</code> toma su <code>value</code> del estado y lo actualiza en <code>onChange</code>. El estado de React es la <em>única fuente de verdad</em>: el DOM nunca tiene un valor que React no conozca.</div>
+      <div class="bubble amber"><strong>Un handleChange para todos:</strong> usando <code>name</code> en cada input y <code>[e.target.name]</code> en el setter, un solo manejador actualiza cualquier campo. El patrón escala sin multiplicar funciones.</div>
+      <div class="bubble cyan"><strong>useEffect con <code>[articulo]</code>:</strong> cuando el padre cambia el seleccionado (otro artículo o un alta vacía), este efecto resincroniza el formulario. La dependencia hace que se ejecute cada vez que <code>articulo</code> cambia.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 16 -->
+<section class="slide" data-i="19">
+  <div class="eyebrow">El viaje completo de un dato</div>
+  <h2 class="stitle">Qué pasa al hacer clic en "Editar"</h2>
+  <div class="grid g4">
+    <div class="card"><div class="ct accent-green">1 · Hijo Listado</div><div class="cd">El usuario hace clic → se invoca <code>onEditar(a)</code>.</div></div>
+    <div class="card"><div class="ct accent-blue">2 · Padre</div><div class="cd"><code>editar</code> fija <code>modo="editar"</code> y hace <code>setSeleccionado(a)</code>.</div></div>
+    <div class="card"><div class="ct accent-violet">3 · Props bajan</div><div class="cd"><code>articulo</code> y <code>modo</code> llegan al Detalle.</div></div>
+    <div class="card"><div class="ct accent-amber">4 · Hijo Detalle</div><div class="cd">El useEffect carga el form y muestra los datos para editar.</div></div>
+  </div>
+  <div class="bubble"><strong>El ciclo se cierra al guardar:</strong> el Detalle invoca <code>onGuardar(form)</code> → el padre llama al servicio (PUT o POST) → recarga la lista → el Listado recibe la lista nueva por props. Toda la coordinación pasa por el padre, sin que los hermanos se hablen directamente.</div>
+</section>
+
+<!-- 17 -->
+<section class="slide" data-i="20">
+  <div class="eyebrow">Demo interactiva</div>
+  <h2 class="stitle">Probemos la app en el navegador</h2>
+  <p class="lead">Simulación del flujo real. Navegá por el menú, filtrá, seleccioná un artículo y observá cómo el detalle se sincroniza. Es la misma lógica del código anterior.</p>
+  <div class="mini-browser">
+    <div class="mini-top">
+      <div class="mini-dots"><i></i><i></i><i></i></div>
+      <div class="mini-url" id="demoUrl">http://localhost:5173/articulos</div>
+    </div>
+    <div class="app-menu">
+      <button data-page="home">Home</button>
+      <button data-page="acerca">Acerca</button>
+      <button data-page="articulos" class="active">Artículos</button>
+    </div>
+    <div class="app-body" id="demoBody"></div>
+    <div class="app-foot">DDS · UTN FRC — Tutorial router y formularios</div>
+  </div>
+</section>
+
+<!-- 18 -->
+<section class="slide" data-i="21">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Ideas clave para llevarse</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct accent-blue">Páginas vs componentes</div><div class="cd"><code>/pages</code> orquesta y rutea; <code>/components</code> resuelve piezas de UI reutilizables.</div></div>
+    <div class="card"><div class="ct accent-green">Elevación de estado</div><div class="cd">El dato compartido vive en el ancestro común. Datos abajo, eventos arriba.</div></div>
+    <div class="card"><div class="ct accent-violet">Formulario controlado</div><div class="cd">El estado de React es la fuente de verdad; un solo handleChange escala.</div></div>
+    <div class="card"><div class="ct accent-amber">useEffect para cargar</div><div class="cd"><code>[]</code> carga al montar; <code>[dep]</code> reacciona a cambios.</div></div>
+  </div>
+  <div class="bubble cyan"><strong>Sin Context ni Outlet:</strong> con dos hijos y un padre cercano, las props y callbacks alcanzan de sobra. Context se reserva para datos globales que cruzan muchos niveles; Outlet, para layouts con rutas anidadas. Acá no hacían falta.</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">‹</button>
+  <span id="num">1 / 21</span>
+  <button id="next">›</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const progress = document.getElementById('progress');
+const num = document.getElementById('num');
+let current = 0;
+function showSlide(nextIndex) {
+  if (nextIndex < 0 || nextIndex >= slides.length) return;
+  slides[current].classList.remove('active');
+  slides[current].classList.add('out');
+  current = nextIndex;
+  slides[current].classList.remove('out');
+  slides[current].classList.add('active');
+  progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+  num.textContent = `${current + 1} / ${slides.length}`;
+}
+document.getElementById('prev').addEventListener('click', () => showSlide(current - 1));
+document.getElementById('next').addEventListener('click', () => showSlide(current + 1));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') showSlide(current + 1);
+  if (e.key === 'ArrowLeft') showSlide(current - 1);
+});
+progress.style.width = `${(1 / slides.length) * 100}%`;
+num.textContent = `1 / ${slides.length}`;
+
+/* ===== Demo interactiva (slide 17) ===== */
+let articulos = [
+  { id: 1, nombre: "Teclado mecánico", precio: 25000, stock: 12 },
+  { id: 2, nombre: "Mouse inalámbrico", precio: 14000, stock: 30 },
+  { id: 3, nombre: "Monitor 24\"", precio: 180000, stock: 5 },
+  { id: 4, nombre: "Notebook 14\"", precio: 950000, stock: 3 },
+];
+let nextId = 5;
+let seleccionado = null;
+let modoDetalle = "editar"; // "ver" | "editar"
+let page = "articulos";
+let filtro = "";
+
+const fmtPrecio = (n) => "$" + Number(n || 0).toLocaleString('es-AR');
+const body = document.getElementById('demoBody');
+const urlEl = document.getElementById('demoUrl');
+
+function setPage(p){
+  page = p; seleccionado = null;
+  document.querySelectorAll('.app-menu button').forEach(b =>
+    b.classList.toggle('active', b.dataset.page === p));
+  urlEl.textContent = `http://localhost:5173/${p === 'home' ? '' : p}`;
+  render();
+}
+document.querySelectorAll('.app-menu button').forEach(b =>
+  b.addEventListener('click', () => setPage(b.dataset.page)));
+
+function render(){
+  if(page === 'home'){
+    body.innerHTML = `<h3>Bienvenido</h3><p style="color:var(--muted);margin-top:8px">App de ejemplo para la clase de DDS.</p>`;
+    return;
+  }
+  if(page === 'acerca'){
+    body.innerHTML = `<h3>Acerca</h3><p style="color:var(--muted);margin-top:8px">Demostración de CRUD con React.</p>`;
+    return;
+  }
+  // Página Artículos: Listado + (Detalle condicional)
+  const lista = articulos.filter(a =>
+    a.nombre.toLowerCase().includes(filtro.toLowerCase()));
+  let html = `
+    <div class="filter-row">
+      <input id="fInput" placeholder="Filtrar por nombre" value="${filtro}">
+      <button id="fBuscar" class="primary">Buscar</button>
+      <button id="fNuevo">Nuevo</button>
+    </div>
+    <table class="demo-table">
+      <thead><tr><th>Nombre</th><th>Precio</th><th>Stock</th><th>Acciones</th></tr></thead>
+      <tbody>`;
+  if(lista.length === 0){
+    html += `<tr><td colspan="4" style="color:var(--muted)">Sin resultados</td></tr>`;
+  }
+  lista.forEach(a => {
+    html += `<tr>
+      <td>${a.nombre}</td>
+      <td>${fmtPrecio(a.precio)}</td>
+      <td>${a.stock}</td>
+      <td class="row-actions">
+        <button data-ver="${a.id}">Ver</button>
+        <button data-edit="${a.id}">Editar</button>
+        <button data-del="${a.id}">Eliminar</button>
+      </td></tr>`;
+  });
+  html += `</tbody></table>`;
+
+  if(seleccionado){
+    const soloLectura = modoDetalle === "ver";
+    const tag = soloLectura ? "Consulta · solo lectura"
+              : (seleccionado.id ? "Edición · PUT" : "Alta · POST");
+    const dis = soloLectura ? "disabled" : "";
+    html += `
+      <div class="detalle-box">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <strong>Detalle del artículo</strong>
+          <span class="tag-modo">${tag}</span>
+        </div>
+        <div class="frow">
+          <div><label>Nombre</label><input id="dNombre" value="${seleccionado.nombre ?? ''}" ${dis}></div>
+          <div><label>Precio</label><input id="dPrecio" value="${seleccionado.precio ?? ''}" ${dis}></div>
+          <div><label>Stock</label><input id="dStock" value="${seleccionado.stock ?? ''}" ${dis}></div>
+        </div>
+        <div class="btns">
+          ${soloLectura ? "" : `<button class="save" id="dGuardar">Guardar</button>`}
+          <button class="cancel" id="dCancelar">${soloLectura ? "Cerrar" : "Cancelar"}</button>
+        </div>
+      </div>`;
+  }
+  body.innerHTML = html;
+  wire();
+}
+
+function wire(){
+  const fInput = document.getElementById('fInput');
+  if(fInput){
+    fInput.oninput = e => { filtro = e.target.value; }; // estado local del filtro
+    document.getElementById('fBuscar').onclick = () => render(); // "buscar" aplica el filtro
+    document.getElementById('fNuevo').onclick = () => {
+      modoDetalle = "editar";
+      seleccionado = { nombre: "", precio: "", stock: "" }; render();
+    };
+  }
+  document.querySelectorAll('[data-ver]').forEach(b =>
+    b.onclick = () => { modoDetalle = "ver"; seleccionado = { ...articulos.find(a => a.id == b.dataset.ver) }; render(); });
+  document.querySelectorAll('[data-edit]').forEach(b =>
+    b.onclick = () => { modoDetalle = "editar"; seleccionado = { ...articulos.find(a => a.id == b.dataset.edit) }; render(); });
+  document.querySelectorAll('[data-del]').forEach(b =>
+    b.onclick = () => { articulos = articulos.filter(a => a.id != b.dataset.del); seleccionado = null; render(); });
+
+  if(seleccionado && modoDetalle === "editar"){
+    const get = id => document.getElementById(id).value;
+    document.getElementById('dGuardar').onclick = () => {
+      const art = {
+        ...seleccionado,
+        nombre: get('dNombre'),
+        precio: Number(get('dPrecio')) || 0,
+        stock: Number(get('dStock')) || 0,
+      };
+      if(art.id){
+        articulos = articulos.map(a => a.id === art.id ? art : a); // PUT
+      } else {
+        articulos.push({ ...art, id: nextId++ }); // POST
+      }
+      seleccionado = null; render();
+    };
+  }
+  const cancelBtn = document.getElementById('dCancelar');
+  if(cancelBtn) cancelBtn.onclick = () => { seleccionado = null; render(); };
+}
+
+render();
+</script>
+
+</body>
+</html>

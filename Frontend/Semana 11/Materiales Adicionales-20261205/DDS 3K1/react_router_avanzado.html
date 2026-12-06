@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · React Router + React Avanzado</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.09);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --coral:#ff9f7a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:46px 62px 76px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .35s ease, transform .35s ease;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{
+  position:relative; font-size:clamp(2.7rem, 7vw, 5rem); line-height:.98;
+  font-weight:900; margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.08rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.2rem; line-height:1.14; margin-bottom:22px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1050px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;
+}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}
+.card .cd{font-size:.88rem; color:var(--muted); line-height:1.55}
+.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}
+.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px;
+  padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.78rem; line-height:1.55; max-height:54vh;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}.r{color:#fca5a5}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:4px 10px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 6px 0 0; border:1px solid var(--line); color:var(--muted)}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.compare .box{border-radius:16px; padding:18px; border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.86rem}
+.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 4px}
+.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 12px}
+.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.timeline{display:flex; flex-direction:column; gap:12px}
+.timeline .row{display:grid; grid-template-columns:90px 1fr; gap:14px; align-items:start}
+.timeline .yr{font-family:var(--mono); background:var(--surf2); color:var(--blue); padding:6px 10px; border-radius:999px; text-align:center; font-size:12px; border:1px solid var(--line)}
+.timeline .desc{background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px 16px; line-height:1.5}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.82rem}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)} .accent-pink{color:var(--pink)} .accent-coral{color:var(--coral)}
+
+.flow{display:grid; grid-template-columns:1fr 34px 1.1fr 34px 1fr; gap:12px; align-items:center}
+.flow .lane{background:var(--surf); border:1px solid var(--line); border-radius:16px; padding:18px; min-height:270px}
+.flow .lane h3{font-size:1rem; margin-bottom:12px}
+.flow .arrow{text-align:center; color:var(--cyan); font-family:var(--mono); font-size:1.5rem}
+.layer{background:#0b1120;border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;font-family:var(--mono);font-size:.8rem;line-height:1.45}
+.layer small{display:block;color:var(--muted);font-family:var(--sans);font-size:.76rem;margin-top:4px}
+.http-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.http-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surf)}
+.http-card .method{font-family:var(--mono);font-weight:800;font-size:1.25rem;margin-bottom:8px}
+.http-card.post .method{color:var(--green)} .http-card.get .method{color:var(--blue)} .http-card.put .method{color:var(--amber)} .http-card.delete .method{color:var(--coral)}
+.status-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.status{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px}
+.status .num{font-family:var(--mono);font-size:1.65rem;font-weight:900;display:block;margin-bottom:4px}
+.status.ok .num{color:var(--green)} .status.warn .num{color:var(--amber)} .status.err .num{color:var(--red)}
+.filetree{font-family:var(--mono);background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px;line-height:1.65;font-size:.88rem}
+.filetree .dir{color:var(--green)} .filetree .key{color:var(--blue)} .filetree .note{color:var(--muted);font-family:var(--sans)}
+#nav{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;
+}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--cyan)}
+#num{font-family:var(--mono); color:var(--muted); min-width:52px; text-align:center; font-size:11px}
+
+/* Demo */
+.demo-shell{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.demo-panel{background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px}
+.demo-panel h3{margin-bottom:12px}
+.demo-panel label{display:block;color:var(--muted);font-size:.78rem;margin:10px 0 5px}
+.demo-panel input{width:100%;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt)}
+.demo-panel button{margin-top:12px;border:none;border-radius:10px;padding:10px 12px;background:var(--blue);color:#06101e;font-weight:800;cursor:pointer}
+.demo-panel button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line);margin-left:8px}
+.demo-log{font-family:var(--mono);font-size:.76rem;line-height:1.55;max-height:170px;overflow:auto;background:#060a13;border:1px solid var(--line);border-radius:12px;padding:12px;color:#cfe7ff}
+.demo-table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:.82rem}
+.demo-table td,.demo-table th{padding:10px 10px;background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.demo-table th{color:var(--muted);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-align:left}
+.demo-table td:first-child,.demo-table th:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.demo-table td:last-child,.demo-table th:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.row-actions button{background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 8px;cursor:pointer;margin-right:4px}
+.row-actions button:hover{border-color:var(--cyan)}
+.badge-status{font-family:var(--mono);padding:3px 8px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:var(--green);font-size:.72rem}
+
+@media (max-width: 1100px){
+  .g4,.g3,.g2,.compare,.http-grid,.status-grid,.demo-shell{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  .flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg)}
+  h2.stitle{font-size:1.8rem}
+  .slide{padding:34px 28px 80px; overflow:auto}
+  html,body{overflow:auto}
+}
+
+
+.route-map{font-family:var(--mono);background:#0b1120;border:1px solid var(--line);border-radius:18px;padding:20px;line-height:1.7;font-size:.9rem;color:#dbeafe}
+.route-map .path{color:var(--cyan)} .route-map .comp{color:var(--green)} .route-map .param{color:var(--amber)}
+.diagram-line{display:grid;grid-template-columns:1fr 46px 1fr 46px 1fr;gap:12px;align-items:center;margin-top:10px}
+.node{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:center;min-height:112px;display:flex;flex-direction:column;justify-content:center}
+.node strong{display:block;margin-bottom:6px}.node span{color:var(--muted);font-size:.85rem;line-height:1.45}.arrowbig{text-align:center;color:var(--cyan);font-family:var(--mono);font-size:1.8rem}
+.demo-route{display:grid;grid-template-columns:360px 1fr;gap:16px;align-items:stretch}.mini-browser{background:#0b1120;border:1px solid var(--line);border-radius:18px;overflow:hidden}.mini-top{display:flex;gap:8px;align-items:center;padding:12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}.mini-url{font-family:var(--mono);font-size:.82rem;background:#060a13;border:1px solid var(--line);border-radius:999px;padding:8px 12px;flex:1;color:var(--cyan)}.mini-body{padding:18px;min-height:240px}.mini-body h3{margin-bottom:10px}.mini-body p{color:var(--muted);line-height:1.5}.route-buttons button,.form-row button{border:1px solid var(--line);background:var(--surf2);color:var(--txt);border-radius:10px;padding:9px 10px;margin:4px;cursor:pointer}.route-buttons button:hover,.form-row button:hover{border-color:var(--cyan)}
+.form-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.form-row input{background:#0b1120;border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--txt);min-width:200px}.context-preview{border:1px solid var(--line);border-radius:16px;padding:16px;background:#0b1120;min-height:90px}.chip{display:inline-block;font-family:var(--mono);font-size:.73rem;color:var(--cyan);border:1px solid rgba(86,224,255,.25);border-radius:999px;padding:4px 9px;margin:2px 4px 2px 0;background:rgba(86,224,255,.06)}
+@media(max-width:1100px){.diagram-line,.demo-route{grid-template-columns:1fr}.arrowbig{transform:rotate(90deg)}}
+
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+<section class="slide cover active" data-i="1">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">React Router +<br>React Avanzado</div>
+  <p>Rutas, navegación, comunicación entre componentes, Context y formularios</p>
+  <div class="meta">React Router y React avanzado</div>
+</section>
+<section class="slide" data-i="2">
+  <div class="eyebrow">Objetivo</div>
+  <h2 class="stitle">Construir interfaces React más navegables y conectadas</h2>
+  <p class="lead">La clase une dos capacidades centrales: navegar entre pantallas sin recargar la aplicación y compartir información entre componentes sin perder claridad.</p>
+  <div class="grid g2">
+    <div class="card"><div class="icon">🧭</div><div class="ct">React Router</div><div class="cd">Definir rutas, enlaces, parámetros dinámicos y redirecciones dentro de una SPA.</div></div>
+    <div class="card"><div class="icon">🧩</div><div class="ct">Props y callbacks</div><div class="cd">Enviar datos hacia componentes hijos y recibir eventos desde ellos.</div></div>
+    <div class="card"><div class="icon">🌐</div><div class="ct">Context API</div><div class="cd">Compartir datos globales como usuario, tema o idioma sin prop drilling.</div></div>
+    <div class="card"><div class="icon">📝</div><div class="ct">Formularios</div><div class="cd">Manejar inputs controlados, eventos y estado local de manera escalable.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Pregunta guía: <strong>¿cómo viaja la información cuando el usuario navega, escribe o dispara una acción?</strong></div>
+</section>
+<section class="slide" data-i="3">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">1. Ruteo del lado cliente</div><div class="cd">BrowserRouter, Routes, Route, Link y navegación sin recarga.</div></div>
+    <div class="card"><div class="ct">2. Rutas dinámicas y anidadas</div><div class="cd">Parámetros con <code>:id</code>, <code>useParams</code> y layouts con <code>Outlet</code>.</div></div>
+    <div class="card"><div class="ct">3. Navegación programática</div><div class="cd"><code>useNavigate</code>, <code>Navigate</code>, <code>useLocation</code> y rutas protegidas.</div></div>
+    <div class="card"><div class="ct">4. Comunicación entre componentes</div><div class="cd">Props, callbacks y Context como mecanismos de intercambio de datos.</div></div>
+    <div class="card"><div class="ct">5. Formularios React</div><div class="cd">Estado, eventos, validación y comparación controlado/no controlado.</div></div>
+    <div class="card"><div class="ct">6. Ejercicios integradores</div><div class="cd">Combinar rutas, context y formularios en una mini aplicación.</div></div>
+  </div>
+</section>
+<section class="slide" data-i="4">
+  <div class="eyebrow">React Router</div>
+  <h2 class="stitle">¿Por qué ruteo del lado del cliente?</h2>
+  <p class="lead">En una SPA, el navegador actualiza la URL y React decide qué componente mostrar. No hace falta pedir un documento HTML nuevo al servidor para cada pantalla.</p>
+  <div class="diagram-line">
+    <div class="node"><strong>Click del usuario</strong><span>Selecciona un enlace o acción de navegación.</span></div>
+    <div class="arrowbig">→</div>
+    <div class="node"><strong>URL cambia</strong><span>React Router interpreta la ruta actual.</span></div>
+    <div class="arrowbig">→</div>
+    <div class="node"><strong>Componente nuevo</strong><span>Se renderiza la vista correspondiente.</span></div>
+  </div>
+  <div class="grid g2" style="margin-top:18px">
+    <div class="card"><div class="ct accent-blue">Más fluidez</div><div class="cd">Evita recargar toda la página y mantiene una experiencia más rápida.</div></div>
+    <div class="card"><div class="ct accent-green">Más dinamismo</div><div class="cd">Permite transiciones, layouts persistentes y navegación integrada al estado.</div></div>
+  </div>
+</section>
+<section class="slide" data-i="5">
+  <div class="eyebrow">Setup</div>
+  <h2 class="stitle">Instalar e importar React Router</h2>
+  <p class="lead">Para habilitar rutas en React usamos el paquete <code>react-router-dom</code> y envolvemos la aplicación con <code>BrowserRouter</code>.</p>
+  <div class="two-col">
+    <div class="col"><div class="code-tab">terminal</div><pre>npm install react-router-dom</pre>
+      <div class="code-tab" style="margin-top:14px">App.jsx</div><pre><span class="k">import</span> { BrowserRouter, Routes, Route } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> App() {
+  <span class="k">return</span> (
+    &lt;BrowserRouter&gt;
+      &lt;Routes&gt;
+        &lt;Route path=<span class="s">"/"</span> element={'{'}&lt;Home /&gt;{'}'} /&gt;
+      &lt;/Routes&gt;
+    &lt;/BrowserRouter&gt;
+  );
+}</pre></div>
+    <div class="col"><div class="grid g1"><div class="card"><div class="ct accent-blue">BrowserRouter</div><div class="cd">Activa el ruteo en el navegador y coordina los cambios de URL.</div></div><div class="card"><div class="ct accent-green">Routes</div><div class="cd">Agrupa las rutas y renderiza la que coincide con la URL actual.</div></div><div class="card"><div class="ct accent-amber">Route</div><div class="cd">Asocia un <code>path</code> con el componente que debe mostrarse.</div></div></div></div>
+  </div>
+</section>
+<section class="slide" data-i="6">
+  <div class="eyebrow">Rutas base</div>
+  <h2 class="stitle">Definir pantallas con Route y navegar con Link</h2>
+  <div class="two-col">
+    <div class="col"><div class="code-tab">configuración de rutas</div><pre>&lt;Routes&gt;
+  &lt;Route path=<span class="s">"/"</span> element={'{'}&lt;Inicio /&gt;{'}'} /&gt;
+  &lt;Route path=<span class="s">"/acerca"</span> element={'{'}&lt;Acerca /&gt;{'}'} /&gt;
+  &lt;Route path=<span class="s">"/contacto"</span> element={'{'}&lt;Contacto /&gt;{'}'} /&gt;
+  &lt;Route path=<span class="s">"*"</span> element={'{'}&lt;Error404 /&gt;{'}'} /&gt;
+&lt;/Routes&gt;
+
+&lt;Link to=<span class="s">"/contacto"</span>&gt;Contacto&lt;/Link&gt;</pre></div>
+    <div class="col"><div class="route-map"><span class="path">/</span> → <span class="comp">Inicio</span><br><span class="path">/acerca</span> → <span class="comp">Acerca</span><br><span class="path">/contacto</span> → <span class="comp">Contacto</span><br><span class="path">*</span> → <span class="comp">Error404</span></div><div class="quote" style="margin-top:16px">Una ruta comodín <code>*</code> permite capturar URLs inexistentes y mostrar una pantalla de error.</div></div>
+  </div>
+</section>
+<section class="slide" data-i="7">
+  <div class="eyebrow">Rutas dinámicas</div>
+  <h2 class="stitle">Parámetros de URL con useParams</h2>
+  <p class="lead">Los segmentos dinámicos permiten que una misma pantalla se reutilice para distintos recursos: productos, usuarios, artículos o detalles.</p>
+  <div class="two-col">
+    <div class="col"><div class="code-tab">ruta dinámica</div><pre>&lt;Route path=<span class="s">"/productos/:categoria/:id"</span> element={'{'}&lt;Producto /&gt;{'}'} /&gt;
+
+<span class="k">import</span> { useParams } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> Producto() {
+  <span class="k">const</span> { categoria, id } = useParams();
+  <span class="k">return</span> &lt;p&gt;{'{'}categoria{'}'} · {'{'}id{'}'}&lt;/p&gt;;
+}</pre></div>
+    <div class="col"><div class="route-map"><span class="path">/productos/</span><span class="param">electronica</span><span class="path">/</span><span class="param">1</span><br><br>categoria = <span class="param">"electronica"</span><br>id = <span class="param">"1"</span></div><div class="card" style="margin-top:16px"><div class="ct accent-green">Idea clave</div><div class="cd"><code>useParams()</code> devuelve un objeto cuyas claves coinciden con los nombres definidos en la ruta.</div></div></div>
+  </div>
+</section>
+<section class="slide" data-i="8">
+  <div class="eyebrow">Rutas jerárquicas</div>
+  <h2 class="stitle">Rutas anidadas y Outlet</h2>
+  <p class="lead">Cuando una sección comparte layout, menú o encabezado, conviene crear una ruta padre y renderizar las subrutas dentro de <code>&lt;Outlet /&gt;</code>.</p>
+  <div class="two-col">
+    <div class="col"><div class="code-tab">App.jsx</div><pre>&lt;Route path=<span class="s">"/admin"</span> element={'{'}&lt;Admin /&gt;{'}'}&gt;
+  &lt;Route path=<span class="s">"usuarios"</span> element={'{'}&lt;Usuarios /&gt;{'}'} /&gt;
+  &lt;Route path=<span class="s">"configuracion"</span> element={'{'}&lt;Configuracion /&gt;{'}'} /&gt;
+&lt;/Route&gt;</pre><div class="code-tab" style="margin-top:14px">Admin.jsx</div><pre>&lt;nav&gt;
+  &lt;Link to=<span class="s">"usuarios"</span>&gt;Usuarios&lt;/Link&gt;
+  &lt;Link to=<span class="s">"configuracion"</span>&gt;Configuración&lt;/Link&gt;
+&lt;/nav&gt;
+&lt;Outlet /&gt;</pre></div>
+    <div class="col"><div class="route-map"><span class="path">/admin</span> → <span class="comp">Admin layout</span><br>├── <span class="path">usuarios</span> → <span class="comp">Usuarios</span><br>└── <span class="path">configuracion</span> → <span class="comp">Configuracion</span></div><div class="quote" style="margin-top:16px"><code>Outlet</code> es el lugar donde se inserta la ruta hija activa.</div></div>
+  </div>
+</section>
+<section class="slide" data-i="9">
+  <div class="eyebrow">Navegación programática</div>
+  <h2 class="stitle">useNavigate, Navigate y useLocation</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">➡️</div><div class="ct">useNavigate</div><div class="cd">Devuelve una función para navegar desde código: después de guardar, borrar o iniciar sesión.</div></div>
+    <div class="card"><div class="icon">🔒</div><div class="ct">Navigate</div><div class="cd">Componente útil para redireccionar declarativamente según una condición.</div></div>
+    <div class="card"><div class="icon">📍</div><div class="ct">useLocation</div><div class="cd">Permite conocer la ruta actual y guardar desde dónde venía el usuario.</div></div>
+  </div>
+  <div class="two-col" style="margin-top:18px"><div class="col"><div class="code-tab">login exitoso</div><pre><span class="k">const</span> location = useLocation();
+<span class="k">const</span> navigate = useNavigate();
+<span class="k">const</span> from = location.state?.from?.pathname || <span class="s">"/"</span>;
+
+<span class="k">function</span> handleLogin() {
+  navigate(from, { replace: <span class="k">true</span> });
+}</pre></div><div class="col"><div class="code-tab">ruta protegida</div><pre><span class="k">function</span> RutaProtegida({ usuario, children }) {
+  <span class="k">const</span> location = useLocation();
+  <span class="k">if</span> (!usuario) {
+    <span class="k">return</span> &lt;Navigate to=<span class="s">"/login"</span> state={'{'}{'{'} from: location {'}'}{'}'} replace /&gt;;
+  }
+  <span class="k">return</span> children;
+}</pre></div></div>
+</section>
+<section class="slide" data-i="10">
+  <div class="eyebrow">Demo conceptual</div>
+  <h2 class="stitle">Mini navegador de rutas</h2>
+  <div class="demo-route">
+    <div class="demo-panel"><h3>Probá una URL</h3><div class="route-buttons"><button data-route="/">/</button><button data-route="/productos">/productos</button><button data-route="/productos/42">/productos/42</button><button data-route="/admin/usuarios">/admin/usuarios</button><button data-route="/no-existe">/no-existe</button></div><p class="footer-note">Simula cómo React Router decide qué componente mostrar para cada ruta.</p></div>
+    <div class="mini-browser"><div class="mini-top"><span>🔴</span><span>🟡</span><span>🟢</span><div id="routeUrl" class="mini-url">http://localhost:5173/</div></div><div id="routeView" class="mini-body"><h3>Inicio</h3><p>Página principal de la aplicación.</p></div></div>
+  </div>
+</section>
+<section class="slide" data-i="11">
+  <div class="eyebrow">React Avanzado</div>
+  <h2 class="stitle">Comunicación entre componentes</h2>
+  <p class="lead">Los componentes forman un árbol. La información puede bajar del padre al hijo, subir mediante callbacks o compartirse globalmente con Context.</p>
+  <div class="diagram-line">
+    <div class="node"><strong>Padre → Hijo</strong><span>Datos mediante <code>props</code>.</span></div>
+    <div class="arrowbig">⇄</div>
+    <div class="node"><strong>Hijo → Padre</strong><span>Eventos mediante funciones callback.</span></div>
+    <div class="arrowbig">+</div>
+    <div class="node"><strong>Global</strong><span>Datos compartidos con <code>Context</code>.</span></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Elegir bien el mecanismo evita componentes acoplados y props innecesarias en niveles intermedios.</div>
+</section>
+<section class="slide" data-i="12">
+  <div class="eyebrow">Props</div>
+  <h2 class="stitle">Padre a hijo: pasar datos como atributos</h2>
+  <div class="two-col"><div class="col"><div class="code-tab">ListaTareas.jsx</div><pre><span class="k">function</span> ListaTareas() {
+  <span class="k">const</span> tareas = [<span class="s">"Estudiar"</span>, <span class="s">"Practicar"</span>];
+
+  <span class="k">return</span> (
+    &lt;ul&gt;
+      {'{'}tareas.map((tarea, index) =&gt; (
+        &lt;Tarea key={'{'}index{'}'} titulo={'{'}tarea{'}'} /&gt;
+      )){'}'}
+    &lt;/ul&gt;
+  );
+}</pre></div><div class="col"><div class="code-tab">Tarea.jsx</div><pre><span class="k">function</span> Tarea({ titulo }) {
+  <span class="k">return</span> &lt;li&gt;{'{'}titulo{'}'}&lt;/li&gt;;
+}</pre><div class="grid g1" style="margin-top:14px"><div class="card"><div class="ct accent-green">Props = datos de entrada</div><div class="cd">El hijo recibe información, pero no debería modificar directamente el estado del padre.</div></div><div class="card"><div class="ct accent-amber">Key en listas</div><div class="cd">Al renderizar arrays, React necesita una clave para identificar cada elemento.</div></div></div></div></div>
+</section>
+<section class="slide" data-i="13">
+  <div class="eyebrow">Callbacks</div>
+  <h2 class="stitle">Hijo a padre: invocar una función recibida</h2>
+  <p class="lead">Cuando el hijo necesita avisar algo, el padre define la función y se la pasa como prop. El hijo la ejecuta cuando ocurre el evento.</p>
+  <div class="flow"><div class="lane"><h3>Padre</h3><div class="layer">const eliminar = (indice) =&gt; { ... }<small>Define cómo cambia el estado.</small></div></div><div class="arrow">→</div><div class="lane"><h3>Prop</h3><div class="layer">&lt;Tarea onDelete={eliminar} /&gt;<small>Entrega la acción al hijo.</small></div></div><div class="arrow">→</div><div class="lane"><h3>Hijo</h3><div class="layer">onClick={() =&gt; onDelete(indice)}<small>Invoca el callback.</small></div></div></div>
+  <div class="quote" style="margin-top:18px">Convención útil: nombrar las props de evento como <code>onDelete</code>, <code>onEnviar</code> o <code>onGuardar</code>.</div>
+</section>
+<section class="slide" data-i="14">
+  <div class="eyebrow">Context API</div>
+  <h2 class="stitle">Compartir datos sin prop drilling</h2>
+  <p class="lead">Context permite exponer un valor a todos los descendientes mediante un Provider. Es ideal para usuario actual, tema, idioma o preferencias.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">UsuarioContext</div><pre><span class="k">const</span> UsuarioContext = createContext();
+
+<span class="k">function</span> App() {
+  <span class="k">const</span> [usuario, setUsuario] = useState(null);
+
+  <span class="k">return</span> (
+    &lt;UsuarioContext.Provider value={'{'}{'{'} usuario, setUsuario {'}'}{'}'}&gt;
+      &lt;Header /&gt;
+      &lt;Contenido /&gt;
+    &lt;/UsuarioContext.Provider&gt;
+  );
+}</pre></div><div class="col"><div class="code-tab">consumir contexto</div><pre><span class="k">function</span> Header() {
+  <span class="k">const</span> { usuario } = useContext(UsuarioContext);
+  <span class="k">return</span> &lt;div&gt;Bienvenido: {'{'}usuario?.nombre || <span class="s">"Invitado"</span>{'}'}&lt;/div&gt;;
+}</pre><div class="card" style="margin-top:14px"><div class="ct accent-blue">No reemplaza siempre a Redux</div><div class="cd">Pero puede resolver estado compartido simple o medio sin instalar librerías externas.</div></div></div></div>
+</section>
+<section class="slide" data-i="15">
+  <div class="eyebrow">Formularios</div>
+  <h2 class="stitle">Formularios en React: estado + eventos</h2>
+  <p class="lead">Un formulario moderno necesita accesibilidad, validación, serialización de datos y una forma clara de sincronizar inputs con el estado.</p>
+  <div class="grid g4"><div class="card"><div class="icon">♿</div><div class="ct">Accesibilidad</div><div class="cd">Usar etiquetas, semántica y mensajes comprensibles.</div></div><div class="card"><div class="icon">✅</div><div class="ct">Validación</div><div class="cd">Reglas por campo: requerido, email, mínimos o máximos.</div></div><div class="card"><div class="icon">📦</div><div class="ct">Serialización</div><div class="cd">Preparar los valores para enviarlos a una API o guardarlos.</div></div><div class="card"><div class="icon">🔄</div><div class="ct">Sincronización</div><div class="cd">Mantener UI, estado y eventos alineados.</div></div></div>
+  <div class="code-tab" style="margin-top:18px">input controlado</div><pre><span class="k">const</span> [nombre, setNombre] = useState(<span class="s">""</span>);
+
+&lt;input
+  value={'{'}nombre{'}'}
+  onChange={'{'}(e) =&gt; setNombre(e.target.value){'}'}
+/&gt;</pre>
+</section>
+<section class="slide" data-i="16">
+  <div class="eyebrow">Controlado vs no controlado</div>
+  <h2 class="stitle">¿Quién es la fuente de verdad?</h2>
+  <table class="table"><thead><tr><th>Aspecto</th><th>Controlado</th><th>No controlado</th></tr></thead><tbody><tr><td>Fuente de verdad</td><td>Estado de React</td><td>Valor en el DOM</td></tr><tr><td>Acceso</td><td><code>value</code> + <code>onChange</code></td><td><code>ref.current.value</code></td></tr><tr><td>Validación</td><td>Más sencilla y flexible</td><td>Más manual</td></tr><tr><td>Sincronización</td><td>Siempre alineada al estado</td><td>Parcial o bajo demanda</td></tr></tbody></table>
+  <div class="quote" style="margin-top:18px">Recomendación práctica: usar formularios controlados por defecto y no controlados solo para necesidades puntuales.</div>
+</section>
+<section class="slide" data-i="17">
+  <div class="eyebrow">Eventos</div>
+  <h2 class="stitle">onClick y onChange en contexto</h2>
+  <div class="two-col"><div class="col"><div class="code-tab">formulario escalable</div><pre><span class="k">function</span> FormularioUsuario() {
+  <span class="k">const</span> [form, setForm] = useState({ nombre: <span class="s">""</span>, email: <span class="s">""</span> });
+
+  <span class="k">const</span> handleChange = (e) =&gt; {
+    setForm({ ...form, [e.target.name]: e.target.value });
+  };
+
+  <span class="k">return</span> (
+    &lt;form&gt;
+      &lt;input name=<span class="s">"nombre"</span> value={'{'}form.nombre{'}'} onChange={'{'}handleChange{'}'} /&gt;
+      &lt;input name=<span class="s">"email"</span> value={'{'}form.email{'}'} onChange={'{'}handleChange{'}'} /&gt;
+      &lt;button type=<span class="s">"button"</span> onClick={'{'}() =&gt; alert(JSON.stringify(form)){'}'}&gt;Enviar&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</pre></div><div class="col"><div class="grid g1"><div class="card"><div class="ct accent-blue">onChange</div><div class="cd">Se dispara al modificar un input y actualiza el estado.</div></div><div class="card"><div class="ct accent-green">name dinámico</div><div class="cd"><code>[e.target.name]</code> permite reutilizar un único handler para varios campos.</div></div><div class="card"><div class="ct accent-amber">onClick</div><div class="cd">Dispara acciones del usuario: enviar, eliminar, mostrar, navegar o llamar una API.</div></div></div></div></div>
+</section>
+<section class="slide" data-i="18">
+  <div class="eyebrow">Ejemplo integrador</div>
+  <h2 class="stitle">Context + formulario controlado</h2>
+  <div class="demo-shell"><div class="demo-panel"><h3>Formulario</h3><label>Nombre</label><input id="demoNombre" value="Ada"><div class="form-row"><button id="guardarNombre">Guardar en contexto</button><button class="secondary" id="limpiarNombre">Limpiar</button></div><p class="footer-note">El formulario mantiene estado local y al guardar actualiza un dato compartido.</p></div><div class="demo-panel"><h3>Resumen conectado</h3><div class="context-preview" id="contextPreview"><span class="chip">DatosContext</span><p>Nombre guardado: <strong>Ada</strong></p></div><div class="code-tab" style="margin-top:14px">patrón</div><pre>&lt;DatosContext.Provider value={'{'}{'{'} datos, setDatos {'}'}{'}'}&gt;
+  &lt;Formulario /&gt;
+  &lt;Resumen /&gt;
+&lt;/DatosContext.Provider&gt;</pre></div></div>
+</section>
+<section class="slide" data-i="19">
+  <div class="eyebrow">Proyecto sugerido</div>
+  <h2 class="stitle">Estructura para integrar ambos contenidos</h2>
+  <div class="two-col"><div class="col"><div class="filetree"><div><span class="dir">react-router-avanzado/</span></div><div>├── package.json</div><div>├── index.html</div><div>└── <span class="dir">src/</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="key">main.jsx</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="key">App.jsx</span> <span class="note">rutas principales</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">pages/</span> <span class="note">Home, Login, Admin</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">components/</span> <span class="note">Formulario, Header</span></div><div>&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="dir">context/</span> <span class="note">UsuarioContext</span></div></div></div><div class="col"><div class="grid g1"><div class="card"><div class="ct accent-blue">App.jsx</div><div class="cd">Define <code>BrowserRouter</code>, rutas públicas, rutas protegidas y rutas anidadas.</div></div><div class="card"><div class="ct accent-green">context/</div><div class="cd">Centraliza estado compartido: sesión, tema o datos del formulario.</div></div><div class="card"><div class="ct accent-amber">components/</div><div class="cd">Agrupa componentes reutilizables con props y callbacks claros.</div></div><div class="card"><div class="ct accent-violet">pages/</div><div class="cd">Cada página representa una ruta y compone los componentes necesarios.</div></div></div></div></div>
+</section>
+
+<section class="slide" data-i="20">
+  <div class="eyebrow">Router · ejemplo extra</div>
+  <h2 class="stitle">Ruta índice, ruta normal y ruta comodín</h2>
+  <p class="lead">En una estructura de rutas, la ruta índice representa la pantalla por defecto del layout padre. La ruta comodín captura cualquier URL no declarada.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">App.jsx</div><pre><span class="k">import</span> { BrowserRouter, Routes, Route, Navigate } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> App() {
+  <span class="k">return</span> (
+    &lt;BrowserRouter&gt;
+      &lt;Routes&gt;
+        &lt;Route path=<span class="s">"/"</span> element={'{'}&lt;Layout /&gt;{'}'}&gt;
+          &lt;Route index element={'{'}&lt;Home /&gt;{'}'} /&gt;
+          &lt;Route path=<span class="s">"productos"</span> element={'{'}&lt;Productos /&gt;{'}'} /&gt;
+          &lt;Route path=<span class="s">"*"</span> element={'{'}&lt;Navigate to=<span class="s">"/"</span> replace /&gt;{'}'} /&gt;
+        &lt;/Route&gt;
+      &lt;/Routes&gt;
+    &lt;/BrowserRouter&gt;
+  );
+}</pre></div><div class="col"><div class="grid g1"><div class="card"><div class="ct accent-blue">index</div><div class="cd">Se usa dentro de rutas anidadas cuando el path del padre coincide exactamente.</div></div><div class="card"><div class="ct accent-green">path relativo</div><div class="cd"><code>productos</code> se resuelve como <code>/productos</code> porque cuelga del layout raíz.</div></div><div class="card"><div class="ct accent-amber">*</div><div class="cd">Evita pantallas en blanco ante URLs inválidas y permite redirigir o mostrar error 404.</div></div></div></div></div>
+</section>
+<section class="slide" data-i="21">
+  <div class="eyebrow">Navegación declarativa</div>
+  <h2 class="stitle">Link y NavLink para menús</h2>
+  <p class="lead"><code>Link</code> reemplaza al enlace tradicional cuando queremos navegar dentro de la SPA. <code>NavLink</code> agrega estado activo para resaltar la opción actual.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">Menu.jsx</div><pre><span class="k">import</span> { Link, NavLink } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> Menu() {
+  <span class="k">return</span> (
+    &lt;nav&gt;
+      &lt;NavLink to=<span class="s">"/"</span> end&gt;Inicio&lt;/NavLink&gt;
+      &lt;NavLink to=<span class="s">"/productos"</span>&gt;Productos&lt;/NavLink&gt;
+      &lt;Link to=<span class="s">"/contacto"</span>&gt;Contacto&lt;/Link&gt;
+    &lt;/nav&gt;
+  );
+}</pre></div><div class="col"><div class="quote">Usar <code>&lt;a href="/productos"&gt;</code> puede recargar el documento. Usar <code>Link</code> o <code>NavLink</code> mantiene la navegación del lado cliente.</div><div class="card" style="margin-top:14px"><div class="ct accent-violet">Prop end</div><div class="cd">En <code>NavLink to="/" end</code>, la opción Inicio solo queda activa cuando la URL es exactamente <code>/</code>.</div></div></div></div>
+</section>
+<section class="slide" data-i="22">
+  <div class="eyebrow">Navegación programática</div>
+  <h2 class="stitle">useNavigate después de una acción</h2>
+  <p class="lead">Cuando la navegación depende de una acción, por ejemplo guardar un registro, conviene usar <code>useNavigate</code>.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">CrearProducto.jsx</div><pre><span class="k">import</span> { useNavigate } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> CrearProducto() {
+  <span class="k">const</span> navigate = useNavigate();
+
+  <span class="k">async function</span> guardar(datos) {
+    <span class="k">const</span> creado = <span class="k">await</span> crearProducto(datos);
+    navigate(<span class="s">`/productos/${creado.id}`</span>);
+  }
+
+  <span class="k">return</span> &lt;ProductoForm onGuardar={'{'}guardar{'}'} /&gt;;
+}</pre></div><div class="col"><div class="grid g1"><div class="card"><div class="ct accent-green">Caso típico</div><div class="cd">Crear, modificar o eliminar y luego llevar al usuario a otra pantalla.</div></div><div class="card"><div class="ct accent-blue">No va en el render</div><div class="cd">Debe ejecutarse como respuesta a un evento o efecto, no mientras se pinta JSX.</div></div><div class="card"><div class="ct accent-amber">replace</div><div class="cd"><code>navigate("/login", {'{'} replace: true {'}'})</code> evita volver atrás a una pantalla no válida.</div></div></div></div></div>
+</section>
+<section class="slide" data-i="23">
+  <div class="eyebrow">Rutas anidadas</div>
+  <h2 class="stitle">Outlet permite reutilizar layouts</h2>
+  <p class="lead">Una ruta padre puede mostrar encabezado, menú o panel lateral, y las rutas hijas se renderizan dentro de <code>Outlet</code>.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">AdminLayout.jsx</div><pre><span class="k">import</span> { Outlet, Link } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> AdminLayout() {
+  <span class="k">return</span> (
+    &lt;section&gt;
+      &lt;h2&gt;Panel admin&lt;/h2&gt;
+      &lt;Link to=<span class="s">"usuarios"</span>&gt;Usuarios&lt;/Link&gt;
+      &lt;Link to=<span class="s">"configuracion"</span>&gt;Configuración&lt;/Link&gt;
+      &lt;Outlet /&gt;
+    &lt;/section&gt;
+  );
+}</pre></div><div class="col"><div class="code-tab">Rutas</div><pre>&lt;Route path=<span class="s">"admin"</span> element={'{'}&lt;AdminLayout /&gt;{'}'}&gt;
+  &lt;Route index element={'{'}&lt;Dashboard /&gt;{'}'} /&gt;
+  &lt;Route path=<span class="s">"usuarios"</span> element={'{'}&lt;Usuarios /&gt;{'}'} /&gt;
+  &lt;Route path=<span class="s">"configuracion"</span> element={'{'}&lt;Configuracion /&gt;{'}'} /&gt;
+&lt;/Route&gt;</pre><div class="footer-note">Las rutas hijas no empiezan con <code>/</code> porque son relativas al padre.</div></div></div>
+</section>
+<section class="slide" data-i="24">
+  <div class="eyebrow">Props · ejemplo extra</div>
+  <h2 class="stitle">Padre controla datos, hijo dispara eventos</h2>
+  <p class="lead">Este patrón mantiene el flujo claro: el padre conserva el estado y el hijo recibe valores y funciones.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">Padre</div><pre><span class="k">function</span> Carrito() {
+  <span class="k">const</span> [items, setItems] = useState([]);
+
+  <span class="k">function</span> agregar(producto) {
+    setItems(prev =&gt; [...prev, producto]);
+  }
+
+  <span class="k">return</span> (
+    &lt;&gt;
+      &lt;Catalogo onAgregar={'{'}agregar{'}'} /&gt;
+      &lt;Resumen total={'{'}items.length{'}'} /&gt;
+    &lt;/&gt;
+  );
+}</pre></div><div class="col"><div class="code-tab">Hijo</div><pre><span class="k">function</span> Catalogo({ onAgregar }) {
+  <span class="k">const</span> producto = { id: <span class="m">1</span>, nombre: <span class="s">"Mouse"</span> };
+
+  <span class="k">return</span> (
+    &lt;button onClick={'{'}() =&gt; onAgregar(producto){'}'}&gt;
+      Agregar al carrito
+    &lt;/button&gt;
+  );
+}</pre><div class="quote" style="margin-top:14px">Convención recomendada: nombrar callbacks con prefijo <code>on</code>, por ejemplo <code>onGuardar</code>, <code>onEliminar</code> u <code>onSeleccionar</code>.</div></div></div>
+</section>
+<section class="slide" data-i="25">
+  <div class="eyebrow">Props · composición</div>
+  <h2 class="stitle">Pasar componentes y contenido como props</h2>
+  <p class="lead">Además de datos simples, un componente puede recibir contenido por <code>children</code> para crear layouts reutilizables.</p>
+  <div class="two-col"><div class="col"><div class="code-tab">Card.jsx</div><pre><span class="k">function</span> Card({ titulo, children, acciones }) {
+  <span class="k">return</span> (
+    &lt;article className=<span class="s">"card"</span>&gt;
+      &lt;header&gt;
+        &lt;h2&gt;{`{titulo}`}&lt;/h2&gt;
+        {`{acciones}`}
+      &lt;/header&gt;
+      {`{children}`}
+    &lt;/article&gt;
+  );
+}</pre></div><div class="col"><div class="code-tab">Uso</div><pre>&lt;Card
+  titulo=<span class="s">"Artículos"</span>
+  acciones={'{'}&lt;button onClick={'{'}recargar{'}'}&gt;Recargar&lt;/button&gt;{'}'}
+&gt;
+  &lt;ArticulosTable articulos={'{'}articulos{'}'} /&gt;
+&lt;/Card&gt;</pre><div class="card" style="margin-top:14px"><div class="ct accent-blue">Ventaja</div><div class="cd">El layout se reutiliza sin saber qué contenido específico mostrará adentro.</div></div></div></div>
+</section>
+
+<section class="slide" data-i="26">
+  <div class="eyebrow">Actividades</div>
+  <h2 class="stitle">Ejercicios para practicar</h2>
+  <div class="grid g2"><div class="card"><div class="ct">Ejercicio 1 · Menú con Link</div><div class="cd">Crear rutas <code>/</code>, <code>/productos</code> y <code>/contacto</code> con navegación sin recarga.</div></div><div class="card"><div class="ct">Ejercicio 2 · Detalle dinámico</div><div class="cd">Agregar <code>/productos/:id</code> y mostrar el ID con <code>useParams</code>.</div></div><div class="card"><div class="ct">Ejercicio 3 · Admin anidado</div><div class="cd">Implementar <code>/admin/usuarios</code> y <code>/admin/configuracion</code> usando <code>Outlet</code>.</div></div><div class="card"><div class="ct">Ejercicio 4 · Login con Context</div><div class="cd">Guardar usuario en Context y proteger una ruta con <code>Navigate</code>.</div></div><div class="card"><div class="ct">Ejercicio 5 · Formulario controlado</div><div class="cd">Crear un formulario con <code>nombre</code> y <code>email</code> usando un solo <code>handleChange</code>.</div></div><div class="card"><div class="ct">Ejercicio 6 · Integrador</div><div class="cd">Al enviar el formulario, guardar datos en Context y mostrar un resumen en otra ruta.</div></div></div>
+</section>
+<section class="slide" data-i="27">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Ideas clave para llevarse</h2>
+  <div class="grid g2"><div class="card"><div class="ct accent-blue">La URL también es estado</div><div class="cd">React Router permite que la interfaz responda a la ruta actual.</div></div><div class="card"><div class="ct accent-green">Props y callbacks ordenan el flujo</div><div class="cd">Datos hacia abajo, eventos hacia arriba.</div></div><div class="card"><div class="ct accent-amber">Context evita pasar props innecesarias</div><div class="cd">Útil para datos compartidos en varias ramas del árbol.</div></div><div class="card"><div class="ct accent-violet">Los formularios controlados escalan mejor</div><div class="cd">El estado de React permite validar, serializar y compartir datos con claridad.</div></div></div>
+  <div class="quote" style="margin-top:18px">Continuidad natural: usar estos patrones para construir una aplicación completa con login, rutas protegidas, formularios y consumo de API.</div>
+</section>
+</div>
+
+<div id="nav">
+  <button id="prev">‹</button>
+  <span id="num">1 / 27</span>
+  <button id="next">›</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const progress = document.getElementById('progress');
+const num = document.getElementById('num');
+let current = 0;
+function showSlide(nextIndex) {
+  if (nextIndex < 0 || nextIndex >= slides.length) return;
+  slides[current].classList.remove('active');
+  slides[current].classList.add('out');
+  current = nextIndex;
+  slides[current].classList.remove('out');
+  slides[current].classList.add('active');
+  progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+  num.textContent = `${current + 1} / ${slides.length}`;
+}
+document.getElementById('prev').addEventListener('click', () => showSlide(current - 1));
+document.getElementById('next').addEventListener('click', () => showSlide(current + 1));
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ') showSlide(current + 1);
+  if (e.key === 'ArrowLeft') showSlide(current - 1);
+});
+progress.style.width = `${(1 / slides.length) * 100}%`;
+num.textContent = `1 / ${slides.length}`;
+
+const routeViews = {
+  '/': ['Inicio', 'Página principal de la aplicación.'],
+  '/productos': ['Lista de productos', 'Muestra todos los productos disponibles.'],
+  '/productos/42': ['Detalle de producto', 'Ruta dinámica: useParams() obtiene id = 42.'],
+  '/admin/usuarios': ['Admin · Usuarios', 'Ruta anidada dentro del layout Admin, renderizada en Outlet.'],
+  '/no-existe': ['Error 404', 'La ruta comodín * captura URLs no definidas.']
+};
+document.querySelectorAll('[data-route]').forEach(btn => btn.addEventListener('click', () => {
+  const path = btn.dataset.route;
+  const [title, desc] = routeViews[path];
+  document.getElementById('routeUrl').textContent = `http://localhost:5173${path}`;
+  document.getElementById('routeView').innerHTML = `<h3>${title}</h3><p>${desc}</p>`;
+}));
+
+const input = document.getElementById('demoNombre');
+const preview = document.getElementById('contextPreview');
+function renderContext(value){
+  preview.innerHTML = `<span class="chip">DatosContext</span><p>Nombre guardado: <strong>${value || '—'}</strong></p>`;
+}
+document.getElementById('guardarNombre')?.addEventListener('click', () => renderContext(input.value));
+document.getElementById('limpiarNombre')?.addEventListener('click', () => { input.value=''; renderContext(''); });
+</script>
+
+</body>
+</html>
