@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · React · Formularios, React Hook Form &amp; Axios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d18; --surf:#0f1829; --surf2:#172035; --bd:rgba(255,255,255,.07);
+  --acc:#3b82f6; --acc2:#22d3ee; --acc3:#f59e0b;
+  --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --txt:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --c-tag:#7ee787; --c-attr:#79c0ff; --c-val:#ffa657;
+  --c-cmt:#8b949e; --c-str:#a5d6ff; --c-kw:#ff7b72;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden}
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .4s ease;z-index:100}
+#deck{width:100vw;height:100vh;position:relative;overflow:hidden}
+
+/* === SLIDE === Scroll vertical interno + centrado adaptativo === */
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;
+  padding:40px 60px 92px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  opacity:0;transform:translateX(56px);
+  transition:opacity .48s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;
+  scroll-behavior:smooth;
+}
+.slide::before,.slide::after{content:'';flex:1 0 0;min-height:0}
+.slide > *{width:100%;max-width:900px;flex-shrink:0}
+.slide.cover > *{max-width:none;width:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-56px)}
+
+.slide::-webkit-scrollbar{width:8px}
+.slide::-webkit-scrollbar-track{background:transparent}
+.slide::-webkit-scrollbar-thumb{background:rgba(59,130,246,.25);border-radius:4px}
+.slide::-webkit-scrollbar-thumb:hover{background:rgba(59,130,246,.45)}
+.slide{scrollbar-width:thin;scrollbar-color:rgba(59,130,246,.3) transparent}
+
+#deck::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:80px;
+  background:linear-gradient(180deg,transparent,var(--bg) 75%);
+  pointer-events:none;z-index:40;
+}
+
+/* === RESPONSIVE para monitores 14" === */
+@media (max-height:900px), (max-width:1400px){
+  .slide{padding:28px 44px 84px}
+  .stitle{font-size:clamp(1.3rem,2.4vw,1.9rem);margin-bottom:18px;padding-bottom:10px}
+  .lead{font-size:.82rem;line-height:1.6;margin-bottom:14px}
+  .cover-h1{font-size:clamp(2.2rem,5vw,3.6rem);margin-bottom:16px}
+  .cover-sub{font-size:.95rem;margin-bottom:24px}
+  pre.cb{font-size:.7rem;line-height:1.7;padding:12px 14px}
+  .card{padding:12px 14px}
+  .ct{font-size:.82rem}
+  .cd{font-size:.72rem;line-height:1.5}
+  .ci{font-size:1.3rem;margin-bottom:6px}
+  .two-col{gap:20px}
+  .col-md{width:300px}
+  .grid{gap:11px}
+  .comp-table{font-size:.74rem}
+  .comp-table th{padding:6px 10px}
+  .comp-table td{padding:7px 10px}
+  .tree-box{font-size:.7rem;line-height:1.75;padding:12px 16px}
+  .agenda-list li{font-size:.86rem;padding:9px 14px}
+  .flow-box{padding:8px 11px;min-width:96px}
+  .flow-icon{font-size:1.05rem}
+  .flow-name{font-size:.68rem}
+  .quote{font-size:.76rem;padding:9px 12px}
+}
+@media (max-height:760px){
+  .slide{padding:22px 38px 80px}
+  .stitle{font-size:1.4rem;margin-bottom:14px}
+  pre.cb{font-size:.66rem;line-height:1.65}
+}
+
+#nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(15,24,41,.85);backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:50px;padding:10px 20px;z-index:50}
+#nav button{background:none;border:none;color:var(--txt);font-size:1.1rem;cursor:pointer;padding:4px 10px;border-radius:20px;transition:background .2s}
+#nav button:hover{background:var(--surf2)}
+#snum{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:54px;text-align:center}
+
+/* COVER */
+.cover{background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(34,211,238,.12) 0%,transparent 70%)}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(34,211,238,.12) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+.cover-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc2);margin-bottom:24px}
+.cover-h1{font-size:clamp(2.8rem,6vw,4.6rem);font-weight:800;background:linear-gradient(135deg,#e2e8f0,#93c5fd,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.05;margin-bottom:20px}
+.cover-sub{font-size:1.05rem;color:var(--muted);margin-bottom:32px;max-width:620px;line-height:1.6}
+.cover-meta{font-family:var(--mono);font-size:10px;color:#334155;text-transform:uppercase;letter-spacing:2px}
+.cover-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+
+/* TYPOGRAPHY */
+.eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc);margin-bottom:14px}
+.stitle{font-size:clamp(1.5rem,2.8vw,2.3rem);font-weight:800;margin-bottom:24px;position:relative;padding-bottom:14px}
+.stitle::after{content:'';position:absolute;bottom:0;left:0;width:44px;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.lead{font-size:.88rem;color:var(--muted);line-height:1.7;margin-bottom:18px}
+
+/* PILLS */
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.3)}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+
+/* CARDS */
+.grid{display:grid;gap:14px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.card.err{border-color:rgba(239,68,68,.3)}
+.card.ok{border-color:rgba(16,185,129,.3)}
+.ci{font-size:1.5rem;margin-bottom:8px}
+.ct{font-size:.88rem;font-weight:700;margin-bottom:5px;color:var(--txt)}
+.cd{font-size:.76rem;color:var(--muted);line-height:1.55}
+code{font-family:var(--mono)}
+
+/* CODE */
+.code-file{font-family:var(--mono);font-size:.68rem;color:var(--muted);background:var(--surf2);border:1px solid var(--bd);border-bottom:none;padding:6px 14px;border-radius:8px 8px 0 0;display:inline-block}
+pre.cb{background:#0d1117;border:1px solid var(--bd);border-radius:0 8px 8px 8px;padding:16px 18px;font-family:var(--mono);font-size:.76rem;line-height:1.85;color:#c9d1d9;overflow:auto;tab-size:2;width:100%}
+pre.cb .k{color:var(--c-kw)} pre.cb .s{color:var(--c-str)} pre.cb .c{color:var(--c-cmt)}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .fn{color:#d2a8ff} pre.cb .hl{background:rgba(59,130,246,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--acc)}
+pre.cb .bad{background:rgba(239,68,68,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--red)}
+pre.cb .good{background:rgba(16,185,129,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--green)}
+
+/* LAYOUT */
+.two-col{display:flex;gap:28px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0} .col-sm{width:260px;flex-shrink:0} .col-md{width:340px;flex-shrink:0}
+
+/* AGENDA */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.agenda-list li{display:flex;align-items:center;gap:14px;font-size:.93rem;color:var(--txt);padding:11px 16px;background:var(--surf);border:1px solid var(--bd);border-radius:10px}
+.anum{font-family:var(--mono);font-size:.72rem;color:var(--acc);font-weight:700;min-width:24px}
+
+/* FLOW DIAGRAM (reutilizado para data-flow) */
+.flow-chain{display:flex;align-items:center;gap:0;width:100%;overflow-x:auto;padding:8px 0}
+.flow-box{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;text-align:center;flex-shrink:0;min-width:110px}
+.flow-box.parent{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3)}
+.flow-box.child{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.3)}
+.flow-box.state{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3)}
+.flow-icon{font-size:1.2rem;margin-bottom:4px}
+.flow-label{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:2px}
+.flow-name{font-size:.72rem;font-weight:700}
+.flow-arrow{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:34px}
+.flow-line{height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:100%}
+.flow-tip{font-family:var(--mono);font-size:.55rem;color:var(--muted)}
+
+/* ORDER / LIST ROWS */
+.order-row{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start}
+.order-badge{font-family:var(--mono);font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:6px;flex-shrink:0;min-width:100px;text-align:center}
+.ob-pre{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.ob-during{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.ob-post{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.order-content{font-size:.8rem;color:var(--txt);line-height:1.5;padding-top:4px}
+.order-examples{font-size:.73rem;color:var(--muted);margin-top:3px}
+
+/* TREE */
+.tree-box{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:16px 20px;font-family:var(--mono);font-size:.76rem;line-height:2;white-space:pre}
+.tree-dir{color:var(--c-tag)} .tree-file{color:var(--c-str)} .tree-cmt{color:var(--c-cmt)}
+
+/* QUOTE */
+.quote{border-left:3px solid var(--acc2);padding:10px 14px;background:rgba(34,211,238,.05);border-radius:0 8px 8px 0;font-size:.82rem;color:var(--muted);line-height:1.6;margin-top:14px}
+.quote.warn{border-left-color:var(--red);background:rgba(239,68,68,.05)}
+
+/* COMP TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.comp-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--bd);text-align:left}
+.comp-table td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top;line-height:1.5}
+.comp-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.slide.active .eyebrow{animation:fadeUp .30s ease both}
+.slide.active .stitle{animation:fadeUp .36s ease both .06s}
+.slide.active .card{animation:fadeUp .38s ease both}
+.slide.active .card:nth-child(2){animation-delay:.09s}
+.slide.active .card:nth-child(3){animation-delay:.17s}
+.slide.active .card:nth-child(4){animation-delay:.25s}
+.slide.active pre.cb{animation:fadeIn .5s ease both .1s}
+.slide.active .ani-1{animation:fadeUp .38s ease both .05s}
+.slide.active .ani-2{animation:fadeUp .38s ease both .14s}
+.slide.active .ani-3{animation:fadeUp .38s ease both .23s}
+.slide.active .ani-4{animation:fadeUp .38s ease both .32s}
+.slide.active .flow-box{animation:fadeUp .38s ease both}
+.slide.active .flow-box:nth-child(2){animation-delay:.08s}
+.slide.active .flow-box:nth-child(4){animation-delay:.16s}
+.slide.active .flow-box:nth-child(6){animation-delay:.24s}
+.slide.active .order-row{animation:fadeUp .36s ease both}
+.slide.active .order-row:nth-child(2){animation-delay:.1s}
+.slide.active .order-row:nth-child(3){animation-delay:.2s}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ═══ SLIDE 0 — PORTADA ═══ -->
+<div class="slide cover" data-i="0">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · React · Formularios + Axios · Conectando Front y Back</div>
+  <h1 class="cover-h1">Formularios,<br>React Hook Form &amp; Axios</h1>
+  <p class="cover-sub">Capturar datos del usuario, validarlos sin sufrir, y mandarlos al backend que ustedes mismos programaron. Hoy el front y el back, por fin juntos.</p>
+  <div class="cover-pills">
+    <span class="pill pb">Formulario controlado</span>
+    <span class="pill pc">React Hook Form</span>
+    <span class="pill pg">Validación</span>
+    <span class="pill pa">Axios</span>
+    <span class="pill pp">APIs</span>
+    <span class="pill pc">JWT</span>
+    <span class="pill pr">Manejo de errores</span>
+  </div>
+  <div class="cover-meta">UTN FRC · Desarrollo de Software · 2025</div>
+</div>
+
+<!-- ═══ SLIDE 1 — AGENDA ═══ -->
+<div class="slide" data-i="1">
+  <div class="eyebrow">00 · Agenda</div>
+  <h2 class="stitle">¿Qué vemos hoy? (~2 hs)</h2>
+  <ul class="agenda-list" style="max-width:680px">
+    <li><span class="anum">01</span> Qué es un formulario en React: estado, eventos y validación</li>
+    <li><span class="anum">02</span> Formulario <strong>controlado</strong> con <code>useState</code> (<code>handleChange</code> / <code>handleSubmit</code>)</li>
+    <li><span class="anum">03</span> Validación manual y por qué <strong>no escala</strong></li>
+    <li><span class="anum">04</span> <strong>React Hook Form</strong>: por qué, instalación y <code>useForm</code></li>
+    <li><span class="anum">05</span> Reglas de validación: <code>required</code>, <code>minLength</code>, <code>pattern</code>...</li>
+    <li><span class="anum">06</span> Ejemplo completo y comparación controlado vs RHF</li>
+    <li><span class="anum">07</span> Servicios de terceros y APIs · <strong>Fetch vs Axios</strong></li>
+    <li><span class="anum">08</span> <code>useEffect</code> + <code>axios.get</code>: traer datos al montar</li>
+    <li><span class="anum">09</span> Manejo de errores y feedback (<code>loading</code> / <code>error</code>)</li>
+    <li><span class="anum">10</span> Autenticación (JWT, Bearer, OAuth) y <strong>CORS</strong></li>
+    <li><span class="anum">11</span> Proyecto integrador: <code>GamerProfileForm</code> + Express</li>
+    <li><span class="anum">12</span> <code>axios.post</code>, debugging y errores frecuentes</li>
+  </ul>
+  <div class="quote">🎯 La clase pasada vimos componentes, props y estado. Hoy le damos VOZ al usuario (formularios) y le abrimos la puerta al mundo (Axios). El hilo conductor sigue siendo el mismo: <strong>cómo fluyen los datos</strong>.</div>
+</div>
+
+<!-- ═══ SLIDE 2 — QUÉ ES UN FORMULARIO ═══ -->
+<div class="slide" data-i="2">
+  <div class="eyebrow">01 · Formularios</div>
+  <h2 class="stitle">Un formulario es una conversación con el usuario</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Un <strong style="color:var(--acc2)">formulario</strong> es un componente de UI que permite al usuario ingresar y enviar datos. Hasta acá los datos bajaban del padre al hijo. Ahora aparece una fuente nueva: <strong>lo que el usuario escribe</strong>. Y en React, ese dato tiene que vivir en algún lado.</p>
+      <p class="lead" style="margin-bottom:0">Manejar un formulario en React son siempre <strong>tres patas</strong>. Si te falta una, el formulario cojea.</p>
+    </div>
+    <div class="col">
+      <div class="grid g3" style="grid-template-columns:1fr">
+        <div class="card ani-1">
+          <div class="ci">🧠</div>
+          <div class="ct" style="color:var(--green)">1 · Estado</div>
+          <div class="cd">El valor de cada campo se interactúa con el <strong>estado</strong> del componente. El formulario recuerda lo que el usuario va tipeando.</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ci">⚡</div>
+          <div class="ct" style="color:var(--acc)">2 · Eventos</div>
+          <div class="cd"><strong>Manejo de eventos</strong>: <code>onChange</code> cuando se escribe, <code>onSubmit</code> cuando se envía.</div>
+        </div>
+        <div class="card ani-3">
+          <div class="ci">✅</div>
+          <div class="ct" style="color:var(--acc3)">3 · Validación</div>
+          <div class="cd"><strong>Validación de datos</strong>: ¿está completo? ¿el mail tiene formato? ¿la clave es larga? Antes de enviar, se revisa.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="quote">⚽ El formulario es el túnel del vestuario: por ahí ENTRA el dato del usuario a tu app. Estado, eventos y validación son los tres controles que pasa antes de salir a la cancha.</div>
+</div>
+
+<!-- ═══ SLIDE 3 — FORMULARIO CONTROLADO ═══ -->
+<div class="slide" data-i="3">
+  <div class="eyebrow">01 · Controlado</div>
+  <h2 class="stitle">Formulario controlado: el estado manda</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Un <strong style="color:var(--acc2)">formulario controlado</strong> es aquel donde los valores de los inputs son controlados por el <strong>estado</strong> del componente (<code>useState</code>). El input no guarda su valor por su cuenta: lo lee del estado y avisa cuando cambia.</p>
+      <div class="card ani-1" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--acc)"><code>handleChange</code></div>
+        <div class="cd">Actualiza el estado cuando el usuario cambia el valor del input. Cada tecla → un <code>setState</code>.</div>
+      </div>
+      <div class="card ani-2">
+        <div class="ct" style="color:var(--acc3)"><code>handleSubmit</code></div>
+        <div class="cd">Maneja el envío: previene el comportamiento por defecto del navegador (<code>e.preventDefault()</code>) y ejecuta validar + enviar.</div>
+      </div>
+    </div>
+    <div class="col-md">
+      <span class="code-file">FormularioSimple.jsx</span>
+      <pre class="cb"><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> <span class="fn">FormularioSimple</span> = () =&gt; {
+  <span class="hl">  <span class="k">const</span> [nombre, setNombre] = <span class="fn">useState</span>(<span class="s">''</span>);</span>
+
+  <span class="k">const</span> <span class="fn">handleChange</span> = (e) =&gt; {
+    <span class="fn">setNombre</span>(e.target.value);
+  };
+
+  <span class="k">const</span> <span class="fn">handleSubmit</span> = (e) =&gt; {
+    e.<span class="fn">preventDefault</span>();
+    <span class="fn">alert</span>(<span class="s">`Valor enviado: ${nombre}`</span>);
+  };
+
+  <span class="k">return</span> (
+    &lt;<span class="t">form</span> <span class="a">onSubmit</span>={handleSubmit}&gt;
+      &lt;<span class="t">input</span> <span class="a">type</span>=<span class="s">"text"</span>
+        <span class="a">value</span>={nombre}
+        <span class="a">onChange</span>={handleChange} /&gt;
+      &lt;<span class="t">button</span> <span class="a">type</span>=<span class="s">"submit"</span>&gt;Enviar&lt;/<span class="t">button</span>&gt;
+    &lt;/<span class="t">form</span>&gt;
+  );
+};</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 4 — VALIDACIÓN MANUAL ═══ -->
+<div class="slide" data-i="4">
+  <div class="eyebrow">01 · Validación</div>
+  <h2 class="stitle">Validación a mano: funciona... hasta que crece</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Validar a mano es JavaScript puro dentro del <code>handleSubmit</code>: un <code>if</code>, un mensaje, un <code>return</code> temprano para frenar el envío.</p>
+      <span class="code-file">handleSubmit con validación manual</span>
+      <pre class="cb"><span class="k">const</span> <span class="fn">handleSubmit</span> = (e) =&gt; {
+  e.<span class="fn">preventDefault</span>();
+  <span class="bad">  <span class="k">if</span> (!nombre) {</span>
+  <span class="bad">    <span class="fn">alert</span>(<span class="s">'El campo no puede estar vacío'</span>);</span>
+  <span class="bad">    <span class="k">return</span>;</span>
+  <span class="bad">  }</span>
+  <span class="fn">alert</span>(<span class="s">`Valor enviado: ${nombre}`</span>);
+};</pre>
+    </div>
+    <div class="col">
+      <div class="card err ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ El problema: no escala</div>
+        <div class="cd">Un campo, un <code>if</code>. Pero un formulario real tiene 6, 8, 10 campos. ¿Un <code>useState</code> por cada uno? ¿Un <code>if</code> por cada regla? Se te va de las manos.</div>
+      </div>
+      <div class="card err ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Re-render en cada tecla</div>
+        <div class="cd">Controlado = un <code>setState</code> por cada pulsación. En formularios grandes, todo el componente se re-renderiza letra por letra. Cuesta rendimiento.</div>
+      </div>
+      <div class="card ok ani-3">
+        <div class="ct" style="color:var(--green)">✅ La solución: una librería</div>
+        <div class="cd">Para no reinventar la rueda con cada formulario, se usa una herramienta especializada: <strong>React Hook Form</strong>. Eso es lo que viene.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 5 — POR QUÉ REACT HOOK FORM ═══ -->
+<div class="slide" data-i="5">
+  <div class="eyebrow">02 · React Hook Form</div>
+  <h2 class="stitle">¿Por qué React Hook Form?</h2>
+  <p class="lead">Para trabajar formularios en React se recomienda la librería <strong style="color:var(--acc2)">React Hook Form</strong>. No es magia: resuelve exactamente los dos dolores que vimos —el código que no escala y el re-render en cada tecla—.</p>
+  <div class="grid g3">
+    <div class="card ani-1">
+      <div class="ci">🪶</div>
+      <div class="ct">Ligero y sin dependencias</div>
+      <div class="cd">Pesa ~9 kB y no arrastra otras librerías. No le suma peso muerto a tu bundle.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">⚡</div>
+      <div class="ct" style="color:var(--green)">Menos renders</div>
+      <div class="cd">Solo re-renderiza el input que cambió, no todo el formulario. Mejor rendimiento, especialmente con muchos campos.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">🪝</div>
+      <div class="ct">API basada en Hooks</div>
+      <div class="cd">Todo gira alrededor de <code>useForm()</code>. Misma filosofía que <code>useState</code> y <code>useEffect</code>, que ya conocen.</div>
+    </div>
+    <div class="card ani-1">
+      <div class="ci">🎨</div>
+      <div class="ct">Integra con UI</div>
+      <div class="cd">Se lleva bien con Bootstrap, Material-UI y otras bibliotecas de diseño.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">📋</div>
+      <div class="ct" style="color:var(--acc3)">Validación declarativa</div>
+      <div class="cd">Las reglas se declaran al registrar el campo. Decís QUÉ querés validar, no CÓMO. Y los mensajes de error se manejan de forma sencilla.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">📦</div>
+      <div class="ct" style="color:var(--acc)">Instalación</div>
+      <div class="cd"><code>npm install react-hook-form</code> · Docs: <code>react-hook-form.com</code></div>
+    </div>
+  </div>
+  <div class="quote">⚽ El formulario controlado es el técnico que anota cada toque de pelota en una libretita. RHF es el analista con cámaras: registra todo sin frenar el partido en cada pase, y solo te avisa lo que importa.</div>
+</div>
+
+<!-- ═══ SLIDE 6 — useForm ═══ -->
+<div class="slide" data-i="6">
+  <div class="eyebrow">02 · useForm</div>
+  <h2 class="stitle">Las 3 piezas que te da useForm()</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><code>useForm</code> es el hook que <strong style="color:var(--acc2)">inicializa la lógica</strong> de un formulario. Lo llamás una vez y te devuelve un kit de herramientas. Desestructurás las tres que más vas a usar:</p>
+      <span class="code-file">MiFormulario.jsx</span>
+      <pre class="cb"><span class="k">import</span> { useForm } <span class="k">from</span> <span class="s">"react-hook-form"</span>;
+
+<span class="k">function</span> <span class="fn">MiFormulario</span>() {
+  <span class="hl">  <span class="k">const</span> {</span>
+  <span class="hl">    register,</span>
+  <span class="hl">    handleSubmit,</span>
+  <span class="hl">    formState: { errors },</span>
+  <span class="hl">  } = <span class="fn">useForm</span>();</span>
+  <span class="c">  // ... </span>
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)"><code>register</code></div>
+        <div class="cd">Para <strong>registrar</strong> cada campo de entrada. Es fichar al jugador: le das un nombre y queda anotado en la planilla del formulario.</div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc)"><code>handleSubmit</code></div>
+        <div class="cd">Maneja la lógica de envío. <strong>Primero corre todas las validaciones</strong>; recién si pasan, llama a tu función con los datos.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct" style="color:var(--purple)"><code>formState: { errors }</code></div>
+        <div class="cd">Información de estado del formulario, como los <strong>errores de validación</strong>. De acá sacás los mensajes para mostrarle al usuario.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 7 — REGLAS DE VALIDACIÓN ═══ -->
+<div class="slide" data-i="7">
+  <div class="eyebrow">02 · Validación</div>
+  <h2 class="stitle">Reglas de validación soportadas</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Las reglas se pasan como segundo argumento de <code>register</code>. Son <strong style="color:var(--acc2)">declarativas</strong>: decís la regla y, opcionalmente, el mensaje de error. RHF se encarga del resto.</p>
+      <table class="comp-table ani-1">
+        <thead><tr><th>Regla</th><th>Qué valida</th></tr></thead>
+        <tbody>
+          <tr><td><code style="color:#6ee7b7">required</code></td><td>El campo es obligatorio</td></tr>
+          <tr><td><code style="color:#6ee7b7">min</code> / <code style="color:#6ee7b7">max</code></td><td>Valor numérico mínimo / máximo</td></tr>
+          <tr><td><code style="color:#6ee7b7">minLength</code></td><td>Cantidad mínima de caracteres</td></tr>
+          <tr><td><code style="color:#6ee7b7">maxLength</code></td><td>Cantidad máxima de caracteres</td></tr>
+          <tr><td><code style="color:#6ee7b7">pattern</code></td><td>Una expresión regular (ej: un email)</td></tr>
+          <tr><td><code style="color:#6ee7b7">validate</code></td><td>Tu propia función de validación a medida</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col">
+      <span class="code-file">forma corta vs forma con mensaje</span>
+      <pre class="cb"><span class="c">// Forma corta: regla = true/valor</span>
+{...<span class="fn">register</span>(<span class="s">"edad"</span>, {
+  required: <span class="k">true</span>,
+  min: <span class="v">18</span>
+})}
+
+<span class="c">// Forma con mensaje (recomendada)</span>
+{...<span class="fn">register</span>(<span class="s">"nombre"</span>, {
+  <span class="good">  required: <span class="s">"El nombre es requerido"</span>,</span>
+  <span class="good">  minLength: {</span>
+  <span class="good">    value: <span class="v">8</span>,</span>
+  <span class="good">    message: <span class="s">"Mínimo 8 caracteres"</span></span>
+  <span class="good">  }</span>
+})}</pre>
+      <div class="quote">💡 El objeto <code>{ value, message }</code> es la clave: <code>value</code> es el límite, <code>message</code> es lo que ve el usuario cuando falla. Mensajes claros = usuarios que no se frustran.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 8 — EJEMPLO COMPLETO RHF ═══ -->
+<div class="slide" data-i="8">
+  <div class="eyebrow">02 · Ejemplo</div>
+  <h2 class="stitle">Un formulario completo con React Hook Form</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">MiFormulario.jsx</span>
+      <pre class="cb"><span class="k">import</span> { useForm } <span class="k">from</span> <span class="s">"react-hook-form"</span>;
+
+<span class="k">function</span> <span class="fn">MiFormulario</span>() {
+  <span class="k">const</span> { register, handleSubmit,
+          formState: { errors } } = <span class="fn">useForm</span>();
+
+  <span class="k">const</span> <span class="fn">onSubmit</span> = (data) =&gt; {
+    console.<span class="fn">log</span>(<span class="s">"Datos del formulario:"</span>, data);
+  };
+
+  <span class="k">return</span> (
+    <span class="hl">    &lt;<span class="t">form</span> <span class="a">onSubmit</span>={<span class="fn">handleSubmit</span>(onSubmit)}&gt;</span>
+      &lt;<span class="t">label</span> <span class="a">htmlFor</span>=<span class="s">"name"</span>&gt;Nombre:&lt;/<span class="t">label</span>&gt;
+      &lt;<span class="t">input</span> <span class="a">id</span>=<span class="s">"name"</span> <span class="a">type</span>=<span class="s">"text"</span>
+        <span class="good">        {...<span class="fn">register</span>(<span class="s">"name"</span>, {</span>
+          <span class="good">          required: <span class="s">"El nombre es requerido"</span>,</span>
+          <span class="good">          minLength: { value: <span class="v">8</span>,</span>
+            <span class="good">            message: <span class="s">"Mínimo 8 caracteres"</span> }</span>
+        <span class="good">        })} /&gt;</span>
+      <span class="hl">      {errors.name &amp;&amp; &lt;<span class="t">p</span>&gt;{errors.name.message}&lt;/<span class="t">p</span>&gt;}</span>
+      &lt;<span class="t">button</span> <span class="a">type</span>=<span class="s">"submit"</span>&gt;Enviar&lt;/<span class="t">button</span>&gt;
+    &lt;/<span class="t">form</span>&gt;
+  );
+}</pre>
+    </div>
+    <div class="col-sm">
+      <div class="card ani-1" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--acc2)">El spread <code>{...register}</code></div>
+        <div class="cd">Conecta el input con RHF: le inyecta <code>name</code>, <code>onChange</code>, <code>ref</code> y demás. Ya no manejás <code>value</code> ni <code>onChange</code> a mano.</div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--acc)"><code>handleSubmit(onSubmit)</code></div>
+        <div class="cd">Tu <code>onSubmit</code> recibe un objeto <code>data</code> con TODOS los campos, ya validados. Sin <code>preventDefault</code> manual: RHF lo hace.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct" style="color:var(--purple)">El render del error</div>
+        <div class="cd"><code>errors.name &amp;&amp; ...</code> muestra el mensaje solo si ese campo falló. Cada campo, su error.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 9 — CONTROLADO vs RHF + ERRORES ═══ -->
+<div class="slide" data-i="9">
+  <div class="eyebrow">02 · Síntesis</div>
+  <h2 class="stitle">Controlado vs React Hook Form</h2>
+  <table class="comp-table ani-1">
+    <thead><tr><th>Aspecto</th><th>Controlado (useState)</th><th>React Hook Form</th></tr></thead>
+    <tbody>
+      <tr><td>Estado de los campos</td><td>Un <code>useState</code> por campo, a mano</td><td><code>register</code> lo maneja por vos</td></tr>
+      <tr><td>Re-renders</td><td>Todo el form en cada tecla</td><td>Solo el campo que cambió</td></tr>
+      <tr><td>Validación</td><td><code>if</code> a mano en el submit</td><td>Declarativa, al registrar</td></tr>
+      <tr><td>Mensajes de error</td><td>Los armás vos</td><td><code>formState.errors</code> listo</td></tr>
+      <tr><td>Cuándo usar</td><td>Un input simple, suelto</td><td>Formularios reales, varios campos</td></tr>
+    </tbody>
+  </table>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card err ani-2">
+      <div class="ct" style="color:var(--red)">⚠️ Errores frecuentes de formularios</div>
+      <div class="cd">Olvidar <code>e.preventDefault()</code> (recarga la página y perdés todo) · usar <code>onChange={fn()}</code> con paréntesis (se ejecuta solo) · no asociar <code>label htmlFor</code> con el <code>id</code> del input (accesibilidad).</div>
+    </div>
+    <div class="card err ani-3">
+      <div class="ct" style="color:var(--red)">⚠️ Errores propios de RHF</div>
+      <div class="cd">Pasar <code>onSubmit</code> directo al form en vez de <code>handleSubmit(onSubmit)</code> · repetir el mismo <code>name</code> en dos campos (se pisan) · olvidar renderizar <code>errors.campo.message</code> (validás pero el usuario no ve nada).</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 10 — SERVICIOS DE TERCEROS Y APIs ═══ -->
+<div class="slide" data-i="10">
+  <div class="eyebrow">03 · Axios</div>
+  <h2 class="stitle">Servicios de terceros: no reinventar la rueda</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Integrar un <strong style="color:var(--acc2)">servicio de terceros</strong> es conectarse y usar capacidades externas desde tu app: bases de datos, pagos, mapas, redes sociales. El puente para hablar con ellos es una <strong>API</strong> (Interfaz de Programación de Aplicaciones): permite que dos aplicaciones se comuniquen entre sí.</p>
+      <div class="grid g2" style="grid-template-columns:1fr">
+        <div class="card ani-1">
+          <div class="ct" style="color:var(--green)">🎯 Especialización</div>
+          <div class="cd">Usás servicios que hacen una cosa y la hacen bien. No programás un sistema de pagos: usás Stripe.</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ct" style="color:var(--acc)">📈 Escalabilidad y mantenimiento</div>
+          <div class="cd">Te apoyás en infraestructura robusta de grandes proveedores, y delegás actualizaciones y mantenimiento.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm">
+      <p style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px">Tipos de servicios</p>
+      <div class="card ani-1" style="margin-bottom:8px"><div class="cd"><strong>🗄️ Almacenamiento</strong> · bases de datos, nube</div></div>
+      <div class="card ani-2" style="margin-bottom:8px"><div class="cd"><strong>🔐 Autenticación</strong> · Auth0, Firebase</div></div>
+      <div class="card ani-3" style="margin-bottom:8px"><div class="cd"><strong>💳 Pagos</strong> · Stripe, PayPal</div></div>
+      <div class="card ani-1" style="margin-bottom:8px"><div class="cd"><strong>📱 Redes sociales</strong> · Google, Facebook</div></div>
+      <div class="card ani-2"><div class="cd"><strong>📊 Y más</strong> · analítica, mapas, mails</div></div>
+    </div>
+  </div>
+  <div class="quote">🔌 En sus apps de Express, ustedes ya construyeron una API. Del otro lado del puente —desde React— hoy aprendemos a cruzarlo: a <strong>consumir</strong> esa API.</div>
+</div>
+
+<!-- ═══ SLIDE 11 — FETCH VS AXIOS ═══ -->
+<div class="slide" data-i="11">
+  <div class="eyebrow">03 · Consumir APIs</div>
+  <h2 class="stitle">Métodos para consumir APIs: Fetch vs Axios</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">Fetch API — nativa de JavaScript</span>
+      <pre class="cb"><span class="fn">fetch</span>(<span class="s">'https://api.example.com/data'</span>)
+  .<span class="fn">then</span>(response =&gt; response.<span class="fn">json</span>())
+  .<span class="fn">then</span>(data =&gt; console.<span class="fn">log</span>(data))
+  .<span class="fn">catch</span>(error =&gt; console.<span class="fn">error</span>(error));</pre>
+      <span class="code-file" style="margin-top:12px;display:inline-block">Axios — librería para consumir APIs</span>
+      <pre class="cb"><span class="k">import</span> axios <span class="k">from</span> <span class="s">'axios'</span>;
+
+<span class="fn">axios</span>.<span class="fn">get</span>(<span class="s">'https://api.example.com/data'</span>)
+  .<span class="fn">then</span>(response =&gt; console.<span class="fn">log</span>(response.data))
+  .<span class="fn">catch</span>(error =&gt; console.<span class="fn">error</span>(error));</pre>
+    </div>
+    <div class="col">
+      <div class="card ok ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--green)">✅ Por qué preferimos Axios</div>
+        <div class="cd">Sintaxis más limpia · <strong>parsea el JSON solo</strong> (en Fetch hacés <code>.json()</code> aparte) · maneja mejor los errores (un 404 cae directo al <code>catch</code>) · permite cancelar peticiones e interceptores.</div>
+      </div>
+      <table class="comp-table ani-2">
+        <thead><tr><th>Herramienta</th><th>Cuándo</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Fetch</strong></td><td>Nativa, sin instalar nada</td></tr>
+          <tr><td><strong style="color:var(--acc2)">Axios</strong></td><td>El estándar para apps React</td></tr>
+          <tr><td>GraphQL / Apollo</td><td>Si la API usa GraphQL</td></tr>
+          <tr><td>WebSockets</td><td>Tiempo real, conexión persistente</td></tr>
+        </tbody>
+      </table>
+      <div class="quote">📦 <code>npm install axios</code> · Axios es el mensajero confiable entre tu app y el servicio externo: lleva el pedido y te trae la respuesta ya ordenada.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 12 — useEffect + axios.get ═══ -->
+<div class="slide" data-i="12">
+  <div class="eyebrow">03 · useEffect + Axios</div>
+  <h2 class="stitle">Traer datos al montar: useEffect + axios.get</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Pedir datos a una API es un <strong style="color:var(--acc2)">efecto secundario</strong>: ocurre fuera del render. Por eso va dentro de <code>useEffect</code>. El patrón es clásico: <code>useState</code> para guardar, <code>useEffect</code> para pedir al montar, <code>.then</code> para guardar la respuesta.</p>
+      <div class="order-row">
+        <span class="order-badge ob-pre">1 · useState</span>
+        <div><div class="order-content">Estado inicial vacío (<code>[]</code>) donde van a vivir los datos.</div></div>
+      </div>
+      <div class="order-row">
+        <span class="order-badge ob-during">2 · useEffect</span>
+        <div><div class="order-content">Array vacío <code>[]</code> → corre una sola vez, al montar. Como <code>componentDidMount</code>.</div></div>
+      </div>
+      <div class="order-row">
+        <span class="order-badge ob-post">3 · setData</span>
+        <div><div class="order-content">Llega la respuesta → guardás <code>response.data</code> en el estado → React re-renderiza con los datos.</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="code-file">App.jsx — fetch al montar</span>
+      <pre class="cb"><span class="k">import</span> { useState, useEffect } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> axios <span class="k">from</span> <span class="s">'axios'</span>;
+
+<span class="k">function</span> <span class="fn">App</span>() {
+  <span class="k">const</span> [data, setData] = <span class="fn">useState</span>([]);
+
+  <span class="hl">  <span class="fn">useEffect</span>(() =&gt; {</span>
+    <span class="fn">axios</span>.<span class="fn">get</span>(<span class="s">'https://api.example.com/data'</span>)
+      .<span class="fn">then</span>(response =&gt; {
+        <span class="fn">setData</span>(response.data);
+      });
+  <span class="hl">  }, []); <span class="c">// ← array vacío: solo una vez</span></span>
+
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span>&gt;
+      {data.<span class="fn">map</span>(item =&gt; (
+        &lt;<span class="t">p</span> <span class="a">key</span>={item.id}&gt;{item.name}&lt;/<span class="t">p</span>&gt;
+      ))}
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+    </div>
+  </div>
+  <div class="quote warn">⚠️ Si te olvidás el <code>[]</code> de dependencias, el efecto corre en cada render, hacés <code>setData</code>, eso dispara otro render... <strong>loop infinito</strong> de peticiones. El error nº 1 al consumir APIs.</div>
+</div>
+
+<!-- ═══ SLIDE 13 — MANEJO DE ERRORES ═══ -->
+<div class="slide" data-i="13">
+  <div class="eyebrow">04 · Errores</div>
+  <h2 class="stitle">Manejo de errores: atajá antes del gol</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Las peticiones <strong>fallan</strong>: se cae el server, no hay internet, el dato no existe. Una app robusta lo prevé. Con <code>async/await</code>, el patrón es <strong style="color:var(--acc2)">try/catch</strong>.</p>
+      <span class="code-file">try / catch con async-await</span>
+      <pre class="cb"><span class="k">import</span> axios <span class="k">from</span> <span class="s">'axios'</span>;
+
+<span class="k">async function</span> <span class="fn">fetchData</span>() {
+  <span class="good">  <span class="k">try</span> {</span>
+    <span class="k">const</span> response = <span class="k">await</span>
+      <span class="fn">axios</span>.<span class="fn">get</span>(<span class="s">'https://api.example.com/data'</span>);
+    console.<span class="fn">log</span>(response.data);
+  <span class="bad">  } <span class="k">catch</span> (error) {</span>
+    <span class="bad">    console.<span class="fn">error</span>(<span class="s">'Ocurrió un error:'</span>, error.message);</span>
+  <span class="bad">  }</span>
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)">🧤 try / catch</div>
+        <div class="cd">El <code>try</code> envuelve el código que puede fallar; el <code>catch</code> atrapa la excepción y la maneja. El error no tira abajo toda la app.</div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc)">🔗 .catch() con promesas</div>
+        <div class="cd">Si usás <code>.then()</code> en vez de <code>await</code>, el equivalente es encadenar un <code>.catch(error =&gt; ...)</code> al final.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct" style="color:var(--purple)">🛡️ Error Boundaries</div>
+        <div class="cd">Para errores de <strong>renderizado</strong> de componentes, React tiene los <em>Error Boundaries</em>. La librería <code>react-error-boundary</code> los hace simples: muestra un fallback en vez de una pantalla en blanco.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 14 — FEEDBACK / LOADING ═══ -->
+<div class="slide" data-i="14">
+  <div class="eyebrow">04 · Feedback</div>
+  <h2 class="stitle">Feedback al usuario: loading, error, data</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Una petición tarda. Si la pantalla queda congelada, el usuario no sabe si la app funciona o se colgó. Hay que <strong style="color:var(--acc2)">comunicar el estado</strong>: cargando, error, o listo. Son <strong>tres estados</strong>, dos banderas de estado más los datos.</p>
+      <div class="flow-chain ani-1" style="margin:6px 0 14px">
+        <div class="flow-box state"><div class="flow-icon">⏳</div><div class="flow-label">loading</div><div class="flow-name" style="color:#6ee7b7">Cargando...</div></div>
+        <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">resuelve</div></div>
+        <div class="flow-box child"><div class="flow-icon">✅</div><div class="flow-label">data</div><div class="flow-name" style="color:#93c5fd">Contenido</div></div>
+        <div class="flow-arrow"><div class="flow-line" style="background:linear-gradient(90deg,var(--red),var(--red))"></div><div class="flow-tip">o falla</div></div>
+        <div class="flow-box parent" style="background:rgba(239,68,68,.12);border-color:rgba(239,68,68,.3)"><div class="flow-icon">⚠️</div><div class="flow-label">error</div><div class="flow-name" style="color:#fca5a5">Mensaje</div></div>
+      </div>
+      <div class="quote">📚 Bibliotecas útiles: <code>react-toastify</code> para notificaciones, <code>react-spinners</code> para indicadores de carga.</div>
+    </div>
+    <div class="col">
+      <span class="code-file">MiComponente.jsx — loading + error</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">MiComponente</span>() {
+  <span class="hl">  <span class="k">const</span> [loading, setLoading] = <span class="fn">useState</span>(<span class="k">false</span>);</span>
+  <span class="hl">  <span class="k">const</span> [error, setError] = <span class="fn">useState</span>(<span class="k">null</span>);</span>
+
+  <span class="k">const</span> <span class="fn">fetchData</span> = <span class="k">async</span> () =&gt; {
+    <span class="fn">setLoading</span>(<span class="k">true</span>); <span class="fn">setError</span>(<span class="k">null</span>);
+    <span class="k">try</span> {
+      <span class="c">      // ... pedir datos</span>
+      <span class="fn">setLoading</span>(<span class="k">false</span>);
+    } <span class="k">catch</span> (error) {
+      <span class="fn">setLoading</span>(<span class="k">false</span>); <span class="fn">setError</span>(error);
+    }
+  };
+
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span>&gt;
+      <span class="good">      {loading &amp;&amp; &lt;<span class="t">div</span>&gt;Cargando...&lt;/<span class="t">div</span>&gt;}</span>
+      <span class="good">      {error &amp;&amp; &lt;<span class="t">div</span>&gt;Error: {error.message}&lt;/<span class="t">div</span>&gt;}</span>
+      <span class="c">      {/* contenido normal */}</span>
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 15 — AUTENTICACIÓN ═══ -->
+<div class="slide" data-i="15">
+  <div class="eyebrow">05 · Autenticación</div>
+  <h2 class="stitle">Autenticación: la pulsera VIP del estadio</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><strong style="color:var(--acc2)">Autenticarse</strong> es verificar la identidad: asegurar que quien pide un recurso es quien dice ser. Muchos servicios de terceros exigen autenticación para darte acceso a sus datos u operaciones.</p>
+      <span class="code-file">enviar el token en cada petición</span>
+      <pre class="cb"><span class="k">const</span> token = localStorage.<span class="fn">getItem</span>(<span class="s">'token'</span>);
+
+<span class="fn">axios</span>.<span class="fn">get</span>(<span class="s">'https://api.example.com/data'</span>, {
+  <span class="hl">  headers: {</span>
+    <span class="hl">    <span class="s">'Authorization'</span>: <span class="s">`Bearer ${token}`</span></span>
+  <span class="hl">  }</span>
+});</pre>
+      <div class="quote">🪪 El token es la pulsera VIP: la conseguís una vez al entrar (login) y la mostrás en cada puerta (cada petición), en el header <code>Authorization</code>.</div>
+    </div>
+    <div class="col">
+      <div class="card ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)">🎫 Tokens (JWT)</div>
+        <div class="cd">Una cadena codificada y firmada que representa la identidad del usuario y sus permisos. En React se guarda en <code>localStorage</code> o <code>sessionStorage</code> y se adjunta en el header. <strong>Es el JWT que ustedes ya emiten en Express.</strong></div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc)">🔁 OAuth 2.0</div>
+        <div class="cd">Protocolo de autorización para acceder a cuentas de un servicio externo (Google, Facebook). Se redirige al proveedor; al volver, te entrega un código o token.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct">🔑 Autenticación básica</div>
+        <div class="cd">Usuario y contraseña codificados en base64. La más simple, la menos segura por sí sola.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 16 — CORS ═══ -->
+<div class="slide" data-i="16">
+  <div class="eyebrow">05 · CORS</div>
+  <h2 class="stitle">CORS: el control de acceso del estadio</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Tu React corre en <code>localhost:3000</code>. Tu API Express, en <code>localhost:3001</code>. Son <strong>orígenes distintos</strong>. Por seguridad, el navegador bloquea por defecto las peticiones entre orígenes. <strong style="color:var(--acc2)">CORS</strong> (Cross-Origin Resource Sharing) es el mecanismo que permite esas peticiones de forma segura: el <strong>servidor</strong> decide quién puede entrar.</p>
+      <div class="card err ani-1">
+        <div class="ct" style="color:var(--red)">⚠️ El error que TODOS ven primero</div>
+        <div class="cd"><code>Access-Control-Allow-Origin... has been blocked by CORS policy</code>. No es un bug de tu React: es el server que todavía no autorizó tu origen.</div>
+      </div>
+    </div>
+    <div class="col">
+      <p style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px">Headers clave</p>
+      <div class="card ani-1" style="margin-bottom:8px"><div class="cd"><code style="color:#6ee7b7">Access-Control-Allow-Origin</code><br>Qué dominios pueden acceder</div></div>
+      <div class="card ani-2" style="margin-bottom:8px"><div class="cd"><code style="color:#6ee7b7">Access-Control-Allow-Methods</code><br>Qué métodos HTTP se permiten</div></div>
+      <div class="card ani-3" style="margin-bottom:12px"><div class="cd"><code style="color:#6ee7b7">Access-Control-Allow-Headers</code><br>Qué headers se permiten</div></div>
+      <div class="quote">🟢 La solución es del lado del <strong>servidor</strong>: en Express, el middleware <code>cors</code>. Una línea —<code>app.use(cors())</code>— y el estadio abre sus puertas. Lo vemos en el integrador.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 17 — PROYECTO INTEGRADOR ═══ -->
+<div class="slide" data-i="17">
+  <div class="eyebrow">06 · Integrador</div>
+  <h2 class="stitle">El proyecto: GamerProfileForm de punta a punta</h2>
+  <p class="lead">Ahora juntamos TODO en un caso real: un <strong style="color:var(--acc2)">formulario de perfil de gamer</strong>. Captura datos con React Hook Form, los estiliza con Bootstrap, y los envía con Axios a un backend Express que ustedes mismos levantan. Front + back, el círculo completo.</p>
+  <div class="flow-chain ani-1" style="margin:8px 0 18px">
+    <div class="flow-box child"><div class="flow-icon">📝</div><div class="flow-label">React + RHF</div><div class="flow-name" style="color:#93c5fd">GamerProfileForm</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">axios.post ↓</div></div>
+    <div class="flow-box state"><div class="flow-icon">🌐</div><div class="flow-label">HTTP + JSON</div><div class="flow-name" style="color:#6ee7b7">/api/profile</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">res.json ↑</div></div>
+    <div class="flow-box parent"><div class="flow-icon">🖥️</div><div class="flow-label">Node + Express</div><div class="flow-name" style="color:#c4b5fd">server.js</div></div>
+  </div>
+  <div class="grid g3">
+    <div class="card ani-1">
+      <div class="ci">⚛️</div>
+      <div class="ct" style="color:var(--acc)">Frontend</div>
+      <div class="cd"><code>react-hook-form</code> para estado y validación, <code>bootstrap</code> para el diseño, <code>axios</code> para enviar.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">🖥️</div>
+      <div class="ct" style="color:var(--purple)">Backend</div>
+      <div class="cd">Node + Express con un endpoint <code>POST /api/profile</code> que recibe y responde en JSON.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">🔌</div>
+      <div class="ct" style="color:var(--green)">Integración</div>
+      <div class="cd">Axios une las dos puntas. CORS habilita el cruce entre los dos puertos.</div>
+    </div>
+  </div>
+  <div class="quote">📦 Instalación del front: <code>npm install react-hook-form axios bootstrap</code> · Bootstrap se importa una vez: <code>import 'bootstrap/dist/css/bootstrap.min.css'</code></div>
+</div>
+
+<!-- ═══ SLIDE 18 — FRONTEND: CAMPOS VARIADOS ═══ -->
+<div class="slide" data-i="18">
+  <div class="eyebrow">06 · Frontend</div>
+  <h2 class="stitle">Campos variados con RHF + Bootstrap</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">El mismo <code>register</code> sirve para CUALQUIER tipo de campo: texto, password, select, radio, checkbox, textarea. Cambia el elemento HTML, no la idea.</p>
+      <span class="code-file">select y checkbox con validación</span>
+      <pre class="cb"><span class="c">// Select de juego favorito (requerido)</span>
+&lt;<span class="t">select</span> <span class="a">className</span>=<span class="s">"form-select"</span>
+  {...<span class="fn">register</span>(<span class="s">"favoriteGame"</span>, {
+    required: <span class="s">"Elegí tu juego favorito."</span> })}&gt;
+  &lt;<span class="t">option</span> <span class="a">value</span>=<span class="s">""</span>&gt;Seleccioná...&lt;/<span class="t">option</span>&gt;
+  {favoriteGames.<span class="fn">map</span>(g =&gt; (
+    &lt;<span class="t">option</span> <span class="a">key</span>={g} <span class="a">value</span>={g}&gt;{g}&lt;/<span class="t">option</span>&gt;
+  ))}
+&lt;/<span class="t">select</span>&gt;
+
+<span class="c">// Checkbox de términos (debe estar marcado)</span>
+&lt;<span class="t">input</span> <span class="a">type</span>=<span class="s">"checkbox"</span>
+  <span class="a">className</span>=<span class="s">"form-check-input"</span>
+  {...<span class="fn">register</span>(<span class="s">"acceptTerms"</span>, {
+    required: <span class="s">"Debés aceptar los términos."</span> })} /&gt;</pre>
+    </div>
+    <div class="col-sm">
+      <p style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px">Los campos del perfil</p>
+      <table class="comp-table ani-1">
+        <thead><tr><th>Campo</th><th>Regla</th></tr></thead>
+        <tbody>
+          <tr><td>Gamer Tag</td><td><code>minLength 5</code></td></tr>
+          <tr><td>Contraseña</td><td><code>minLength 8</code></td></tr>
+          <tr><td>Juego (select)</td><td><code>required</code></td></tr>
+          <tr><td>Plataforma (radio)</td><td><code>required</code></td></tr>
+          <tr><td>Términos (check)</td><td><code>required</code></td></tr>
+          <tr><td>Bio (textarea)</td><td><code>maxLength 200</code></td></tr>
+        </tbody>
+      </table>
+      <div class="quote" style="margin-top:12px">🎨 Bootstrap: <code>form-control</code>, <code>form-select</code>, <code>is-invalid</code> (condicional si hay error) e <code>invalid-feedback</code> para mostrar el mensaje estilizado.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 19 — BACKEND EXPRESS ═══ -->
+<div class="slide" data-i="19">
+  <div class="eyebrow">06 · Backend</div>
+  <h2 class="stitle">El backend que recibe: Express + CORS</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">server.js — gamer-profile-backend</span>
+      <pre class="cb"><span class="k">const</span> express = <span class="fn">require</span>(<span class="s">'express'</span>);
+<span class="k">const</span> cors = <span class="fn">require</span>(<span class="s">'cors'</span>);
+<span class="k">const</span> app = <span class="fn">express</span>();
+<span class="k">const</span> PORT = process.env.PORT || <span class="v">3001</span>;
+
+<span class="hl"><span class="fn">app</span>.<span class="fn">use</span>(<span class="fn">cors</span>());          <span class="c">// habilita CORS</span></span>
+<span class="hl"><span class="fn">app</span>.<span class="fn">use</span>(express.<span class="fn">json</span>());  <span class="c">// parsea JSON</span></span>
+
+<span class="fn">app</span>.<span class="fn">post</span>(<span class="s">'/api/profile'</span>, (req, res) =&gt; {
+  console.<span class="fn">log</span>(<span class="s">"Perfil recibido:"</span>, req.body);
+  <span class="fn">res</span>.<span class="fn">status</span>(<span class="v">200</span>).<span class="fn">json</span>({
+    message: <span class="s">"¡Perfil recibido exitosamente!"</span>,
+    data: req.body
+  });
+});
+
+<span class="fn">app</span>.<span class="fn">listen</span>(PORT, () =&gt; {
+  console.<span class="fn">log</span>(<span class="s">`Servidor en http://localhost:${PORT}`</span>);
+});</pre>
+    </div>
+    <div class="col-sm">
+      <div class="card ani-1" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--green)"><code>app.use(cors())</code></div>
+        <div class="cd">La línea que resuelve el error de CORS de la slide anterior. Autoriza al front a hablar con este server.</div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--acc)"><code>express.json()</code></div>
+        <div class="cd">Middleware que parsea el cuerpo de la petición. Sin él, <code>req.body</code> llega <code>undefined</code>.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct" style="color:var(--purple)">Esto ya lo saben</div>
+        <div class="cd">Es exactamente el Express que vieron: middlewares, rutas, <code>req</code>/<code>res</code>. Nada nuevo del lado del back.</div>
+      </div>
+    </div>
+  </div>
+  <div class="quote">▶️ Levantar el backend: <code>npm init -y</code> → <code>npm install express cors</code> → <code>node server.js</code>. Tiene que estar corriendo ANTES de enviar el formulario.</div>
+</div>
+
+<!-- ═══ SLIDE 20 — axios.post + ERRORES ═══ -->
+<div class="slide" data-i="20">
+  <div class="eyebrow">06 · Conexión</div>
+  <h2 class="stitle">Conectar las puntas: axios.post en onSubmit</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">GamerProfileForm.jsx — onSubmit async</span>
+      <pre class="cb"><span class="k">const</span> <span class="fn">onSubmit</span> = <span class="k">async</span> (data) =&gt; {
+  <span class="k">try</span> {
+    <span class="hl">    <span class="k">const</span> response = <span class="k">await</span> <span class="fn">axios</span>.<span class="fn">post</span>(</span>
+      <span class="hl">      <span class="s">'http://localhost:3001/api/profile'</span>, data);</span>
+    <span class="fn">alert</span>(<span class="s">`¡Éxito! ${response.data.message}`</span>);
+    <span class="fn">reset</span>(); <span class="c">// limpia el formulario</span>
+  } <span class="k">catch</span> (error) {
+    <span class="bad">    <span class="k">if</span> (error.response) {</span>
+      <span class="c">      // el server respondió con error (4xx/5xx)</span>
+      <span class="fn">alert</span>(<span class="s">`Error del servidor: ${error.response.data.message}`</span>);
+    <span class="bad">    } <span class="k">else if</span> (error.request) {</span>
+      <span class="c">      // no hubo respuesta</span>
+      <span class="fn">alert</span>(<span class="s">"No se pudo conectar. ¿El server está encendido?"</span>);
+    <span class="bad">    } <span class="k">else</span> {</span>
+      <span class="fn">alert</span>(<span class="s">`Error: ${error.message}`</span>);
+    }
+  }
+};</pre>
+    </div>
+    <div class="col-sm">
+      <p style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px">Los 3 tipos de error de Axios</p>
+      <div class="card err ani-1" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--red)"><code>error.response</code></div>
+        <div class="cd">El server respondió, pero con un código fuera de 2xx (un 400, 404, 500). El back te habló, pero dijo "no".</div>
+      </div>
+      <div class="card err ani-2" style="margin-bottom:10px">
+        <div class="ct" style="color:var(--acc3)"><code>error.request</code></div>
+        <div class="cd">Saliste con la petición pero no volvió respuesta. Server apagado, sin red, o CORS.</div>
+      </div>
+      <div class="card err ani-3">
+        <div class="ct" style="color:var(--purple)"><code>error.message</code></div>
+        <div class="cd">Algo se rompió antes de salir, al armar la petición. Error de configuración.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 21 — DEBUGGING ═══ -->
+<div class="slide" data-i="21">
+  <div class="eyebrow">07 · Debugging</div>
+  <h2 class="stitle">Debugging: las herramientas que te salvan</h2>
+  <div class="grid g2">
+    <div class="card ani-1">
+      <div class="ci">🧰</div>
+      <div class="ct" style="color:var(--acc2)">React DevTools</div>
+      <div class="cd">Extensión del navegador para inspeccionar el árbol de componentes, ver props y estado en vivo. ¿El formulario tiene el dato que creés? Acá lo confirmás.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">📡</div>
+      <div class="ct" style="color:var(--acc)">Pestaña Network</div>
+      <div class="cd">Tu mejor amiga con Axios. Ves la petición salir, el status que volvió, el body que mandaste y el que recibiste. El 90% de los bugs de integración se diagnostican acá.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">🪵</div>
+      <div class="ct" style="color:var(--green)">console.log</div>
+      <div class="cd">Básico pero poderoso para rastrear el flujo de datos: cuándo cambia un valor, qué llega en <code>data</code>, qué responde el server.</div>
+    </div>
+    <div class="card ani-1">
+      <div class="ci">🔴</div>
+      <div class="ct" style="color:var(--acc3)">Breakpoints</div>
+      <div class="cd">Puntos de interrupción en el código para pausar la ejecución y examinar el estado en un momento exacto. Más quirúrgico que el <code>console.log</code>.</div>
+    </div>
+  </div>
+  <div class="quote">🔎 Regla de oro para integración front-back: <strong>cuando algo no anda, abrí Network ANTES de tocar código.</strong> ¿La petición salió? ¿Qué status volvió? La respuesta casi siempre está ahí.</div>
+</div>
+
+<!-- ═══ SLIDE 22 — SÍNTESIS DE ERRORES ═══ -->
+<div class="slide" data-i="22">
+  <div class="eyebrow">Síntesis</div>
+  <h2 class="stitle">Errores frecuentes: la chuleta para la entrega</h2>
+  <table class="comp-table ani-1">
+    <thead><tr><th>Error</th><th>Síntoma</th><th>Solución</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="pill pr">Sin preventDefault</span></td>
+        <td>La página recarga al enviar</td>
+        <td><code>handleSubmit</code> de RHF ya lo hace</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">onSubmit sin handleSubmit</span></td>
+        <td>No valida, o no recibe data</td>
+        <td><code>onSubmit={handleSubmit(fn)}</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">No renderizar el error</span></td>
+        <td>Valida pero no se ve el mensaje</td>
+        <td><code>{errors.x &amp;&amp; errors.x.message}</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">useEffect sin []</span></td>
+        <td>Loop infinito de peticiones</td>
+        <td>Poner el array de dependencias</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Error de CORS</span></td>
+        <td>"blocked by CORS policy"</td>
+        <td><code>app.use(cors())</code> en el server</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">req.body undefined</span></td>
+        <td>El back recibe vacío</td>
+        <td><code>app.use(express.json())</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Puertos no coinciden</span></td>
+        <td>"No se pudo conectar"</td>
+        <td>URL del front = puerto del back (3001)</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Server apagado</span></td>
+        <td><code>error.request</code>, sin respuesta</td>
+        <td>Levantar <code>node server.js</code> primero</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Sin try/catch</span></td>
+        <td>Promesa rechazada, app rota</td>
+        <td>Envolver el <code>await axios</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Sin loading/error</span></td>
+        <td>UI congelada o <code>undefined.map</code></td>
+        <td>Estados <code>loading</code> y <code>error</code></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="quote warn" style="margin-top:14px">⚡ El 80% de los bugs de la entrega están en esta tabla. Sacale una foto y tenela al lado cuando conectes el front con el back.</div>
+</div>
+
+<!-- ═══ SLIDE 23 — CIERRE ═══ -->
+<div class="slide cover" data-i="23">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · React · Formularios + Axios</div>
+  <h1 class="cover-h1" style="font-size:clamp(2rem,4.5vw,3.5rem)">¿Qué nos llevamos hoy?</h1>
+  <div class="grid g2" style="max-width:860px;margin:20px 0">
+    <div class="card"><div class="ci">📝</div><div class="ct">Formularios = 3 patas</div><div class="cd">Estado, eventos y validación. Controlado con <code>useState</code> para lo simple; React Hook Form para lo real.</div></div>
+    <div class="card"><div class="ci">🪝</div><div class="ct">React Hook Form</div><div class="cd"><code>useForm</code> te da <code>register</code>, <code>handleSubmit</code> y <code>errors</code>. Validación declarativa y menos renders.</div></div>
+    <div class="card"><div class="ci">📡</div><div class="ct">Axios + useEffect</div><div class="cd">Consumís APIs con <code>axios.get</code> dentro de <code>useEffect</code> (¡con su <code>[]</code>!). Errores con try/catch.</div></div>
+    <div class="card"><div class="ci">⏳</div><div class="ct">Feedback siempre</div><div class="cd">Estados <code>loading</code> y <code>error</code>. El usuario nunca se queda mirando una pantalla muda.</div></div>
+    <div class="card"><div class="ci">🔌</div><div class="ct">Front + Back unidos</div><div class="cd"><code>axios.post</code> al endpoint Express. CORS habilita el cruce, el JWT autentica, los 3 tipos de error se manejan.</div></div>
+  </div>
+  <p class="cover-sub" style="max-width:720px">La práctica: armá el <strong>GamerProfileForm</strong> completo — formulario validado con RHF + Bootstrap, backend Express, y la conexión con Axios. Front y back, el círculo cerrado.</p>
+  <div class="cover-pills">
+    <span class="pill pb">react-hook-form.com</span>
+    <span class="pill pc">axios-http.com</span>
+    <span class="pill pg">jsonplaceholder.typicode.com</span>
+  </div>
+  <div class="cover-meta">UTN FRC · DDS · 2025 · Ejercitación: GamerProfileForm</div>
+</div>
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <button id="bp">←</button>
+  <span id="snum">1 / 24</span>
+  <button id="bn">→</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+const bar = document.getElementById('progress');
+const num = document.getElementById('snum');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  slides[cur].scrollTop = 0;
+  num.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+}
+
+document.getElementById('bn').onclick = () => goto(cur + 1);
+document.getElementById('bp').onclick = () => goto(cur - 1);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goto(cur + 1); return; }
+  if (e.key === 'ArrowLeft')                   { e.preventDefault(); goto(cur - 1); return; }
+
+  const s = slides[cur];
+  const atTop    = s.scrollTop <= 0;
+  const atBottom = s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
+  if (e.key === 'ArrowDown') {
+    if (atBottom) { e.preventDefault(); goto(cur + 1); }
+  }
+  if (e.key === 'ArrowUp') {
+    if (atTop) { e.preventDefault(); goto(cur - 1); }
+  }
+  if (e.key === 'PageDown') { e.preventDefault(); goto(cur + 1); }
+  if (e.key === 'PageUp')   { e.preventDefault(); goto(cur - 1); }
+  if (e.key === 'Home')     { e.preventDefault(); goto(0); }
+  if (e.key === 'End')      { e.preventDefault(); goto(total - 1); }
+});
+
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+});
+document.addEventListener('touchend', e => {
+  const dx = tx - e.changedTouches[0].clientX;
+  const dy = ty - e.changedTouches[0].clientY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    goto(dx > 0 ? cur + 1 : cur - 1);
+  }
+});
+goto(0);
+</script>
+</body>
+</html>

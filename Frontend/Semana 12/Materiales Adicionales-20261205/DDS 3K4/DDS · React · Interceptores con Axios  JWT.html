@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · React · Interceptores con Axios &amp; JWT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d18; --surf:#0f1829; --surf2:#172035; --bd:rgba(255,255,255,.07);
+  --acc:#3b82f6; --acc2:#22d3ee; --acc3:#f59e0b;
+  --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --txt:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --c-tag:#7ee787; --c-attr:#79c0ff; --c-val:#ffa657;
+  --c-cmt:#8b949e; --c-str:#a5d6ff; --c-kw:#ff7b72;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden}
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .4s ease;z-index:100}
+#deck{width:100vw;height:100vh;position:relative;overflow:hidden}
+
+/* === SLIDE === Scroll vertical interno + centrado adaptativo === */
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;
+  padding:40px 60px 92px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  opacity:0;transform:translateX(56px);
+  transition:opacity .48s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;
+  scroll-behavior:smooth;
+}
+.slide::before,.slide::after{content:'';flex:1 0 0;min-height:0}
+.slide > *{width:100%;max-width:900px;flex-shrink:0}
+.slide.cover > *{max-width:none;width:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-56px)}
+
+.slide::-webkit-scrollbar{width:8px}
+.slide::-webkit-scrollbar-track{background:transparent}
+.slide::-webkit-scrollbar-thumb{background:rgba(59,130,246,.25);border-radius:4px}
+.slide::-webkit-scrollbar-thumb:hover{background:rgba(59,130,246,.45)}
+.slide{scrollbar-width:thin;scrollbar-color:rgba(59,130,246,.3) transparent}
+
+#deck::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:80px;
+  background:linear-gradient(180deg,transparent,var(--bg) 75%);
+  pointer-events:none;z-index:40;
+}
+
+/* === RESPONSIVE para monitores 14" === */
+@media (max-height:900px), (max-width:1400px){
+  .slide{padding:28px 44px 84px}
+  .stitle{font-size:clamp(1.3rem,2.4vw,1.9rem);margin-bottom:18px;padding-bottom:10px}
+  .lead{font-size:.82rem;line-height:1.6;margin-bottom:14px}
+  .cover-h1{font-size:clamp(2.2rem,5vw,3.6rem);margin-bottom:16px}
+  .cover-sub{font-size:.95rem;margin-bottom:24px}
+  pre.cb{font-size:.7rem;line-height:1.7;padding:12px 14px}
+  .card{padding:12px 14px}
+  .ct{font-size:.82rem}
+  .cd{font-size:.72rem;line-height:1.5}
+  .ci{font-size:1.3rem;margin-bottom:6px}
+  .two-col{gap:20px}
+  .col-md{width:300px}
+  .grid{gap:11px}
+  .comp-table{font-size:.74rem}
+  .comp-table th{padding:6px 10px}
+  .comp-table td{padding:7px 10px}
+  .tree-box{font-size:.7rem;line-height:1.75;padding:12px 16px}
+  .agenda-list li{font-size:.86rem;padding:9px 14px}
+  .flow-box{padding:8px 11px;min-width:96px}
+  .flow-icon{font-size:1.05rem}
+  .flow-name{font-size:.68rem}
+  .quote{font-size:.76rem;padding:9px 12px}
+}
+@media (max-height:760px){
+  .slide{padding:22px 38px 80px}
+  .stitle{font-size:1.4rem;margin-bottom:14px}
+  pre.cb{font-size:.66rem;line-height:1.65}
+}
+
+#nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(15,24,41,.85);backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:50px;padding:10px 20px;z-index:50}
+#nav button{background:none;border:none;color:var(--txt);font-size:1.1rem;cursor:pointer;padding:4px 10px;border-radius:20px;transition:background .2s}
+#nav button:hover{background:var(--surf2)}
+#snum{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:54px;text-align:center}
+
+/* COVER */
+.cover{background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(34,211,238,.12) 0%,transparent 70%)}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(34,211,238,.12) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+.cover-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc2);margin-bottom:24px}
+.cover-h1{font-size:clamp(2.8rem,6vw,4.6rem);font-weight:800;background:linear-gradient(135deg,#e2e8f0,#93c5fd,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.05;margin-bottom:20px}
+.cover-sub{font-size:1.05rem;color:var(--muted);margin-bottom:32px;max-width:620px;line-height:1.6}
+.cover-meta{font-family:var(--mono);font-size:10px;color:#334155;text-transform:uppercase;letter-spacing:2px}
+.cover-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+
+/* TYPOGRAPHY */
+.eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc);margin-bottom:14px}
+.stitle{font-size:clamp(1.5rem,2.8vw,2.3rem);font-weight:800;margin-bottom:24px;position:relative;padding-bottom:14px}
+.stitle::after{content:'';position:absolute;bottom:0;left:0;width:44px;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.lead{font-size:.88rem;color:var(--muted);line-height:1.7;margin-bottom:18px}
+
+/* PILLS */
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.3)}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+
+/* CARDS */
+.grid{display:grid;gap:14px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.card.err{border-color:rgba(239,68,68,.3)}
+.card.ok{border-color:rgba(16,185,129,.3)}
+.ci{font-size:1.5rem;margin-bottom:8px}
+.ct{font-size:.88rem;font-weight:700;margin-bottom:5px;color:var(--txt)}
+.cd{font-size:.76rem;color:var(--muted);line-height:1.55}
+code{font-family:var(--mono)}
+
+/* CODE */
+.code-file{font-family:var(--mono);font-size:.68rem;color:var(--muted);background:var(--surf2);border:1px solid var(--bd);border-bottom:none;padding:6px 14px;border-radius:8px 8px 0 0;display:inline-block}
+pre.cb{background:#0d1117;border:1px solid var(--bd);border-radius:0 8px 8px 8px;padding:16px 18px;font-family:var(--mono);font-size:.76rem;line-height:1.85;color:#c9d1d9;overflow:auto;tab-size:2;width:100%}
+pre.cb .k{color:var(--c-kw)} pre.cb .s{color:var(--c-str)} pre.cb .c{color:var(--c-cmt)}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .fn{color:#d2a8ff} pre.cb .hl{background:rgba(59,130,246,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--acc)}
+pre.cb .bad{background:rgba(239,68,68,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--red)}
+pre.cb .good{background:rgba(16,185,129,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--green)}
+
+/* LAYOUT */
+.two-col{display:flex;gap:28px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0} .col-sm{width:260px;flex-shrink:0} .col-md{width:340px;flex-shrink:0}
+
+/* AGENDA */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.agenda-list li{display:flex;align-items:center;gap:14px;font-size:.93rem;color:var(--txt);padding:11px 16px;background:var(--surf);border:1px solid var(--bd);border-radius:10px}
+.anum{font-family:var(--mono);font-size:.72rem;color:var(--acc);font-weight:700;min-width:24px}
+
+/* FLOW DIAGRAM (reutilizado para data-flow) */
+.flow-chain{display:flex;align-items:center;gap:0;width:100%;overflow-x:auto;padding:8px 0}
+.flow-box{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;text-align:center;flex-shrink:0;min-width:110px}
+.flow-box.parent{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3)}
+.flow-box.child{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.3)}
+.flow-box.state{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3)}
+.flow-icon{font-size:1.2rem;margin-bottom:4px}
+.flow-label{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:2px}
+.flow-name{font-size:.72rem;font-weight:700}
+.flow-arrow{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:34px}
+.flow-line{height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:100%}
+.flow-tip{font-family:var(--mono);font-size:.55rem;color:var(--muted)}
+
+/* ORDER / LIST ROWS */
+.order-row{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start}
+.order-badge{font-family:var(--mono);font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:6px;flex-shrink:0;min-width:100px;text-align:center}
+.ob-pre{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.ob-during{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.ob-post{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.order-content{font-size:.8rem;color:var(--txt);line-height:1.5;padding-top:4px}
+.order-examples{font-size:.73rem;color:var(--muted);margin-top:3px}
+
+/* TREE */
+.tree-box{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:16px 20px;font-family:var(--mono);font-size:.76rem;line-height:2;white-space:pre}
+.tree-dir{color:var(--c-tag)} .tree-file{color:var(--c-str)} .tree-cmt{color:var(--c-cmt)}
+
+/* QUOTE */
+.quote{border-left:3px solid var(--acc2);padding:10px 14px;background:rgba(34,211,238,.05);border-radius:0 8px 8px 0;font-size:.82rem;color:var(--muted);line-height:1.6;margin-top:14px}
+.quote.warn{border-left-color:var(--red);background:rgba(239,68,68,.05)}
+
+/* COMP TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.comp-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--bd);text-align:left}
+.comp-table td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top;line-height:1.5}
+.comp-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.slide.active .eyebrow{animation:fadeUp .30s ease both}
+.slide.active .stitle{animation:fadeUp .36s ease both .06s}
+.slide.active .card{animation:fadeUp .38s ease both}
+.slide.active .card:nth-child(2){animation-delay:.09s}
+.slide.active .card:nth-child(3){animation-delay:.17s}
+.slide.active .card:nth-child(4){animation-delay:.25s}
+.slide.active pre.cb{animation:fadeIn .5s ease both .1s}
+.slide.active .ani-1{animation:fadeUp .38s ease both .05s}
+.slide.active .ani-2{animation:fadeUp .38s ease both .14s}
+.slide.active .ani-3{animation:fadeUp .38s ease both .23s}
+.slide.active .ani-4{animation:fadeUp .38s ease both .32s}
+.slide.active .flow-box{animation:fadeUp .38s ease both}
+.slide.active .flow-box:nth-child(2){animation-delay:.08s}
+.slide.active .flow-box:nth-child(4){animation-delay:.16s}
+.slide.active .flow-box:nth-child(6){animation-delay:.24s}
+.slide.active .order-row{animation:fadeUp .36s ease both}
+.slide.active .order-row:nth-child(2){animation-delay:.1s}
+.slide.active .order-row:nth-child(3){animation-delay:.2s}
+
+/* STATE DIAGRAM (refresh token) */
+.sd-wrap{width:100%;max-width:1000px;margin:0 auto}
+.sd-wrap svg{width:100%;height:auto;display:block}
+.sd-legend{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;margin-top:14px;font-family:var(--mono);font-size:.68rem;color:var(--muted)}
+.sd-legend span{display:inline-flex;align-items:center;gap:7px}
+.sd-dot{width:11px;height:11px;border-radius:3px;display:inline-block;flex-shrink:0}
+.slide.active .sd-wrap svg{animation:fadeIn .6s ease both .1s}
+@media (max-height:900px), (max-width:1400px){
+  .sd-wrap{max-width:840px}
+  .sd-legend{font-size:.6rem;gap:14px}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ═══ SLIDE 0 — PORTADA ═══ -->
+<div class="slide cover" data-i="0">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · React · Interceptores en el Frontend</div>
+  <h1 class="cover-h1">Interceptores<br>con Axios &amp; JWT</h1>
+  <p class="cover-sub">El "middleware del cliente": código que corre en CADA request y CADA response. Del token a mano al patrón de producción con refresh token y cola de requests. Cortita y al pie.</p>
+  <div class="cover-pills">
+    <span class="pill pb">axios.create</span>
+    <span class="pill pc">Request interceptor</span>
+    <span class="pill pg">Response interceptor</span>
+    <span class="pill pa">JWT + Refresh</span>
+    <span class="pill pp">Cola de requests</span>
+    <span class="pill pr">Errores frecuentes</span>
+  </div>
+  <div class="cover-meta">UTN FRC · Desarrollo de Software · 2025</div>
+</div>
+
+<!-- ═══ SLIDE 1 — AGENDA ═══ -->
+<div class="slide" data-i="1">
+  <div class="eyebrow">00 · Agenda</div>
+  <h2 class="stitle">¿Qué vemos hoy? (~1:30 hs)</h2>
+  <ul class="agenda-list" style="max-width:700px">
+    <li><span class="anum">01</span> El problema: el token a mano y el 401 repetido en cada request</li>
+    <li><span class="anum">02</span> Qué es un interceptor: <em>el middleware del cliente</em></li>
+    <li><span class="anum">03</span> La instancia <code>axios.create</code> y el ciclo de una request</li>
+    <li><span class="anum">04</span> Request interceptor: inyectar el JWT en TODAS las requests</li>
+    <li><span class="anum">05</span> Response interceptor: manejar el 401 una sola vez</li>
+    <li><span class="anum">06</span> Refresh token: renovar sin patear al usuario al login</li>
+    <li><span class="anum">07</span> El <strong>diagrama de estados</strong> del refresh</li>
+    <li><span class="anum">08</span> La <em>race condition</em> y la cola de requests pendientes</li>
+    <li><span class="anum">09</span> Otros usos: loading global, logging, orden y <code>eject</code></li>
+    <li><span class="anum">10</span> Seguridad: dónde guardar el token · errores frecuentes</li>
+  </ul>
+  <div class="quote">⚽ Ya saben middlewares y JWT en el backend. Hoy cruzamos la cancha: el interceptor es EL MISMO concepto, pero del lado del cliente. Mismo patrón, otro arco.</div>
+</div>
+
+<!-- ═══ SLIDE 2 — EL PROBLEMA ═══ -->
+<div class="slide" data-i="2">
+  <div class="eyebrow">01 · El problema</div>
+  <h2 class="stitle">Sin interceptors: repetís todo, siempre</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Cada ruta protegida necesita el token en el header. Y cada una puede devolver <code>401</code>. Sin interceptors, eso se copia y pega en CADA función. Mirá lo que se repite:</p>
+      <span class="code-file">api.js — la misma cantinela, N veces</span>
+      <pre class="cb"><span class="k">async function</span> <span class="fn">getPerfil</span>() {
+  <span class="bad">  <span class="k">const</span> token = localStorage.<span class="fn">getItem</span>(<span class="s">"token"</span>);</span>
+  <span class="k">return</span> axios.<span class="fn">get</span>(<span class="s">"/api/perfil"</span>, {
+    <span class="bad">    headers: { Authorization: <span class="s">`Bearer ${token}`</span> },</span>
+  });
+}
+
+<span class="k">async function</span> <span class="fn">getPosts</span>() {
+  <span class="bad">  <span class="k">const</span> token = localStorage.<span class="fn">getItem</span>(<span class="s">"token"</span>);  <span class="c">// otra vez</span></span>
+  <span class="k">return</span> axios.<span class="fn">get</span>(<span class="s">"/api/posts"</span>, {
+    <span class="bad">    headers: { Authorization: <span class="s">`Bearer ${token}`</span> },  <span class="c">// otra vez</span></span>
+  });
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card err ani-1">
+        <div class="ct" style="color:var(--red)">🔁 Violación de DRY de manual</div>
+        <div class="cd">Leer el token, ponerlo en el header, capturar el 401: lo mismo en cada llamada. Multiplicalo por 40 endpoints.</div>
+      </div>
+      <div class="card err ani-2" style="margin-top:12px">
+        <div class="ct" style="color:var(--red)">😱 El olvido silencioso</div>
+        <div class="cd">El día que te olvidás el header en UNA request, esa request sale sin token → 401 que tardás una hora en encontrar.</div>
+      </div>
+      <div class="card err ani-3" style="margin-top:12px">
+        <div class="ct" style="color:var(--red)">🧩 La política dispersa</div>
+        <div class="cd">"¿Qué hago si el token vence?" está repetido en 40 <code>catch</code>. Si cambia, tocás 40 lugares.</div>
+      </div>
+      <div class="quote warn">💡 Todo esto es <strong>código transversal</strong>: aplica a todas las requests por igual. ¿Y dónde va lo transversal? En un solo lugar. Ese lugar es el interceptor.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 3 — QUÉ ES UN INTERCEPTOR ═══ -->
+<div class="slide" data-i="3">
+  <div class="eyebrow">02 · Concepto</div>
+  <h2 class="stitle">Un interceptor es el middleware del cliente</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">En el backend ya lo viven: un <strong style="color:var(--acc2)">middleware</strong> corre ANTES de tu handler, toca el <code>req</code> (valida el JWT, llena <code>req.user</code>) y decide si seguir con <code>next()</code>. Un interceptor de Axios es lo mismo, del otro lado: corre automáticamente en cada request/response, sin que lo llames.</p>
+      <table class="comp-table ani-1">
+        <thead><tr><th>Middleware Express (back)</th><th>Interceptor Axios (front)</th></tr></thead>
+        <tbody>
+          <tr><td>Corre antes del handler</td><td>Corre antes de que SALGA la request</td></tr>
+          <tr><td>Lee/modifica <code>req</code></td><td>Lee/modifica <code>config</code></td></tr>
+          <tr><td><code>next()</code> para seguir</td><td><code>return config</code> para seguir</td></tr>
+          <tr><td>Middleware de error central</td><td>Response interceptor <code>onRejected</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col">
+      <p class="lead">Sirve para todo lo <strong>transversal</strong>: poner el token, loggear, medir tiempos, manejar el 401 global. Una vez. En un solo lugar.</p>
+      <div class="grid g2">
+        <div class="card ani-2"><div class="ci">🛂</div><div class="ct">Request</div><div class="cd">Toca la request ANTES de salir: le agrega el header de auth.</div></div>
+        <div class="card ani-3"><div class="ci">📥</div><div class="ct">Response</div><div class="cd">Toca la respuesta ANTES de tu <code>.then/.catch</code>: maneja errores.</div></div>
+      </div>
+      <div class="quote">🛂 Pensalo como el control de migraciones del aeropuerto: TODOS pasan por ahí, te sellan el pasaporte (el token) y recién entonces despegás. No hay vuelo que se lo saltee.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 4 — axios.create + CICLO ═══ -->
+<div class="slide" data-i="4">
+  <div class="eyebrow">03 · La instancia</div>
+  <h2 class="stitle">axios.create y el ciclo de una request</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Los interceptors se cuelgan de una <strong style="color:var(--acc2)">instancia</strong>, no del <code>axios</code> global. Así no afectás a terceros y tenés tu config (baseURL, timeout) en un lugar.</p>
+      <span class="code-file">src/api/client.js — una sola vez en la app</span>
+      <pre class="cb"><span class="k">import</span> axios <span class="k">from</span> <span class="s">"axios"</span>;
+
+<span class="k">export const</span> api = axios.<span class="fn">create</span>({
+  <span class="a">baseURL</span>: <span class="s">"http://localhost:3001"</span>,
+  <span class="a">timeout</span>: <span class="v">5000</span>,
+});
+
+<span class="c">// ↓ acá se cuelgan los interceptors (próximas slides)</span>
+api.interceptors.request.<span class="fn">use</span>(<span class="c">/* ... */</span>);
+api.interceptors.response.<span class="fn">use</span>(<span class="c">/* ... */</span>);</pre>
+      <div class="quote warn">⚠️ Si registrás interceptors sobre <code>axios</code> (el global), afectan TODAS las llamadas de toda la app, incluso las de librerías. Por eso: instancia propia.</div>
+    </div>
+    <div class="col">
+      <p class="lead">El recorrido completo de una llamada. Mirá dónde se mete cada interceptor:</p>
+      <div class="flow-chain">
+        <div class="flow-box child"><div class="flow-icon">🧑‍💻</div><div class="flow-label">tu código</div><div class="flow-name">api.get()</div></div>
+        <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">→</div></div>
+        <div class="flow-box parent"><div class="flow-icon">🛂</div><div class="flow-label">interceptor</div><div class="flow-name">REQUEST</div></div>
+        <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">sale</div></div>
+        <div class="flow-box"><div class="flow-icon">🖥️</div><div class="flow-label">backend</div><div class="flow-name">Express</div></div>
+        <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">vuelve</div></div>
+        <div class="flow-box parent"><div class="flow-icon">🛂</div><div class="flow-label">interceptor</div><div class="flow-name">RESPONSE</div></div>
+        <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">→</div></div>
+        <div class="flow-box state"><div class="flow-icon">✅</div><div class="flow-label">tu código</div><div class="flow-name">.then/.catch</div></div>
+      </div>
+      <div class="card ani-3" style="margin-top:14px">
+        <div class="ct" style="color:var(--acc2)">La clave</div>
+        <div class="cd">El interceptor de request se mete a la IDA. El de response, a la VUELTA. Tu componente solo ve el principio y el final: el medio es automático.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 5 — REQUEST INTERCEPTOR ═══ -->
+<div class="slide" data-i="5">
+  <div class="eyebrow">04 · Request interceptor</div>
+  <h2 class="stitle">Inyectar el JWT en TODAS las requests</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Una sola función y se terminó el token a mano. Recibe el <code>config</code>, le agrega el header, y lo retorna. Desde ahí, toda llamada de <code>api</code> sale con el token puesto.</p>
+      <span class="code-file">client.js — request interceptor</span>
+      <pre class="cb">api.interceptors.request.<span class="fn">use</span>(
+  (config) =&gt; {
+    <span class="k">const</span> token = auth.<span class="fn">getAccess</span>();
+    <span class="hl">    <span class="k">if</span> (token)
+      config.headers.Authorization = <span class="s">`Bearer ${token}`</span>;</span>
+    <span class="good">    <span class="k">return</span> config;  <span class="c">// ⚠️ SIEMPRE retornar config</span></span>
+  },
+  (error) =&gt; Promise.<span class="fn">reject</span>(error)
+);</pre>
+    </div>
+    <div class="col">
+      <span class="code-file">El componente — ahora sin headers</span>
+      <pre class="cb"><span class="c">// Antes: token a mano en cada llamada</span>
+<span class="bad">await axios.get("/api/perfil", {</span>
+<span class="bad">  headers: { Authorization: ... } });</span>
+
+<span class="c">// Ahora: el interceptor lo pone solo</span>
+<span class="good">await api.get("/api/perfil");  // ✨ limpio</span>
+<span class="good">await api.get("/api/posts");   // ✨ limpio</span></pre>
+      <div class="card err ani-2" style="margin-top:12px">
+        <div class="ct" style="color:var(--red)">⚠️ El error #1 del request interceptor</div>
+        <div class="cd">Olvidarte el <code>return config</code>. Si no lo retornás, <code>config</code> es <code>undefined</code> y la request NUNCA sale. Se queda colgada sin error claro.</div>
+      </div>
+      <div class="quote">▶️ <strong>Demo 02:</strong> las llamadas no tienen headers. Abrí la consola y mirá el log <code>[req]</code> inyectando el token en cada envío.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 6 — RESPONSE INTERCEPTOR ═══ -->
+<div class="slide" data-i="6">
+  <div class="eyebrow">05 · Response interceptor</div>
+  <h2 class="stitle">Dos funciones: el camino feliz y el de error</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">El response interceptor recibe <strong>dos</strong> funciones. La primera corre si la respuesta fue <code>2xx</code>. La segunda, si fue error (4xx, 5xx, red). Son las dos caras de la promesa: <code>resolve</code> y <code>reject</code>.</p>
+      <span class="code-file">client.js — response interceptor</span>
+      <pre class="cb">api.interceptors.response.<span class="fn">use</span>(
+  <span class="good">  (res) =&gt; res,        <span class="c">// 2xx: pasa de largo</span></span>
+  <span class="bad">  (error) =&gt; {          <span class="c">// 4xx / 5xx / red</span></span>
+    <span class="c">// acá manejás el error central</span>
+    <span class="k">return</span> Promise.<span class="fn">reject</span>(error);
+  }
+);</pre>
+    </div>
+    <div class="col">
+      <p class="lead">El orden en el que pasa todo:</p>
+      <div class="order-row ani-1">
+        <span class="order-badge ob-pre">2xx</span>
+        <div class="order-content">Corre <code>onFulfilled(res)</code>. Devolvés <code>res</code> y tu <code>.then()</code> lo recibe.</div>
+      </div>
+      <div class="order-row ani-2">
+        <span class="order-badge ob-post">error</span>
+        <div class="order-content">Corre <code>onRejected(error)</code>. Acá decidís: ¿lo trago, lo transformo, o lo re-lanzo?</div>
+      </div>
+      <div class="card err ani-3" style="margin-top:8px">
+        <div class="ct" style="color:var(--red)">⚠️ No te comas el error</div>
+        <div class="cd">Si en <code>onRejected</code> no hacés <code>return Promise.reject(error)</code>, el <code>catch</code> del componente nunca se entera. El error desaparece en silencio.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 7 — 401 GLOBAL ═══ -->
+<div class="slide" data-i="7">
+  <div class="eyebrow">05 · Response interceptor</div>
+  <h2 class="stitle">Manejar el 401 una sola vez para toda la app</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Acá se cruza con su backend. El middleware <code>auth</code> de Express responde <code>401</code> cuando el token no sirve. El interceptor lo caza UNA vez y aplica la política: cerrar sesión y mandar al login.</p>
+      <span class="code-file">client.js</span>
+      <pre class="cb">api.interceptors.response.<span class="fn">use</span>(
+  (res) =&gt; res,
+  (error) =&gt; {
+    <span class="hl">    <span class="k">if</span> (error.response?.status === <span class="v">401</span>) {</span>
+    <span class="hl">      auth.<span class="fn">clear</span>();           <span class="c">// borro la sesión</span></span>
+    <span class="hl">      window.location = <span class="s">"/login"</span>;</span>
+    }
+    <span class="k">return</span> Promise.<span class="fn">reject</span>(error);
+  }
+);</pre>
+    </div>
+    <div class="col">
+      <div class="card ani-1">
+        <div class="ci">🎯</div>
+        <div class="ct">Una política, un lugar</div>
+        <div class="cd">El componente solo pide datos. El "qué hago si vence el token" vive en el interceptor. Si mañana cambia (un modal en vez de redirigir), tocás UN lugar.</div>
+      </div>
+      <div class="card ani-2" style="margin-top:12px">
+        <div class="ci">🔗</div>
+        <div class="ct">Conexión con el back</div>
+        <div class="cd">El <code>401</code> lo emite el middleware <code>jwt.verify</code> de Express. El front no valida el token: confía en el back y reacciona a su respuesta.</div>
+      </div>
+      <div class="quote warn">▶️ <strong>Demo 03:</strong> logueate, esperá 12s a que venza el token, y hacé la llamada. El interceptor cierra la sesión solo. El componente no tiene ni un <code>if</code>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 8 — REFRESH TOKEN: CONCEPTO ═══ -->
+<div class="slide" data-i="8">
+  <div class="eyebrow">06 · Refresh token</div>
+  <h2 class="stitle">El access token corto y el refresh largo</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Patear al usuario al login cada vez que vence el token es horrible. Por eso se usan <strong>dos</strong> tokens:</p>
+      <div class="card ani-1">
+        <div class="ct" style="color:var(--acc2)">🎟️ Access token (corto)</div>
+        <div class="cd">Vive minutos. Es el que viaja en CADA request. Si te lo roban, sirve poco tiempo. En la demo dura <strong>12 segundos</strong> a propósito.</div>
+      </div>
+      <div class="card ani-2" style="margin-top:12px">
+        <div class="ct" style="color:var(--purple)">🔑 Refresh token (largo)</div>
+        <div class="cd">Vive días. NO viaja en cada request: solo se usa para pedir un access nuevo en <code>/api/refresh</code>. Se guarda con más cuidado.</div>
+      </div>
+      <div class="quote">🏟️ Analogía: el access token es la entrada al partido (se vence rápido). El refresh es tu carnet de socio: con él te dan una entrada nueva sin volver a la boletería (el login).</div>
+    </div>
+    <div class="col">
+      <p class="lead">El flujo feliz, en palabras:</p>
+      <div class="order-row ani-1"><span class="order-badge ob-pre">1</span><div class="order-content">Request con el access token.</div></div>
+      <div class="order-row ani-2"><span class="order-badge ob-during">2</span><div class="order-content">El back responde <code>401</code> con <code>code: "TOKEN_EXPIRED"</code>.</div></div>
+      <div class="order-row ani-3"><span class="order-badge ob-post">3</span><div class="order-content">El interceptor pide un access nuevo con el refresh token.</div></div>
+      <div class="order-row ani-3"><span class="order-badge ob-during">4</span><div class="order-content">Guarda el access nuevo y <strong>reintenta la request original</strong>.</div></div>
+      <div class="quote warn">🤫 El usuario nunca vio el error. Para él fue una request que tardó un poquito más. Esa transparencia es TODO el punto del refresh.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 9 — REFRESH EN EL INTERCEPTOR ═══ -->
+<div class="slide" data-i="9">
+  <div class="eyebrow">06 · Refresh token</div>
+  <h2 class="stitle">El refresh dentro del interceptor</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">client.js — response interceptor con refresh</span>
+      <pre class="cb">api.interceptors.response.<span class="fn">use</span>(null, <span class="k">async</span> (error) =&gt; {
+  <span class="k">const</span> original = error.config;
+  <span class="k">const</span> vencido = error.response?.status === <span class="v">401</span>
+    &amp;&amp; error.response.data?.code === <span class="s">"TOKEN_EXPIRED"</span>;
+
+  <span class="hl">  <span class="k">if</span> (vencido &amp;&amp; !original._retry) {</span>
+    <span class="hl">    original._retry = <span class="k">true</span>;  <span class="c">// 🛡️ candado anti-loop</span></span>
+    <span class="k">const</span> { data } = <span class="k">await</span> axios.<span class="fn">post</span>(
+      <span class="s">"/api/refresh"</span>, { refreshToken: auth.<span class="fn">getRefresh</span>() });
+    auth.<span class="fn">setAccess</span>(data.accessToken);
+    original.headers.Authorization = <span class="s">`Bearer ${data.accessToken}`</span>;
+    <span class="good">    <span class="k">return</span> api(original);  <span class="c">// 🔁 reintento la original</span></span>
+  }
+  <span class="k">return</span> Promise.<span class="fn">reject</span>(error);
+});</pre>
+    </div>
+    <div class="col">
+      <div class="card err ani-1">
+        <div class="ct" style="color:var(--red)">🛡️ El candado <code>_retry</code></div>
+        <div class="cd">Sin él, si el reintento TAMBIÉN da 401, volvés a refrescar... y de nuevo... loop infinito que cuelga el navegador. La marca corta el ciclo.</div>
+      </div>
+      <div class="card err ani-2" style="margin-top:12px">
+        <div class="ct" style="color:var(--red)">🌀 El refresh con <code>axios</code> "pelado"</div>
+        <div class="cd">El <code>POST /api/refresh</code> usa <code>axios</code>, NO <code>api</code>. ¿Por qué? Para que esa llamada no pase por este mismo interceptor y se cicle sola.</div>
+      </div>
+      <div class="card ani-3" style="margin-top:12px">
+        <div class="ct" style="color:var(--acc2)">📌 <code>error.config</code></div>
+        <div class="cd">Trae la request original entera (url, método, body). Por eso podemos reintentarla tal cual, solo cambiándole el header.</div>
+      </div>
+      <div class="quote warn">▶️ <strong>Demo 04:</strong> esperá los 12s y mirá la consola: 401 → refresh → reintento → ✅.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 10 — DIAGRAMA DE ESTADOS ═══ -->
+<div class="slide" data-i="10">
+  <div class="eyebrow">07 · Diagrama de estados</div>
+  <h2 class="stitle">El refresh como máquina de estados</h2>
+  <p class="lead" style="text-align:center;max-width:720px;margin:0 auto 16px">El refresh NO es lineal: tiene bifurcaciones. ¿Ya hay un refresh en curso? ¿El refresh funcionó o falló? Verlo como autómata lo deja cristalino.</p>
+  <div class="sd-wrap">
+    <svg viewBox="0 0 1100 366" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de transición de estados del refresh token">
+      <defs>
+        <marker id="ah" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L7,3 L0,6 Z" fill="#94a3b8"/>
+        </marker>
+      </defs>
+      <!-- EDGES -->
+      <g stroke="#94a3b8" stroke-width="2" fill="none" marker-end="url(#ah)" opacity=".8">
+        <line x1="160" y1="56" x2="231" y2="56"/>
+        <line x1="395" y1="56" x2="466" y2="56"/>
+        <line x1="635" y1="56" x2="706" y2="56"/>
+        <line x1="552" y1="86" x2="552" y2="166"/>
+        <line x1="870" y1="58" x2="941" y2="58"/>
+        <line x1="790" y1="86" x2="790" y2="166"/>
+        <line x1="790" y1="226" x2="790" y2="296"/>
+        <line x1="635" y1="198" x2="706" y2="198"/>
+      </g>
+      <!-- EDGE LABELS -->
+      <g font-family="'JetBrains Mono',monospace" font-size="11" fill="#94a3b8" text-anchor="middle">
+        <text x="195" y="49">request</text>
+        <text x="430" y="49">vencido</text>
+        <text x="670" y="49">NO · soy 1ª</text>
+        <text x="560" y="132" text-anchor="start">SÍ · a la cola</text>
+        <text x="905" y="49">falla</text>
+        <text x="799" y="132" text-anchor="start">refresh OK</text>
+        <text x="799" y="268" text-anchor="start">reintento</text>
+        <text x="670" y="190">despierto</text>
+      </g>
+      <!-- NODES -->
+      <g font-family="'Sora',sans-serif" font-weight="700" font-size="12.5" fill="#e2e8f0" text-anchor="middle" dominant-baseline="middle">
+        <!-- N1 Request -->
+        <rect x="10" y="30" width="150" height="52" rx="9" fill="rgba(59,130,246,.12)" stroke="rgba(59,130,246,.5)" stroke-width="1.5"/>
+        <text x="85" y="57">Request</text>
+        <!-- N2 401 -->
+        <rect x="235" y="30" width="160" height="52" rx="9" fill="rgba(239,68,68,.12)" stroke="rgba(239,68,68,.5)" stroke-width="1.5"/>
+        <text x="315" y="51" font-size="11">401 ·</text>
+        <text x="315" y="66" font-size="10" font-family="'JetBrains Mono',monospace" font-weight="400" fill="#fca5a5">TOKEN_EXPIRED</text>
+        <!-- N3 decision -->
+        <rect x="470" y="26" width="165" height="60" rx="9" fill="rgba(245,158,11,.12)" stroke="rgba(245,158,11,.55)" stroke-width="1.5"/>
+        <text x="552" y="49" font-size="11.5">¿refresh</text>
+        <text x="552" y="65" font-size="11.5">en curso?</text>
+        <!-- N4 REFRESCANDO -->
+        <rect x="710" y="30" width="160" height="56" rx="9" fill="rgba(167,139,250,.14)" stroke="rgba(167,139,250,.55)" stroke-width="1.5"/>
+        <text x="790" y="51">REFRESCANDO</text>
+        <text x="790" y="68" font-size="9.5" font-family="'JetBrains Mono',monospace" font-weight="400" fill="#c4b5fd">POST /refresh</text>
+        <!-- N8 LOGOUT -->
+        <rect x="945" y="30" width="150" height="56" rx="9" fill="rgba(239,68,68,.16)" stroke="rgba(239,68,68,.6)" stroke-width="1.5"/>
+        <text x="1020" y="58">🔒 LOGOUT</text>
+        <!-- N5 EN COLA -->
+        <rect x="470" y="170" width="165" height="56" rx="9" fill="rgba(34,211,238,.12)" stroke="rgba(34,211,238,.5)" stroke-width="1.5"/>
+        <text x="552" y="191">EN COLA</text>
+        <text x="552" y="208" font-size="9.5" font-family="'JetBrains Mono',monospace" font-weight="400" fill="#67e8f9">espera el token</text>
+        <!-- N6 REINTENTANDO -->
+        <rect x="710" y="170" width="160" height="56" rx="9" fill="rgba(59,130,246,.14)" stroke="rgba(59,130,246,.55)" stroke-width="1.5"/>
+        <text x="790" y="191">REINTENTANDO</text>
+        <text x="790" y="208" font-size="9.5" font-family="'JetBrains Mono',monospace" font-weight="400" fill="#93c5fd">request original</text>
+        <!-- N7 200 OK -->
+        <rect x="710" y="300" width="160" height="52" rx="9" fill="rgba(16,185,129,.16)" stroke="rgba(16,185,129,.6)" stroke-width="1.5"/>
+        <text x="790" y="327">✅ 200 OK</text>
+      </g>
+    </svg>
+    <div class="sd-legend">
+      <span><i class="sd-dot" style="background:#a78bfa"></i> refrescando</span>
+      <span><i class="sd-dot" style="background:#22d3ee"></i> en espera (cola)</span>
+      <span><i class="sd-dot" style="background:#10b981"></i> éxito</span>
+      <span><i class="sd-dot" style="background:#ef4444"></i> fin / logout</span>
+    </div>
+  </div>
+  <div class="quote" style="max-width:820px;margin:14px auto 0">🧠 Fijate los dos finales posibles desde <strong>REFRESCANDO</strong>: si el refresh anda → <strong>REINTENTANDO → 200 OK</strong>; si falla → <strong>LOGOUT</strong>. Y la rama <strong>EN COLA</strong> es la que resolvemos en la próxima slide. (Si el token es válido, la request da 200 directo, sin entrar acá.)</div>
+</div>
+
+<!-- ═══ SLIDE 11 — RACE CONDITION ═══ -->
+<div class="slide" data-i="11">
+  <div class="eyebrow">08 · Race condition</div>
+  <h2 class="stitle">El problema que los tutoriales no cuentan</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Tu app casi nunca hace UNA request. Carga una pantalla con tres a la vez: perfil, posts, notificaciones. Si el token venció, las <strong>tres</strong> reciben <code>401</code> casi simultáneo.</p>
+      <div class="card err ani-1">
+        <div class="ct" style="color:var(--red)">💥 Con el código de la slide anterior</div>
+        <div class="cd">Las 3 entran al <code>if (vencido)</code> a la vez → las 3 piden refresh → <strong>3 refresh en paralelo</strong>.</div>
+      </div>
+      <div class="card err ani-2" style="margin-top:12px">
+        <div class="ct" style="color:var(--red)">🔥 Por qué es grave</div>
+        <div class="cd">Muchos backends <strong>rotan</strong> el refresh token: el primer refresh lo invalida, y los otros dos fallan → te desloguea aunque todo estaba bien. Y le pegás 3 veces al server al pedo.</div>
+      </div>
+    </div>
+    <div class="col">
+      <p class="lead">La idea de la solución:</p>
+      <div class="order-row ani-1"><span class="order-badge ob-during">1ª</span><div class="order-content">La <strong>primera</strong> request que detecta el 401 pide el refresh. Las demás <strong>NO</strong>.</div></div>
+      <div class="order-row ani-2"><span class="order-badge ob-pre">resto</span><div class="order-content">Las otras ven que "ya hay un refresh en curso" y se <strong>suben a una cola</strong> a esperar.</div></div>
+      <div class="order-row ani-3"><span class="order-badge ob-post">listo</span><div class="order-content">Cuando llega el token nuevo, se <strong>despierta a toda la cola</strong> y cada una reintenta.</div></div>
+      <div class="quote warn">🎯 Convertimos N refresh en UNO. Dos piezas: un <strong>flag</strong> (¿estoy refrescando?) y una <strong>cola</strong> de requests esperando. Es un mutex casero.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 12 — LA COLA ═══ -->
+<div class="slide" data-i="12">
+  <div class="eyebrow">08 · La cola</div>
+  <h2 class="stitle">Un solo refresh, la cola espera</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">client.js — estado compartido (nivel módulo)</span>
+      <pre class="cb"><span class="k">let</span> refrescando = <span class="k">false</span>;   <span class="c">// ¿hay refresh en curso?</span>
+<span class="k">let</span> cola = [];            <span class="c">// los que esperan el token</span>
+
+<span class="k">const</span> <span class="fn">despertarATodos</span> = (token) =&gt; {
+  cola.<span class="fn">forEach</span>((cb) =&gt; <span class="fn">cb</span>(token));
+  cola = [];
+};</pre>
+      <div class="card err ani-1" style="margin-top:10px">
+        <div class="ct" style="color:var(--red)">⚠️ Por qué a nivel módulo</div>
+        <div class="cd">El flag y la cola viven FUERA del componente. Son compartidos por todas las requests de la instancia. Si fueran estado de React, cada componente tendría el suyo y no servirían.</div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="code-file">dentro del onRejected</span>
+      <pre class="cb"><span class="k">if</span> (vencido &amp;&amp; !original._retry) {
+  original._retry = <span class="k">true</span>;
+
+  <span class="hl">  <span class="k">if</span> (refrescando) {            <span class="c">// ya hay uno → espero</span></span>
+    <span class="k">return new</span> <span class="fn">Promise</span>((resolve) =&gt; {
+      cola.<span class="fn">push</span>((token) =&gt; {
+        original.headers.Authorization = <span class="s">`Bearer ${token}`</span>;
+        <span class="fn">resolve</span>(<span class="fn">api</span>(original));  <span class="c">// reintento</span>
+      });
+    });
+  }
+
+  <span class="good">  refrescando = <span class="k">true</span>;          <span class="c">// soy la 1ª</span></span>
+  <span class="k">const</span> { data } = <span class="k">await</span> axios.<span class="fn">post</span>(<span class="s">"/refresh"</span>, ...);
+  auth.<span class="fn">setAccess</span>(data.accessToken);
+  <span class="fn">despertarATodos</span>(data.accessToken);
+  refrescando = <span class="k">false</span>;
+  <span class="k">return</span> <span class="fn">api</span>(original);
+}</pre>
+      <div class="quote warn">▶️ <strong>Demo 05:</strong> esperá los 12s y dispará 3 requests con <code>Promise.all</code>. En consola: UN solo refresh, las otras dos en cola. Esa es la joya.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 13 — LOADING + LOGGING ═══ -->
+<div class="slide" data-i="13">
+  <div class="eyebrow">09 · Otros usos</div>
+  <h2 class="stitle">Loading global y logging, gratis</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Los interceptors no son solo para auth. Un contador en el request/response te da un <strong>spinner global</strong> sin tocar ni un componente.</p>
+      <span class="code-file">loading global con un contador</span>
+      <pre class="cb"><span class="k">let</span> activas = <span class="v">0</span>;
+
+api.interceptors.request.<span class="fn">use</span>((config) =&gt; {
+  <span class="hl">  activas++; <span class="fn">mostrarSpinner</span>(activas &gt; <span class="v">0</span>);</span>
+  config.meta = { inicio: performance.<span class="fn">now</span>() };
+  <span class="k">return</span> config;
+});
+
+api.interceptors.response.<span class="fn">use</span>((res) =&gt; {
+  <span class="hl">  activas--; <span class="fn">mostrarSpinner</span>(activas &gt; <span class="v">0</span>);</span>
+  <span class="k">const</span> ms = performance.<span class="fn">now</span>() - res.config.meta.inicio;
+  console.<span class="fn">log</span>(<span class="s">`${res.config.url} → ${ms}ms`</span>);
+  <span class="k">return</span> res;
+});</pre>
+    </div>
+    <div class="col">
+      <div class="grid g2">
+        <div class="card ani-1"><div class="ci">⏳</div><div class="ct">Loading global</div><div class="cd">Sube el contador al salir, baja al volver. El spinner aparece solo mientras haya requests en vuelo.</div></div>
+        <div class="card ani-2"><div class="ci">📊</div><div class="ct">Logging / métricas</div><div class="cd">Medís cuánto tardó cada request. Observabilidad sin ensuciar los componentes.</div></div>
+        <div class="card ani-3"><div class="ci">🆔</div><div class="ct">X-Request-Id</div><div class="cd">Agregás un id único a cada request para rastrearla en los logs del back.</div></div>
+        <div class="card ani-4"><div class="ci">🌐</div><div class="ct">Normalizar errores</div><div class="cd">Convertís cualquier error en un formato único que toda la app entiende.</div></div>
+      </div>
+      <div class="quote">▶️ <strong>Demo 06:</strong> disparás 3 requests juntas, el contador sube a 3 y baja a 0 solo. Y en consola, el tiempo de cada una.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 14 — ORDEN Y EJECT ═══ -->
+<div class="slide" data-i="14">
+  <div class="eyebrow">09 · Detalle fino</div>
+  <h2 class="stitle">Varios interceptors: orden y eject</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Podés registrar más de uno. El orden importa y NO es intuitivo:</p>
+      <div class="order-row ani-1"><span class="order-badge ob-pre">REQUEST</span><div class="order-content"><strong>LIFO</strong> — el último registrado corre primero (se apilan).<div class="order-examples">use(A), use(B) → corre B, después A</div></div></div>
+      <div class="order-row ani-2"><span class="order-badge ob-post">RESPONSE</span><div class="order-content"><strong>FIFO</strong> — el primero registrado corre primero (hacen fila).<div class="order-examples">use(A), use(B) → corre A, después B</div></div></div>
+      <div class="quote warn" style="margin-top:6px">⚠️ Si el orden te importa (ej: uno depende de lo que hizo otro), tenelo presente. Es la fuente de bugs raros con varios interceptors.</div>
+    </div>
+    <div class="col">
+      <p class="lead"><code>use()</code> devuelve un <strong>id</strong>. Con ese id podés <code>eject</code> el interceptor (sacarlo).</p>
+      <span class="code-file">registrar y quitar</span>
+      <pre class="cb"><span class="hl"><span class="k">const</span> id = api.interceptors.request.<span class="fn">use</span>(fn);</span>
+
+<span class="c">// ... más tarde, lo desactivo:</span>
+<span class="hl">api.interceptors.request.<span class="fn">eject</span>(id);</span></pre>
+      <div class="card ani-3" style="margin-top:12px">
+        <div class="ct" style="color:var(--acc2)">¿Cuándo sirve?</div>
+        <div class="cd">Activar/desactivar comportamientos: un interceptor de mock en tests, o uno de debug que prendés solo cuando lo necesitás.</div>
+      </div>
+      <div class="quote">▶️ <strong>Demo 07:</strong> registrá, llamá y mirá el orden en consola. Después hacé <code>eject</code> de uno y volvé a llamar: desaparece.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 15 — SEGURIDAD ═══ -->
+<div class="slide" data-i="15">
+  <div class="eyebrow">10 · Seguridad</div>
+  <h2 class="stitle">¿Dónde guardo el token?</h2>
+  <p class="lead" style="max-width:760px">No hay opción perfecta: hay <strong>tradeoffs</strong>. Lo importante es que entiendan el riesgo de cada una, no que memoricen "usá X".</p>
+  <table class="comp-table ani-1">
+    <thead><tr><th>Dónde</th><th>Ventaja</th><th>Riesgo</th><th>Veredicto</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="pill pa">localStorage</span></td>
+        <td>Simple, persiste al recargar</td>
+        <td>Lo lee cualquier JS → vulnerable a <strong>XSS</strong></td>
+        <td>OK para aprender / apps internas</td>
+      </tr>
+      <tr>
+        <td><span class="pill pc">memoria (variable)</span></td>
+        <td>No lo alcanza XSS persistente</td>
+        <td>Se pierde al recargar (F5)</td>
+        <td>Bueno para el <em>access</em> token</td>
+      </tr>
+      <tr>
+        <td><span class="pill pg">cookie httpOnly</span></td>
+        <td>El JS NO puede leerla → a salvo de XSS</td>
+        <td>Hay que cuidar <strong>CSRF</strong>; la setea el back</td>
+        <td>El estándar para el <em>refresh</em></td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card err ani-2"><div class="ct" style="color:var(--red)">⚠️ El token NO es un secreto seguro en el front</div><div class="cd">Cualquier cosa en el navegador es alcanzable. Por eso el access token dura poco: limitás el daño si lo roban.</div></div>
+    <div class="card ani-3"><div class="ct" style="color:var(--acc2)">🧠 Regla práctica</div><div class="cd">Access corto en memoria, refresh en cookie <code>httpOnly</code>. En la demo usamos localStorage por simplicidad — y lo decimos.</div></div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 16 — ERRORES FRECUENTES ═══ -->
+<div class="slide" data-i="16">
+  <div class="eyebrow">Síntesis</div>
+  <h2 class="stitle">Errores frecuentes: la chuleta</h2>
+  <table class="comp-table ani-1">
+    <thead><tr><th>Error</th><th>Síntoma</th><th>Solución</th></tr></thead>
+    <tbody>
+      <tr><td><span class="pill pr">No retornar config</span></td><td>La request nunca sale, se cuelga</td><td>SIEMPRE <code>return config</code></td></tr>
+      <tr><td><span class="pill pr">No re-lanzar el error</span></td><td>El <code>catch</code> del componente nunca corre</td><td><code>return Promise.reject(error)</code></td></tr>
+      <tr><td><span class="pill pr">Interceptor en axios global</span></td><td>Afecta llamadas de terceros</td><td>Usar una instancia <code>axios.create()</code></td></tr>
+      <tr><td><span class="pill pr">Refresh sin <code>_retry</code></span></td><td>Loop infinito, navegador colgado</td><td>Marcar <code>original._retry = true</code></td></tr>
+      <tr><td><span class="pill pr">Refresh con la misma <code>api</code></span></td><td>El refresh se intercepta a sí mismo</td><td>Pedir el refresh con <code>axios</code> pelado</td></tr>
+      <tr><td><span class="pill pr">Sin cola</span></td><td>N requests → N refresh → logout</td><td>Flag <code>refrescando</code> + cola</td></tr>
+      <tr><td><span class="pill pr">Token en localStorage sin pensar</span></td><td>Expuesto a XSS</td><td>Access corto · refresh en cookie httpOnly</td></tr>
+    </tbody>
+  </table>
+  <div class="quote warn" style="margin-top:14px">⚡ El 90% de los bugs de interceptors están en esta tabla. Tenela al lado cuando armes tu cliente HTTP.</div>
+</div>
+
+<!-- ═══ SLIDE 17 — SÍNTESIS ═══ -->
+<div class="slide" data-i="17">
+  <div class="eyebrow">Síntesis</div>
+  <h2 class="stitle">El recorrido, en una imagen</h2>
+  <div class="grid g3">
+    <div class="card ani-1"><div class="ci">🛂</div><div class="ct">Es el middleware del cliente</div><div class="cd">Código transversal que corre en cada request/response. Lo que en Express hacés con middlewares, acá con interceptors.</div></div>
+    <div class="card ani-2"><div class="ci">📤</div><div class="ct">Request → inyectar token</div><div class="cd">Una función que pone el JWT en todas las requests. <code>return config</code> o no sale.</div></div>
+    <div class="card ani-3"><div class="ci">📥</div><div class="ct">Response → 401 global</div><div class="cd">Una política en un lugar. <code>return Promise.reject</code> o te comés el error.</div></div>
+    <div class="card ani-1"><div class="ci">🔄</div><div class="ct">Refresh transparente</div><div class="cd">401 vencido → token nuevo → reintento. Candado <code>_retry</code> y refresh con axios pelado.</div></div>
+    <div class="card ani-2"><div class="ci">📋</div><div class="ct">Cola de requests</div><div class="cd">Flag + cola: N refresh en paralelo se vuelven UNO. El patrón de producción.</div></div>
+    <div class="card ani-3"><div class="ci">🔐</div><div class="ct">Seguridad</div><div class="cd">Access corto, refresh cuidado. El token en el front nunca es 100% seguro.</div></div>
+  </div>
+  <div class="quote" style="margin-top:16px">🎯 De "copio este <code>axios.create</code>" a "entiendo qué pasa cuando tres requests fallan al mismo tiempo". Esa es la diferencia que buscamos.</div>
+</div>
+
+<!-- ═══ SLIDE 18 — CIERRE ═══ -->
+<div class="slide cover" data-i="18">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · React · Interceptores con Axios</div>
+  <h1 class="cover-h1" style="font-size:clamp(2rem,4.5vw,3.5rem)">¿Qué nos llevamos hoy?</h1>
+  <div class="grid g2" style="max-width:860px;margin:20px 0">
+    <div class="card"><div class="ci">🛂</div><div class="ct">Interceptor = middleware del cliente</div><div class="cd">Corre en cada request/response. Lo transversal va una vez, en un solo lugar.</div></div>
+    <div class="card"><div class="ci">🎟️</div><div class="ct">JWT: request lo pone, response lo cuida</div><div class="cd">Request interceptor inyecta el token; response interceptor maneja el 401 global.</div></div>
+    <div class="card"><div class="ci">🔄</div><div class="ct">Refresh con estados</div><div class="cd">401 → refresh → reintento. Candado anti-loop y refresh fuera de la instancia.</div></div>
+    <div class="card"><div class="ci">📋</div><div class="ct">Cola = el patrón real</div><div class="cd">Un flag y una cola convierten N refresh en uno. Sin eso, la app se desloguea sola.</div></div>
+  </div>
+  <p class="cover-sub" style="max-width:720px">Práctica: armá tu <code>client.js</code> con request + response interceptor y refresh. El backend de la demo (Express + JWT) ya te espera con el token de 12s.</p>
+  <div class="cover-pills">
+    <span class="pill pb">axios-http.com/docs/interceptors</span>
+    <span class="pill pc">jwt.io</span>
+    <span class="pill pg">demo-react-interceptor/</span>
+  </div>
+  <div class="cover-meta">UTN FRC · DDS · 2025 · Demo en el repositorio</div>
+</div>
+</div><!-- /deck -->
+
+<div id="nav">
+  <button id="bp">←</button>
+  <span id="snum">1 / 19</span>
+  <button id="bn">→</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+const bar = document.getElementById('progress');
+const num = document.getElementById('snum');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  slides[cur].scrollTop = 0;
+  num.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+}
+
+document.getElementById('bn').onclick = () => goto(cur + 1);
+document.getElementById('bp').onclick = () => goto(cur - 1);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goto(cur + 1); return; }
+  if (e.key === 'ArrowLeft')                   { e.preventDefault(); goto(cur - 1); return; }
+
+  const s = slides[cur];
+  const atTop    = s.scrollTop <= 0;
+  const atBottom = s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
+  if (e.key === 'ArrowDown') {
+    if (atBottom) { e.preventDefault(); goto(cur + 1); }
+  }
+  if (e.key === 'ArrowUp') {
+    if (atTop) { e.preventDefault(); goto(cur - 1); }
+  }
+  if (e.key === 'PageDown') { e.preventDefault(); goto(cur + 1); }
+  if (e.key === 'PageUp')   { e.preventDefault(); goto(cur - 1); }
+  if (e.key === 'Home')     { e.preventDefault(); goto(0); }
+  if (e.key === 'End')      { e.preventDefault(); goto(total - 1); }
+});
+
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+});
+document.addEventListener('touchend', e => {
+  const dx = tx - e.changedTouches[0].clientX;
+  const dy = ty - e.changedTouches[0].clientY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    goto(dx > 0 ? cur + 1 : cur - 1);
+  }
+});
+goto(0);
+</script>
+</body>
+</html>

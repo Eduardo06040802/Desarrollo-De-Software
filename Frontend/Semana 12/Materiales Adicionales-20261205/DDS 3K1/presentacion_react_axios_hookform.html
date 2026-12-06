@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · React · Axios y Formularios</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.09);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --coral:#ff9f7a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{position:absolute; inset:0; padding:46px 62px 76px; display:flex; flex-direction:column; justify-content:center; opacity:0; pointer-events:none; transform:translateX(50px); transition:opacity .35s ease, transform .35s ease;}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{text-align:center;background:radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),linear-gradient(180deg,#08101d 0%, #0b1321 100%);}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{position:relative; font-size:clamp(2.7rem, 7vw, 5rem); line-height:.98; font-weight:900; margin-bottom:18px; background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent;}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.08rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.2rem; line-height:1.14; margin-bottom:22px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1050px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}.g1{grid-template-columns:1fr}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01)); border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}.card .cd{font-size:.88rem; color:var(--muted); line-height:1.55}.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px; padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.75rem; line-height:1.55; max-height:55vh; white-space:pre-wrap}
+code{font-family:var(--mono); color:#dbeafe}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}.list li{margin-left:20px; line-height:1.5}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}.compare .box{border-radius:16px; padding:18px; border:1px solid var(--line)}.compare .box.left{background:rgba(77,163,255,.08)}.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.86rem}.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 4px}.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 12px}.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.timeline{display:flex; flex-direction:column; gap:12px}.timeline .row{display:grid; grid-template-columns:90px 1fr; gap:14px; align-items:start}.timeline .yr{font-family:var(--mono); background:var(--surf2); color:var(--blue); padding:6px 10px; border-radius:999px; text-align:center; font-size:12px; border:1px solid var(--line)}.timeline .desc{background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px 16px; line-height:1.5}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.82rem}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)} .accent-pink{color:var(--pink)} .accent-coral{color:var(--coral)}
+.http-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.http-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surf)}.http-card .method{font-family:var(--mono);font-weight:800;font-size:1.25rem;margin-bottom:8px}.http-card.post .method{color:var(--green)} .http-card.get .method{color:var(--blue)} .http-card.put .method{color:var(--amber)} .http-card.delete .method{color:var(--coral)}
+.filetree{font-family:var(--mono);background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px;line-height:1.65;font-size:.88rem}.filetree .dir{color:var(--green)} .filetree .note{color:var(--muted);font-family:var(--sans)}
+#nav{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92); border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}#nav button:hover{color:var(--cyan)}#num{font-family:var(--mono); color:var(--muted); min-width:52px; text-align:center; font-size:11px}
+.demo-shell{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}.demo-panel{background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px}.demo-panel h3{margin-bottom:12px}.demo-panel label{display:block;color:var(--muted);font-size:.78rem;margin:10px 0 5px}.demo-panel input{width:100%;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt)}.demo-panel button{margin-top:12px;border:none;border-radius:10px;padding:10px 12px;background:var(--blue);color:#06101e;font-weight:800;cursor:pointer}.demo-panel button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line);margin-left:8px}
+.demo-log{font-family:var(--mono);font-size:.76rem;line-height:1.55;max-height:170px;overflow:auto;background:#060a13;border:1px solid var(--line);border-radius:12px;padding:12px;color:#cfe7ff}.demo-table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:.82rem}.demo-table td,.demo-table th{padding:10px 10px;background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.demo-table th{color:var(--muted);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-align:left}.demo-table td:first-child,.demo-table th:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}.demo-table td:last-child,.demo-table th:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}.row-actions button{background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 8px;cursor:pointer;margin-right:4px}.row-actions button:hover{border-color:var(--cyan)}.badge-status{font-family:var(--mono);padding:3px 8px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:var(--green);font-size:.72rem}.err{font-size:.78rem;color:var(--red);min-height:18px;margin-top:4px}
+@media (max-width: 1100px){.g4,.g3,.g2,.compare,.http-grid,.demo-shell{grid-template-columns:1fr}.two-col{flex-direction:column}h2.stitle{font-size:1.8rem}.slide{padding:34px 28px 80px; overflow:auto}html,body{overflow:auto}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+<section class="slide cover active" data-i="1">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">Axios +<br>React Hook Form</div>
+  <p>Consumo de APIs, servicios HTTP, formularios y validación en React</p>
+  <div class="meta">React + API REST · Artículos</div>
+</section><section class="slide " data-i="2">
+  
+  <div class="eyebrow">Objetivo</div>
+  <h2 class="stitle">Del CRUD con fetch a una implementación más robusta</h2>
+  <p class="lead">La clase continúa el ejemplo de Artículos: ahora reemplazamos las llamadas HTTP manuales por un servicio con Axios y simplificamos el formulario usando React Hook Form.</p>
+  <div class="grid g2">
+    <div class="card"><div class="icon">🌐</div><div class="ct">Axios</div><div class="cd">Librería para solicitudes HTTP con manejo claro de respuestas, errores, configuración global e interceptores.</div></div>
+    <div class="card"><div class="icon">🧾</div><div class="ct">React Hook Form</div><div class="cd">Librería para gestionar formularios, validaciones, errores y envío con menos código repetitivo.</div></div>
+    <div class="card"><div class="icon">🧩</div><div class="ct">Separación de responsabilidades</div><div class="cd">El componente renderiza la UI. El servicio sabe hablar con la API. El formulario valida antes de enviar.</div></div>
+    <div class="card"><div class="icon">🧪</div><div class="ct">Demo progresiva</div><div class="cd">Partimos de listar artículos, luego agregamos alta, modificación, baja, validación e interceptores.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Pregunta guía: <strong>¿qué parte del código debería cambiar si mañana la API cambia de dominio o agrega autenticación?</strong></div>
+
+</section><section class="slide " data-i="3">
+  
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">1. Por qué Axios</div><div class="cd">Comparación con fetch y ventajas prácticas.</div></div>
+    <div class="card"><div class="ct">2. Servicio HTTP</div><div class="cd">Crear una instancia, hardcodear dominio de API y centralizar métodos CRUD.</div></div>
+    <div class="card"><div class="ct">3. Consumo desde React</div><div class="cd">useEffect para cargar, useState para guardar datos y estados de UI.</div></div>
+    <div class="card"><div class="ct">4. Interceptores</div><div class="cd">Headers comunes, token, logging y manejo global de errores.</div></div>
+    <div class="card"><div class="ct">5. Formularios</div><div class="cd">useForm, register, handleSubmit, formState y errors.</div></div>
+    <div class="card"><div class="ct">6. Demo e instalación</div><div class="cd">Proyecto con Vite, CORS en backend y CRUD de Artículos.</div></div>
+  </div>
+
+</section><section class="slide " data-i="4">
+  
+  <div class="eyebrow">HTTP desde React</div>
+  <h2 class="stitle">Axios no es obligatorio, pero ordena mucho el código</h2>
+  <p class="lead">React puede consumir APIs con fetch nativo. Axios aporta una API más cómoda para proyectos donde hay varias llamadas HTTP, manejo de errores, headers comunes o autenticación.</p>
+  <div class="grid g3">
+    <div class="card"><div class="icon">✅</div><div class="ct">API simple</div><div class="cd"><code>axios.get</code>, <code>axios.post</code>, <code>axios.put</code> y <code>axios.delete</code> devuelven promesas con la respuesta.</div></div>
+    <div class="card"><div class="icon">📦</div><div class="ct">JSON directo</div><div class="cd">La respuesta ya trae los datos en <code>response.data</code>; no hace falta llamar manualmente a <code>resp.json()</code>.</div></div>
+    <div class="card"><div class="icon">🛡️</div><div class="ct">Errores estructurados</div><div class="cd">Permite centralizar el manejo de errores HTTP y de red.</div></div>
+    <div class="card"><div class="icon">🔁</div><div class="ct">Interceptores</div><div class="cd">Se ejecutan antes de enviar una request o después de recibir una response.</div></div>
+    <div class="card"><div class="icon">⚙️</div><div class="ct">Configuración global</div><div class="cd">Base URL, headers comunes, timeout y otros defaults en un solo lugar.</div></div>
+    <div class="card"><div class="icon">🧭</div><div class="ct">Separación</div><div class="cd">Permite crear un archivo de servicio reutilizable y mantener el componente más limpio.</div></div>
+  </div>
+
+</section><section class="slide " data-i="5">
+  
+  <div class="eyebrow">Comparación</div>
+  <h2 class="stitle">fetch vs Axios: misma API, distinta experiencia</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">fetch nativo</div>
+      <ul class="list">
+        <li>Está incluido en el navegador.</li>
+        <li>Hay que parsear JSON con <code>resp.json()</code>.</li>
+        <li>Un HTTP 400/500 no dispara automáticamente <code>catch</code>.</li>
+        <li>Headers y errores suelen repetirse en cada llamada.</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">Axios</div>
+      <ul class="list">
+        <li>JSON disponible en <code>response.data</code>.</li>
+        <li>Errores HTTP entran por <code>catch</code>.</li>
+        <li>Base URL y headers comunes centralizados.</li>
+        <li>Interceptores para autenticación y errores globales.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">Regla práctica: en proyectos chicos fetch alcanza; cuando crecen las llamadas HTTP, Axios facilita mantener el código ordenado.</div>
+
+</section><section class="slide " data-i="6">
+  
+  <div class="eyebrow">Preparación</div>
+  <h2 class="stitle">Instalar Axios en un proyecto React</h2>
+  <p class="lead">En el ejemplo se usa Vite para crear el frontend y Express + CORS para el backend. El frontend llama directamente a <code>http://localhost:3000</code>.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">terminal · frontend</div><pre>npm create vite@latest frontend
+cd frontend
+npm install
+npm install axios react-hook-form
+npm run dev</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">terminal · backend</div><pre>mkdir backend
+cd backend
+npm init -y
+npm install express cors
+npm install --save-dev nodemon
+npm run dev</pre>
+    </div>
+  </div>
+  <div class="footer-note">Frontend: <code>http://localhost:5173</code> · Backend: <code>http://localhost:3000</code></div>
+
+</section><section class="slide " data-i="7">
+  
+  <div class="eyebrow">Arquitectura local</div>
+  <h2 class="stitle">Dominio de API explícito + CORS en Express</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">frontend · dominio hardcodeado</div><pre>export const API_BASE_URL = &#x27;http://localhost:3000/api&#x27;;
+
+// después:
+axios.get(`${API_BASE_URL}/articulos`);</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">backend · habilitar CORS</div><pre>import express from &#x27;express&#x27;;
+import cors from &#x27;cors&#x27;;
+
+const app = express();
+
+app.use(cors({
+  origin: &#x27;http://localhost:5173&#x27;,
+  methods: [&#x27;GET&#x27;, &#x27;POST&#x27;, &#x27;PUT&#x27;, &#x27;DELETE&#x27;],
+  allowedHeaders: [&#x27;Content-Type&#x27;, &#x27;Authorization&#x27;]
+}));
+
+app.use(express.json());</pre>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">El navegador bloquea llamadas entre orígenes distintos si el backend no autoriza explícitamente el origen del frontend.</div>
+
+</section><section class="slide " data-i="8">
+  
+  <div class="eyebrow">Servicio HTTP</div>
+  <h2 class="stitle">Crear una instancia de Axios</h2>
+  <p class="lead">Una instancia concentra la base URL, headers, timeout e interceptores. Así los componentes no repiten detalles técnicos de HTTP.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">src/services/http.js</div><pre>import axios from &#x27;axios&#x27;;
+
+export const http = axios.create({
+  baseURL: &#x27;http://localhost:3000/api&#x27;,
+  timeout: 10000,
+  headers: {
+    &#x27;Content-Type&#x27;: &#x27;application/json&#x27;
+  }
+});</pre>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">baseURL</div><div class="cd">Evita repetir <code>http://localhost:3000/api</code> en cada llamada.</div></div>
+        <div class="card"><div class="ct accent-green">timeout</div><div class="cd">Evita que una request quede esperando indefinidamente.</div></div>
+        <div class="card"><div class="ct accent-amber">headers</div><div class="cd">Define encabezados comunes para todas las solicitudes.</div></div>
+      </div>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="9">
+  
+  <div class="eyebrow">CRUD</div>
+  <h2 class="stitle">Métodos principales con Axios</h2>
+  <div class="http-grid">
+    <div class="http-card get"><div class="method">GET</div><div class="cd">Consultar artículos.<br><code>axios.get(url)</code></div></div>
+    <div class="http-card post"><div class="method">POST</div><div class="cd">Crear un artículo.<br><code>axios.post(url, data)</code></div></div>
+    <div class="http-card put"><div class="method">PUT</div><div class="cd">Actualizar por id.<br><code>axios.put(url, data)</code></div></div>
+    <div class="http-card delete"><div class="method">DELETE</div><div class="cd">Eliminar por id.<br><code>axios.delete(url)</code></div></div>
+  </div>
+  <div style="margin-top:18px">
+    <div class="code-tab">src/services/articulos.service.js</div><pre>import { http } from &#x27;./http&#x27;;
+
+export const articulosService = {
+  buscarTodos: async () =&gt; {
+    const response = await http.get(&#x27;/articulos&#x27;);
+    return response.data;
+  },
+
+  grabar: async (item) =&gt; {
+    if (item.id) {
+      const response = await http.put(`/articulos/${item.id}`, item);
+      return response.data;
+    }
+    const response = await http.post(&#x27;/articulos&#x27;, item);
+    return response.data;
+  },
+
+  baja: async (id) =&gt; {
+    await http.delete(`/articulos/${id}`);
+  }
+};</pre>
+  </div>
+
+</section><section class="slide " data-i="10">
+  
+  <div class="eyebrow">React + Axios</div>
+  <h2 class="stitle">Cargar artículos con useEffect</h2>
+  <p class="lead">El componente llama al servicio cuando se monta. La lista queda en estado, y el render usa <code>map</code> para construir las filas.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">src/components/BuscarArticulos.jsx</div><pre>import { useEffect, useState } from &#x27;react&#x27;;
+import { articulosService } from &#x27;../services/articulos.service&#x27;;
+
+export function BuscarArticulos() {
+  const [articulos, setArticulos] = useState(null);
+  const [error, setError] = useState(&#x27;&#x27;);
+
+  useEffect(() =&gt; {
+    async function cargar() {
+      try {
+        const data = await articulosService.buscarTodos();
+        setArticulos(data);
+      } catch (err) {
+        setError(&#x27;No se pudieron cargar los artículos&#x27;);
+      }
+    }
+    cargar();
+  }, []);
+
+  if (error) return &lt;p&gt;{error}&lt;/p&gt;;
+  if (!articulos) return &lt;p&gt;Cargando datos...&lt;/p&gt;;
+
+  return (
+    &lt;table&gt;
+      &lt;tbody&gt;
+        {articulos.map(a =&gt; (
+          &lt;tr key={a.id}&gt;
+            &lt;td&gt;{a.nombre}&lt;/td&gt;
+            &lt;td&gt;{a.precio}&lt;/td&gt;
+          &lt;/tr&gt;
+        ))}
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">useEffect</div><div class="cd">Ejecuta la carga inicial una vez al montar el componente.</div></div>
+        <div class="card"><div class="ct accent-green">useState</div><div class="cd">Guarda datos, error y estados de pantalla.</div></div>
+        <div class="card"><div class="ct accent-violet">map + key</div><div class="cd">Transforma el array en filas. La key permite identificar cada elemento.</div></div>
+      </div>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="11">
+  
+  <div class="eyebrow">Interceptores</div>
+  <h2 class="stitle">Lógica común antes y después de cada request</h2>
+  <p class="lead">Los interceptores permiten agregar headers, token de autenticación, logging o tratamiento global de errores sin repetir código en cada llamada.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">request interceptor</div><pre>http.interceptors.request.use((config) =&gt; {
+  const token = localStorage.getItem(&#x27;authToken&#x27;);
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  console.log(&#x27;Request:&#x27;, config.method, config.url);
+  return config;
+});</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">response interceptor</div><pre>http.interceptors.response.use(
+  (response) =&gt; response,
+  (error) =&gt; {
+    const status = error.response?.status;
+    if (status === 401) {
+      console.warn(&#x27;Sesión vencida o token inválido&#x27;);
+    }
+    return Promise.reject(error);
+  }
+);</pre>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="12">
+  
+  <div class="eyebrow">Errores</div>
+  <h2 class="stitle">Traducir errores técnicos a mensajes de usuario</h2>
+  <p class="lead">Axios permite distinguir errores con respuesta del servidor, errores de red y errores de configuración.</p>
+  <div class="code-tab">helper de errores</div><pre>export function obtenerMensajeError(error) {
+  if (error.response) {
+    const status = error.response.status;
+    const mensaje = error.response.data?.mensaje;
+
+    if (status === 400) return mensaje || &#x27;Datos inválidos&#x27;;
+    if (status === 404) return &#x27;Artículo no encontrado&#x27;;
+    if (status &gt;= 500) return &#x27;Error del servidor&#x27;;
+  }
+
+  if (error.request) {
+    return &#x27;No se pudo conectar con la API&#x27;;
+  }
+
+  return &#x27;Error inesperado&#x27;;
+}</pre>
+  <div class="footer-note">El componente debería mostrar un mensaje claro, no exponer el objeto técnico completo del error.</div>
+
+</section><section class="slide " data-i="13">
+  
+  <div class="eyebrow">Formularios</div>
+  <h2 class="stitle">React Hook Form reduce código repetitivo</h2>
+  <p class="lead">En formularios grandes, manejar cada input con un <code>useState</code> puede volverse verboso. React Hook Form registra campos, valida reglas y expone errores de forma centralizada.</p>
+  <div class="grid g3">
+    <div class="card"><div class="icon">🧠</div><div class="ct">useForm</div><div class="cd">Hook principal que inicializa la lógica del formulario.</div></div>
+    <div class="card"><div class="icon">🧷</div><div class="ct">register</div><div class="cd">Conecta cada input con el formulario y sus reglas de validación.</div></div>
+    <div class="card"><div class="icon">🚦</div><div class="ct">handleSubmit</div><div class="cd">Ejecuta validaciones y llama a la función de envío si todo está correcto.</div></div>
+    <div class="card"><div class="icon">⚠️</div><div class="ct">formState.errors</div><div class="cd">Contiene los errores de validación por campo.</div></div>
+    <div class="card"><div class="icon">👁️</div><div class="ct">watch</div><div class="cd">Permite observar valores del formulario en tiempo real.</div></div>
+    <div class="card"><div class="icon">↩️</div><div class="ct">reset</div><div class="cd">Limpia el formulario o carga nuevos valores iniciales.</div></div>
+  </div>
+
+</section><section class="slide " data-i="14">
+  
+  <div class="eyebrow">useForm</div>
+  <h2 class="stitle">Formulario mínimo con validación</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">src/components/ArticuloForm.jsx</div><pre>import { useForm } from &#x27;react-hook-form&#x27;;
+
+export function ArticuloForm({ onGuardar }) {
+  const { register, handleSubmit, formState: { errors } } = useForm();
+
+  const onSubmit = (data) =&gt; {
+    onGuardar(data);
+  };
+
+  return (
+    &lt;form onSubmit={handleSubmit(onSubmit)}&gt;
+      &lt;label&gt;Nombre&lt;/label&gt;
+      &lt;input {...register(&#x27;nombre&#x27;, { required: &#x27;El nombre es requerido&#x27; })} /&gt;
+      {errors.nombre &amp;&amp; &lt;p&gt;{errors.nombre.message}&lt;/p&gt;}
+
+      &lt;label&gt;Precio&lt;/label&gt;
+      &lt;input type=&quot;number&quot; {...register(&#x27;precio&#x27;, {
+        required: &#x27;El precio es requerido&#x27;,
+        min: { value: 1, message: &#x27;Debe ser mayor a cero&#x27; }
+      })} /&gt;
+      {errors.precio &amp;&amp; &lt;p&gt;{errors.precio.message}&lt;/p&gt;}
+
+      &lt;button type=&quot;submit&quot;&gt;Guardar&lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="quote"><code>{...register(...) }</code> usa spread syntax: agrega automáticamente al input las propiedades y manejadores que necesita la librería para rastrear y validar el campo.</div>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="15">
+  
+  <div class="eyebrow">Validaciones</div>
+  <h2 class="stitle">Reglas frecuentes para campos de entrada</h2>
+  <table class="table">
+    <tr><th>Regla</th><th>Uso</th><th>Ejemplo</th></tr>
+    <tr><td><strong>required</strong></td><td>Campo obligatorio</td><td><code>{ required: 'Campo requerido' }</code></td></tr>
+    <tr><td><strong>min / max</strong></td><td>Rango numérico</td><td><code>{ min: { value: 1, message: 'Mínimo 1' } }</code></td></tr>
+    <tr><td><strong>minLength</strong></td><td>Cantidad mínima de caracteres</td><td><code>{ minLength: { value: 3, message: 'Muy corto' } }</code></td></tr>
+    <tr><td><strong>maxLength</strong></td><td>Cantidad máxima de caracteres</td><td><code>{ maxLength: { value: 50, message: 'Muy largo' } }</code></td></tr>
+    <tr><td><strong>pattern</strong></td><td>Expresión regular</td><td><code>{ pattern: { value: /.../, message: 'Formato inválido' } }</code></td></tr>
+    <tr><td><strong>validate</strong></td><td>Función personalizada</td><td><code>{ validate: v => v !== 'x' || 'No permitido' }</code></td></tr>
+  </table>
+
+</section><section class="slide " data-i="16">
+  
+  <div class="eyebrow">Validación personalizada</div>
+  <h2 class="stitle">Validar con una función propia</h2>
+  <p class="lead">Cuando una regla estándar no alcanza, <code>validate</code> permite escribir una función que devuelve <code>true</code> o un mensaje de error.</p>
+  <div class="code-tab">validar email y stock</div><pre>const validarEmail = (email) =&gt; {
+  const regex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z]{2,4}$/i;
+  return regex.test(email) || &#x27;Ingrese un correo válido&#x27;;
+};
+
+&lt;input {...register(&#x27;email&#x27;, {
+  required: &#x27;El email es requerido&#x27;,
+  validate: validarEmail
+})} /&gt;
+
+&lt;input type=&quot;number&quot; {...register(&#x27;stock&#x27;, {
+  validate: value =&gt; Number(value) &gt;= 0 || &#x27;El stock no puede ser negativo&#x27;
+})} /&gt;</pre>
+
+</section><section class="slide " data-i="17">
+  
+  <div class="eyebrow">formState</div>
+  <h2 class="stitle">El formulario también tiene estado</h2>
+  <p class="lead"><code>formState</code> permite mejorar la experiencia del usuario: bloquear botones durante el envío, mostrar errores, saber si hubo cambios o si el formulario es válido.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">uso de formState</div><pre>const { register, handleSubmit, formState } = useForm({
+  mode: &#x27;onChange&#x27;
+});
+
+const { errors, isDirty, isValid, isSubmitting } = formState;
+
+&lt;button type=&quot;submit&quot; disabled={!isDirty || !isValid || isSubmitting}&gt;
+  {isSubmitting ? &#x27;Guardando...&#x27; : &#x27;Guardar&#x27;}
+&lt;/button&gt;</pre>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">isDirty</div><div class="cd">Indica si el usuario modificó algún campo.</div></div>
+        <div class="card"><div class="ct accent-green">isValid</div><div class="cd">Indica si todos los campos cumplen las reglas.</div></div>
+        <div class="card"><div class="ct accent-amber">isSubmitting</div><div class="cd">Indica si el envío está en curso.</div></div>
+      </div>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="18">
+  
+  <div class="eyebrow">Funciones útiles</div>
+  <h2 class="stitle">watch y reset para formularios dinámicos</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">watch · reaccionar a valores</div><pre>const { register, watch } = useForm();
+
+const categoria = watch(&#x27;categoria&#x27;);
+
+return (
+  &lt;&gt;
+    &lt;select {...register(&#x27;categoria&#x27;)}&gt;
+      &lt;option value=&quot;digital&quot;&gt;Digital&lt;/option&gt;
+      &lt;option value=&quot;fisico&quot;&gt;Físico&lt;/option&gt;
+    &lt;/select&gt;
+
+    {categoria === &#x27;fisico&#x27; &amp;&amp; (
+      &lt;input {...register(&#x27;peso&#x27;)} placeholder=&quot;Peso&quot; /&gt;
+    )}
+  &lt;/&gt;
+);</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">reset · cargar edición o limpiar</div><pre>const { reset } = useForm();
+
+function editarArticulo(articulo) {
+  reset({
+    nombre: articulo.nombre,
+    precio: articulo.precio,
+    categoria: articulo.categoria
+  });
+}
+
+function limpiarFormulario() {
+  reset({ nombre: &#x27;&#x27;, precio: &#x27;&#x27;, categoria: &#x27;&#x27; });
+}</pre>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="19">
+  
+  <div class="eyebrow">Integración</div>
+  <h2 class="stitle">Guardar con React Hook Form + Axios</h2>
+  <p class="lead">El formulario valida primero. Si no hay errores, <code>handleSubmit</code> ejecuta <code>onSubmit</code>, que llama al servicio Axios.</p>
+  <div class="code-tab">onSubmit conectado al servicio</div><pre>export function ArticuloForm({ articuloEditando, onGuardado }) {
+  const { register, handleSubmit, reset, formState: { errors, isSubmitting } } = useForm();
+
+  async function onSubmit(data) {
+    const payload = {
+      ...data,
+      precio: Number(data.precio)
+    };
+
+    const guardado = await articulosService.grabar({
+      ...payload,
+      id: articuloEditando?.id
+    });
+
+    reset();
+    onGuardado(guardado);
+  }
+
+  return (
+    &lt;form onSubmit={handleSubmit(onSubmit)}&gt;
+      {/* inputs registrados */}
+      &lt;button disabled={isSubmitting}&gt;
+        {isSubmitting ? &#x27;Guardando...&#x27; : &#x27;Guardar&#x27;}
+      &lt;/button&gt;
+    &lt;/form&gt;
+  );
+}</pre>
+
+</section><section class="slide " data-i="20">
+  
+  <div class="eyebrow">Demo funcionando</div>
+  <h2 class="stitle">Simulador: formulario validado + llamadas HTTP</h2>
+  <p class="lead">Esta demo no requiere backend: simula el comportamiento del servicio y muestra qué método HTTP se ejecutaría.</p>
+  <div class="demo-shell">
+    <div class="demo-panel">
+      <h3 id="formTitle">Crear artículo</h3>
+      <input type="hidden" id="artId" />
+      <label>Nombre *</label>
+      <input id="nombre" placeholder="Ej: Teclado" />
+      <div class="err" id="errNombre"></div>
+      <label>Precio *</label>
+      <input id="precio" type="number" placeholder="Ej: 12000" />
+      <div class="err" id="errPrecio"></div>
+      <label>Categoría</label>
+      <input id="categoria" placeholder="Ej: Periféricos" />
+      <button id="saveBtn">POST /api/articulos</button>
+      <button class="secondary" id="resetBtn">Limpiar</button>
+      <div class="demo-log" id="demoLog" style="margin-top:14px">GET /api/articulos → 200 OK</div>
+    </div>
+    <div class="demo-panel">
+      <h3>Artículos <span class="badge-status" id="countBadge">3 registros</span></h3>
+      <table class="demo-table">
+        <thead><tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th>Acciones</th></tr></thead>
+        <tbody id="articulosBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="21">
+  
+  <div class="eyebrow">Proyecto</div>
+  <h2 class="stitle">Estructura recomendada del frontend</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="filetree">
+        <div><span class="dir">frontend/</span></div>
+        <div>├── index.html</div>
+        <div>├── package.json</div>
+        <div>├── vite.config.js</div>
+        <div>└── <span class="dir">src/</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── main.jsx <span class="note">← entrada React</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── App.jsx <span class="note">← pantalla principal</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="dir">services/</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;├── http.js <span class="note">← instancia Axios</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;│&nbsp;&nbsp;└── articulos.service.js <span class="note">← CRUD</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="dir">components/</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;├── ArticuloForm.jsx</div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── ArticulosTable.jsx</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">services/</div><div class="cd">Toda comunicación HTTP queda concentrada acá.</div></div>
+        <div class="card"><div class="ct accent-green">components/</div><div class="cd">Componentes reutilizables: formulario, tabla, mensajes, botones.</div></div>
+        <div class="card"><div class="ct accent-violet">App.jsx</div><div class="cd">Coordina estado general: lista, elemento en edición, recarga y errores.</div></div>
+      </div>
+    </div>
+  </div>
+
+</section><section class="slide " data-i="22">
+  
+  <div class="eyebrow">Guía paso a paso</div>
+  <h2 class="stitle">Crear el ejemplo con Vite</h2>
+  <div class="timeline">
+    <div class="row"><div class="yr">1</div><div class="desc"><strong>Crear frontend:</strong> <code>npm create vite@latest frontend</code> → React → JavaScript.</div></div>
+    <div class="row"><div class="yr">2</div><div class="desc"><strong>Instalar librerías:</strong> <code>npm install axios react-hook-form</code>.</div></div>
+    <div class="row"><div class="yr">3</div><div class="desc"><strong>Crear servicio:</strong> <code>src/services/http.js</code> y <code>src/services/articulos.service.js</code>.</div></div>
+    <div class="row"><div class="yr">4</div><div class="desc"><strong>Crear componentes:</strong> <code>ArticuloForm.jsx</code> y <code>ArticulosTable.jsx</code>.</div></div>
+    <div class="row"><div class="yr">5</div><div class="desc"><strong>Levantar backend:</strong> Express en <code>http://localhost:3000</code> con CORS para <code>http://localhost:5173</code>.</div></div>
+    <div class="row"><div class="yr">6</div><div class="desc"><strong>Ejecutar frontend:</strong> <code>npm run dev</code> y probar GET, POST, PUT y DELETE desde la UI.</div></div>
+  </div>
+
+</section><section class="slide " data-i="23">
+  
+  <div class="eyebrow">Backend</div>
+  <h2 class="stitle">Servidor mínimo para la demo</h2>
+  <div class="code-tab">backend/src/index.js</div><pre>import express from &#x27;express&#x27;;
+import cors from &#x27;cors&#x27;;
+
+const app = express();
+app.use(cors({ origin: &#x27;http://localhost:5173&#x27; }));
+app.use(express.json());
+
+let articulos = [
+  { id: 1, nombre: &#x27;Teclado&#x27;, precio: 12000, categoria: &#x27;Periféricos&#x27; },
+  { id: 2, nombre: &#x27;Mouse&#x27;, precio: 8000, categoria: &#x27;Periféricos&#x27; }
+];
+let nextId = 3;
+
+app.get(&#x27;/api/articulos&#x27;, (req, res) =&gt; res.json(articulos));
+
+app.post(&#x27;/api/articulos&#x27;, (req, res) =&gt; {
+  const nuevo = { id: nextId++, ...req.body };
+  articulos.push(nuevo);
+  res.status(201).json(nuevo);
+});
+
+app.put(&#x27;/api/articulos/:id&#x27;, (req, res) =&gt; {
+  const id = Number(req.params.id);
+  const idx = articulos.findIndex(a =&gt; a.id === id);
+  if (idx === -1) return res.status(404).json({ mensaje: &#x27;No encontrado&#x27; });
+  articulos[idx] = { id, ...req.body };
+  res.json(articulos[idx]);
+});
+
+app.delete(&#x27;/api/articulos/:id&#x27;, (req, res) =&gt; {
+  const id = Number(req.params.id);
+  articulos = articulos.filter(a =&gt; a.id !== id);
+  res.status(204).end();
+});
+
+app.listen(3000, () =&gt; console.log(&#x27;API en http://localhost:3000&#x27;));
+</pre>
+
+</section><section class="slide " data-i="24">
+  
+  <div class="eyebrow">Patrón reutilizable</div>
+  <h2 class="stitle">Cómo generar otro ejemplo</h2>
+  <p class="lead">El patrón sirve para cualquier recurso: alumnos, materias, turnos, productos, etc. Solo cambian los nombres de campos, rutas y validaciones.</p>
+  <table class="table">
+    <tr><th>Parte</th><th>Artículos</th><th>Nuevo recurso</th></tr>
+    <tr><td>Ruta</td><td><code>/api/articulos</code></td><td><code>/api/alumnos</code></td></tr>
+    <tr><td>Servicio</td><td><code>articulos.service.js</code></td><td><code>alumnos.service.js</code></td></tr>
+    <tr><td>Formulario</td><td><code>nombre, precio, categoria</code></td><td><code>legajo, nombre, email</code></td></tr>
+    <tr><td>Validaciones</td><td>precio mínimo, nombre requerido</td><td>legajo requerido, email válido</td></tr>
+    <tr><td>Tabla</td><td>filas de artículos</td><td>filas de alumnos</td></tr>
+  </table>
+  <div class="quote" style="margin-top:18px">Checklist: ruta REST + servicio Axios + formulario validado + tabla + manejo de errores.</div>
+
+</section><section class="slide " data-i="25">
+  
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Qué debería quedar claro</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">Axios centraliza HTTP</div><div class="cd">Base URL, headers, errores e interceptores no deberían repetirse en cada componente.</div></div>
+    <div class="card"><div class="ct">El servicio separa responsabilidades</div><div class="cd">El componente pide datos; el servicio conoce la API.</div></div>
+    <div class="card"><div class="ct">React Hook Form simplifica formularios</div><div class="cd">register conecta campos, handleSubmit valida y formState expone errores y estados.</div></div>
+    <div class="card"><div class="ct">El patrón escala</div><div class="cd">Una vez armado para Artículos, se replica a cualquier recurso cambiando nombres y reglas.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Siguiente paso natural: sumar autenticación con token y usar interceptores para agregar <code>Authorization</code> automáticamente.</div>
+
+</section>
+</div>
+<div id="nav"><button id="prev">‹</button><span id="num"></span><button id="next">›</button></div>
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let idx = 0;
+const num = document.getElementById('num');
+const progress = document.getElementById('progress');
+function show(i) {
+  slides[idx]?.classList.remove('active');
+  slides[idx]?.classList.add('out');
+  idx = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach(s => s.classList.remove('active'));
+  slides[idx].classList.add('active');
+  num.textContent = `${idx + 1} / ${slides.length}`;
+  progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+}
+document.getElementById('prev').onclick = () => show(idx - 1);
+document.getElementById('next').onclick = () => show(idx + 1);
+document.addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') show(idx + 1); if (e.key === 'ArrowLeft') show(idx - 1); });
+show(0);
+
+let articulos = [
+  { id: 1, nombre: 'Teclado', precio: 12000, categoria: 'Periféricos' },
+  { id: 2, nombre: 'Mouse', precio: 8000, categoria: 'Periféricos' },
+  { id: 3, nombre: 'Monitor', precio: 95000, categoria: 'Pantallas' }
+];
+let nextId = 4;
+const body = document.getElementById('articulosBody');
+const countBadge = document.getElementById('countBadge');
+const log = document.getElementById('demoLog');
+const formTitle = document.getElementById('formTitle');
+const saveBtn = document.getElementById('saveBtn');
+const artId = document.getElementById('artId');
+const nombre = document.getElementById('nombre');
+const precio = document.getElementById('precio');
+const categoria = document.getElementById('categoria');
+const errNombre = document.getElementById('errNombre');
+const errPrecio = document.getElementById('errPrecio');
+function escapeHtml(value) { return String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c])); }
+function writeLog(method, url, status, payload) { if(log) log.textContent = `${method} ${url} → ${status}
+` + (payload ? JSON.stringify(payload, null, 2) : '(sin body)'); }
+function renderDemo() {
+  if (!body) return;
+  countBadge.textContent = `${articulos.length} registros`;
+  body.innerHTML = articulos.map(a => `<tr><td>${a.id}</td><td>${escapeHtml(a.nombre)}</td><td>${a.precio}</td><td>${escapeHtml(a.categoria || '')}</td><td class="row-actions"><button onclick="editArticulo(${a.id})">PUT</button><button onclick="deleteArticulo(${a.id})">DELETE</button></td></tr>`).join('');
+}
+window.editArticulo = function(id) {
+  const a = articulos.find(x => x.id === id);
+  if (!a) { writeLog('GET', `/api/articulos/${id}`, '404 Not Found', { mensaje: 'No encontrado' }); return; }
+  artId.value = a.id; nombre.value = a.nombre; precio.value = a.precio; categoria.value = a.categoria || '';
+  formTitle.textContent = `Editar artículo #${a.id}`; saveBtn.textContent = `PUT /api/articulos/${a.id}`;
+  errNombre.textContent = ''; errPrecio.textContent = '';
+  writeLog('GET', `/api/articulos/${id}`, '200 OK', a);
+}
+window.deleteArticulo = function(id) {
+  const before = articulos.length;
+  articulos = articulos.filter(a => a.id !== id);
+  writeLog('DELETE', `/api/articulos/${id}`, articulos.length === before ? '404 Not Found' : '204 No Content', articulos.length === before ? { mensaje: 'No encontrado' } : null);
+  resetForm(false); renderDemo();
+}
+function resetForm(logReset=true) {
+  if (!artId) return;
+  artId.value = ''; nombre.value = ''; precio.value = ''; categoria.value = '';
+  errNombre.textContent = ''; errPrecio.textContent = '';
+  formTitle.textContent = 'Crear artículo'; saveBtn.textContent = 'POST /api/articulos';
+  if (logReset) writeLog('GET', '/api/articulos', '200 OK', articulos);
+}
+document.getElementById('resetBtn')?.addEventListener('click', () => resetForm());
+document.getElementById('saveBtn')?.addEventListener('click', () => {
+  const payload = { nombre: nombre.value.trim(), precio: Number(precio.value), categoria: categoria.value.trim() };
+  let ok = true;
+  errNombre.textContent = ''; errPrecio.textContent = '';
+  if (!payload.nombre) { errNombre.textContent = 'El nombre es requerido'; ok = false; }
+  if (!payload.precio || payload.precio <= 0) { errPrecio.textContent = 'El precio debe ser mayor a cero'; ok = false; }
+  if (!ok) { writeLog(artId.value ? 'PUT' : 'POST', artId.value ? `/api/articulos/${artId.value}` : '/api/articulos', '400 Bad Request', { mensaje: 'Validación del formulario' }); return; }
+  if (artId.value) {
+    const id = Number(artId.value); const pos = articulos.findIndex(a => a.id === id);
+    if (pos < 0) { writeLog('PUT', `/api/articulos/${id}`, '404 Not Found', { mensaje: 'No encontrado' }); return; }
+    articulos[pos] = { id, ...payload }; writeLog('PUT', `/api/articulos/${id}`, '200 OK', articulos[pos]);
+  } else {
+    const nuevo = { id: nextId++, ...payload }; articulos.push(nuevo); writeLog('POST', '/api/articulos', '201 Created', nuevo);
+  }
+  resetForm(false); renderDemo();
+});
+renderDemo();
+</script>
+</body>
+</html>

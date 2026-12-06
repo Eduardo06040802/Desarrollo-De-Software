@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · Demo-Tutorial · Axios + React Hook Form</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.09);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --coral:#ff9f7a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{position:absolute; inset:0; padding:46px 62px 76px; display:flex; flex-direction:column; justify-content:center; opacity:0; pointer-events:none; transform:translateX(50px); transition:opacity .35s ease, transform .35s ease; overflow-y:auto;}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{text-align:center;background:radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),linear-gradient(180deg,#08101d 0%, #0b1321 100%);}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{position:relative; font-size:clamp(2.4rem, 6vw, 4.4rem); line-height:.98; font-weight:900; margin-bottom:18px; background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent;}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.08rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.05rem; line-height:1.14; margin-bottom:20px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1050px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}.g1{grid-template-columns:1fr}.g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01)); border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}.card .cd{font-size:.88rem; color:var(--muted); line-height:1.55}.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+.code-tab.added{color:var(--green); border-color:rgba(34,197,94,.3)}
+.code-tab.removed{color:var(--red); border-color:rgba(239,68,68,.3)}
+pre{width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px; padding:16px 18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.72rem; line-height:1.55; max-height:58vh; white-space:pre-wrap}
+code{font-family:var(--mono); color:#dbeafe}
+.tok-key{color:var(--violet)}.tok-str{color:var(--green)}.tok-fn{color:var(--cyan)}.tok-com{color:#5b6b82;font-style:italic}.tok-num{color:var(--coral)}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}.list li{margin-left:20px; line-height:1.5}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}.compare .box{border-radius:16px; padding:0; border:1px solid var(--line); overflow:hidden}.compare .box.left{background:rgba(239,68,68,.05)}.compare .box.right{background:rgba(34,197,94,.06)}
+.compare .box .bx-head{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:8px 14px;border-bottom:1px solid var(--line)}.compare .box.left .bx-head{color:var(--red);background:rgba(239,68,68,.08)}.compare .box.right .bx-head{color:var(--green);background:rgba(34,197,94,.1)}
+.compare .box pre{border:none;border-radius:0;max-height:50vh}
+.table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.86rem}.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 4px}.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 12px; line-height:1.4}.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.82rem}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)} .accent-pink{color:var(--pink)} .accent-coral{color:var(--coral)}
+/* burbuja de profundización teórica */
+.bubble{margin-top:16px; border:1px solid rgba(167,139,250,.3); background:linear-gradient(180deg, rgba(167,139,250,.1), rgba(167,139,250,.03)); border-radius:16px; padding:16px 18px; position:relative}
+.bubble .bt{font-family:var(--mono); font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--violet); margin-bottom:8px; display:flex; align-items:center; gap:8px}
+.bubble .bd{font-size:.9rem; color:#e6e2f8; line-height:1.6}
+.bubble.cyan{border-color:rgba(86,224,255,.3); background:linear-gradient(180deg, rgba(86,224,255,.1), rgba(86,224,255,.03))}.bubble.cyan .bt{color:var(--cyan)}
+.bubble.amber{border-color:rgba(245,158,11,.3); background:linear-gradient(180deg, rgba(245,158,11,.1), rgba(245,158,11,.03))}.bubble.amber .bt{color:var(--amber)}
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:var(--surf2);color:var(--muted)}
+.step-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:12px;color:var(--cyan);border:1px solid rgba(86,224,255,.25);background:rgba(86,224,255,.07);padding:4px 12px;border-radius:999px;margin-bottom:12px}
+.flow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
+.flow .node{background:var(--surf);border:1px solid var(--line);border-radius:14px;padding:12px 16px;font-size:.82rem;text-align:center;min-width:120px}
+.flow .node .nt{font-weight:800;font-size:.9rem;margin-bottom:3px}.flow .node .nd{color:var(--muted);font-size:.74rem;font-family:var(--mono)}
+.flow .arrow{color:var(--cyan);font-size:1.4rem}
+.flow .node.b{border-color:rgba(77,163,255,.4)}.flow .node.g{border-color:rgba(34,197,94,.4)}.flow .node.v{border-color:rgba(167,139,250,.4)}.flow .node.r{border-color:rgba(239,68,68,.4)}
+.tree{font-family:var(--mono);font-size:.74rem;line-height:1.7;color:var(--txt);white-space:pre;overflow-x:auto;background:#0b1120;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:6px}.tree .new{color:var(--green)}.tree .mod{color:var(--amber)}.tree .dim{color:var(--muted)}
+.kbd{font-family:var(--mono);font-size:11px;background:var(--surf2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;color:var(--muted)}
+/* simulador */
+.sim{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
+.sim .panel{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px}
+.sim label{display:block;font-size:.82rem;color:var(--muted);margin:8px 0 4px}
+.sim input{width:100%;background:#0b1120;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--txt);font-family:var(--mono);font-size:.85rem}
+.sim input:focus{outline:none;border-color:var(--cyan)}
+.sim input.invalid{border-color:var(--red)}
+.sim .field-err{color:var(--red);font-size:.74rem;margin-top:3px;min-height:14px;font-family:var(--mono)}
+.sim .btn{margin-top:12px;background:linear-gradient(135deg,var(--blue),var(--cyan));border:none;color:#07101e;font-weight:800;padding:9px 16px;border-radius:10px;cursor:pointer;font-family:var(--sans)}
+.sim .btn.ghost{background:none;border:1px solid var(--line);color:var(--muted);margin-left:8px}
+.sim .summary{margin-top:12px;border:1px solid rgba(239,68,68,.3);background:rgba(239,68,68,.08);border-radius:10px;padding:10px 12px;font-size:.78rem;color:#ffd9d9;display:none}
+.sim .summary.show{display:block}
+.sim .summary ul{margin:6px 0 0 18px}
+.sim .modal-log{font-family:var(--mono);font-size:.74rem;background:#0b1120;border:1px solid var(--line);border-radius:10px;padding:12px;min-height:120px;white-space:pre-wrap;color:#cfe6ff}
+.sim .modal-log .ok{color:var(--green)}.sim .modal-log .err{color:var(--red)}
+.sim .hack{margin-top:10px;font-size:.74rem;color:var(--amber)}
+.sim .chk{font-size:.78rem;color:var(--muted);margin-top:8px;display:flex;gap:6px;align-items:center;cursor:pointer}
+/* nav */
+#nav{position:fixed; bottom:18px; left:50%; transform:translateX(-50%); display:flex; gap:6px; align-items:center; background:rgba(9,15,28,.92); border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:6px 10px; z-index:1000;}
+#nav button{background:none;border:none;color:var(--muted);font-size:20px;line-height:1;cursor:pointer;width:40px;height:40px;border-radius:999px;display:flex;align-items:center;justify-content:center;transition:background .15s,color .15s}
+#nav button:hover{color:var(--cyan);background:rgba(86,224,255,.12)}
+#nav button:active{background:rgba(86,224,255,.22)}
+#num{font-family:var(--mono); color:var(--muted); min-width:58px; text-align:center; font-size:11px}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- 1 · PORTADA -->
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <span class="badge">DDS · UTN FRC · Clase práctica</span>
+  <h1 class="h1">De fetch + form controlado<br/>a Axios + React Hook Form</h1>
+  <p>Tomamos el proyecto <code>EJERCICIO-ROUTER-FORM</code> que <b>ya funciona</b> y lo convertimos paso a paso.</p>
+  <div class="meta">Demo-Tutorial · Apuntes 23 (Axios) y 24 (React Hook Form) · es-AR</div>
+</section>
+
+<!-- 2 · PUNTO DE PARTIDA -->
+<section class="slide">
+  <div class="eyebrow">Punto de partida</div>
+  <h2 class="stitle">El proyecto que ya tenemos funcionando</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Un CRUD de <code>articulos</code> con <b>React Router</b>, página padre <code>Articulos</code> con dos hijos y <b>estado elevado</b>. Hoy <u>no</u> reescribimos: <b>modificamos</b>.</p>
+      <div class="tree">
+EJERCICIO-ROUTER-FORM
+├─ backend/
+│  └─ src/
+│     ├─ models/      <span class="dim">articulosStore.js</span>
+│     ├─ routes/      <span class="dim">articulosRouter.js</span>
+│     ├─ services/    <span class="mod">articulosService.js ← validar</span>
+│     └─ app.js       <span class="dim">cors + errorHandler</span>
+└─ frontend/src/
+   ├─ pages/          <span class="mod">Articulos.jsx ← modal</span>
+   ├─ components/     <span class="mod">ArticulosDetalle.jsx ← RHF</span>
+   └─ services/
+      ├─ <span class="new">http.js ← NUEVO (axios)</span>
+      └─ <span class="mod">articulosService.js ← usa http</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card"><div class="ct">Qué ya funciona</div><div class="cd">Listar con filtro por nombre, alta/edición/consulta con formulario <b>controlado</b> (<code>useState</code>), eliminar.<br/>Todo vía <code>fetch</code>.</div></div>
+      <div class="card" style="margin-top:12px"><div class="ct">Qué le falta</div><div class="cd">Manejo de errores prolijo, validación visible en el form, y una capa HTTP reutilizable.</div></div>
+      <div class="bubble cyan"><div class="bt">🧠 Idea rectora</div><div class="bd">Mejorar software real casi nunca es empezar de cero: es <b>refactorizar</b> introduciendo mejores herramientas sin romper lo que ya anda.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 · HOJA DE RUTA -->
+<section class="slide">
+  <div class="eyebrow">Hoja de ruta</div>
+  <h2 class="stitle">Los 6 cambios de hoy</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">①</div><div class="ct accent-blue">Backend: validar</div><div class="cd">Reforzar <code>alta()</code> y <code>modificar()</code> para que devuelvan <b>400</b> con mensaje.</div></div>
+    <div class="card"><div class="icon">②</div><div class="ct accent-cyan">http.js</div><div class="cd">Instancia de Axios con <code>baseURL</code> y configuración centralizada.</div></div>
+    <div class="card"><div class="icon">③</div><div class="ct accent-violet">Interceptor</div><div class="cd">Capturar errores de respuesta en un solo lugar y normalizar el mensaje.</div></div>
+    <div class="card"><div class="icon">④</div><div class="ct accent-green">Migrar service</div><div class="cd"><code>articulosService.js</code>: de <code>fetch</code> a la instancia <code>http</code>.</div></div>
+    <div class="card"><div class="icon">⑤</div><div class="ct accent-amber">Modal en el padre</div><div class="cd"><code>Articulos.jsx</code> muestra el error capturado (estado elevado).</div></div>
+    <div class="card"><div class="icon">⑥</div><div class="ct accent-pink">React Hook Form</div><div class="cd"><code>ArticulosDetalle.jsx</code>: validación por campo + summary.</div></div>
+  </div>
+  <div class="bubble"><div class="bt">🧠 Por qué este orden</div><div class="bd">Primero la red robusta (backend → axios → interceptor → service), después la UX del formulario. El front se apoya en una base que ya devuelve errores claros.</div></div>
+</section>
+
+<!-- 4 · EL PROBLEMA: FORM CONTROLADO ACTUAL -->
+<section class="slide">
+  <div class="eyebrow">Diagnóstico</div>
+  <h2 class="stitle">Cómo valida hoy el formulario controlado</h2>
+  <p class="lead">Hoy <code>ArticulosDetalle</code> guarda cada tecla en estado y <b>no valida nada</b> antes de enviar. Funciona, pero el usuario no recibe feedback.</p>
+  <span class="code-tab">ArticulosDetalle.jsx · estado actual (controlado)</span>
+<pre><span class="tok-key">const</span> [art, setArt] = <span class="tok-fn">useState</span>(articulo);
+<span class="tok-key">const</span> <span class="tok-fn">handleChange</span> = (e) => {
+  <span class="tok-key">let</span> nuevo = { ...art };  <span class="tok-com">// copia inmutable del estado</span>
+  nuevo[e.target.name] = e.target.value;
+  <span class="tok-fn">setArt</span>(nuevo);
+};
+<span class="tok-key">const</span> <span class="tok-fn">handleSubmit</span> = (e) => {
+  e.<span class="tok-fn">preventDefault</span>();
+  <span class="tok-fn">onGuardar</span>(art);  <span class="tok-com">// ← envía sin validar</span>
+};</pre>
+  <div class="bubble amber"><div class="bt">🧠 ¿Qué duele acá?</div><div class="bd">Por cada campo: un <code>value</code>, un <code>onChange</code> y lógica de copia inmutable. Si quisiéramos validar, tendríamos que escribir <code>if</code>s manuales y más estados de error. <b>React Hook Form</b> elimina ese repetitivo.</div></div>
+</section>
+
+<!-- 5 · PASO 1 BACKEND -->
+<section class="slide">
+  <span class="step-badge">PASO ① · Backend</span>
+  <h2 class="stitle">La validación que ya existe en el servicio</h2>
+  <p class="lead">El backend <b>ya valida</b> en <code>articulosService.js</code>. Lo importante: lanza un <code>Error</code> con <code>status 400</code>, y <code>app.js</code> lo traduce a una respuesta JSON.</p>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">backend/src/services/articulosService.js</span>
+<pre><span class="tok-key">function</span> <span class="tok-fn">validarArticulo</span>(data) {
+  <span class="tok-key">if</span> (!data.nombre || <span class="tok-fn">String</span>(data.nombre)
+        .<span class="tok-fn">trim</span>().length &lt; <span class="tok-num">3</span>) {
+    <span class="tok-key">const</span> error = <span class="tok-key">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">'El nombre... mínimo 3'</span>);
+    error.status = <span class="tok-num">400</span>;
+    <span class="tok-key">throw</span> error;
+  }
+  <span class="tok-key">if</span> (<span class="tok-fn">Number</span>(data.precio) &lt;= <span class="tok-num">0</span>) { <span class="tok-com">/* 400 */</span> }
+  <span class="tok-key">if</span> (<span class="tok-fn">Number</span>(data.stock) &lt; <span class="tok-num">0</span>)  { <span class="tok-com">/* 400 */</span> }
+}
+<span class="tok-key">export function</span> <span class="tok-fn">alta</span>(data){ <span class="tok-fn">validarArticulo</span>(data); ... }
+<span class="tok-key">export function</span> <span class="tok-fn">modificar</span>(id,data){ <span class="tok-fn">validarArticulo</span>(data); ... }</pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">backend/src/app.js · errorHandler</span>
+<pre><span class="tok-com">// middleware de error (ya está)</span>
+app.<span class="tok-fn">use</span>((error, req, res, next) => {
+  res.<span class="tok-fn">status</span>(error.status ?? <span class="tok-num">500</span>).<span class="tok-fn">json</span>({
+    mensaje: error.message ?? <span class="tok-str">'Error interno'</span>
+  });
+});</pre>
+      <div class="bubble cyan"><div class="bt">🔎 Contrato de error</div><div class="bd">El backend siempre responde con <code>{ mensaje }</code> y un código HTTP. Ese <b>contrato</b> es lo que el interceptor del front sabrá leer.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5b · PASO 1 BACKEND · NOMBRE ÚNICO -->
+<section class="slide">
+  <span class="step-badge">PASO ① · Backend</span>
+  <h2 class="stitle">Una regla que el front no puede chequear: nombre único</h2>
+  <p class="lead">Agregamos al backend una validación que <b>depende de los datos existentes</b>: no permitir dos artículos con el mismo nombre. El navegador no conoce toda la tabla, así que esto <u>solo</u> puede vivir acá.</p>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab mod">models/articulosStore.js · helper</span>
+<pre><span class="tok-com">// busca por nombre exacto (case-insensitive)</span>
+<span class="tok-key">export function</span> <span class="tok-fn">existeNombre</span>(nombre, idExcluir = <span class="tok-key">null</span>) {
+  <span class="tok-key">const</span> n = <span class="tok-fn">String</span>(nombre).<span class="tok-fn">trim</span>().<span class="tok-fn">toLowerCase</span>();
+  <span class="tok-key">return</span> articulos.<span class="tok-fn">some</span>(a =&gt;
+    a.nombre.<span class="tok-fn">toLowerCase</span>() === n &amp;&amp;
+    a.id !== <span class="tok-fn">Number</span>(idExcluir)   <span class="tok-com">// permite re-guardar el mismo</span>
+  );
+}</pre>
+      <span class="code-tab mod">services/articulosService.js</span>
+<pre><span class="tok-key">export function</span> <span class="tok-fn">alta</span>(data) {
+  <span class="tok-fn">validarArticulo</span>(data);
+  <span class="tok-key">if</span> (store.<span class="tok-fn">existeNombre</span>(data.nombre)) {
+    <span class="tok-key">const</span> e = <span class="tok-key">new</span> <span class="tok-fn">Error</span>(<span class="tok-str">'Ya existe un artículo con ese nombre'</span>);
+    e.status = <span class="tok-num">409</span>;  <span class="tok-com">// Conflict</span>
+    <span class="tok-key">throw</span> e;
+  }
+  <span class="tok-key">return</span> store.<span class="tok-fn">create</span>(data);
+}
+<span class="tok-key">export function</span> <span class="tok-fn">modificar</span>(id, data) {
+  <span class="tok-fn">validarArticulo</span>(data);
+  <span class="tok-key">if</span> (store.<span class="tok-fn">existeNombre</span>(data.nombre, id)) { <span class="tok-com">/* 409 */</span> }
+  <span class="tok-key">return</span> store.<span class="tok-fn">update</span>(id, data);
+}</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><div class="bt">🧠 ¿Por qué el front no puede?</div><div class="bd">Para saber si un nombre se repite hay que conocer <b>todos</b> los artículos que ya existen. El navegador solo tiene la página que cargó; podría haber miles de registros que no ve. La unicidad es una regla sobre el <b>conjunto completo</b>, y ese conjunto vive en el servidor.</div></div>
+      <div class="bubble amber"><div class="bt">🔎 Lo mejor: restricción UNIQUE en la base</div><div class="bd">Validar en el servicio está bien, pero entre el <code>existeNombre()</code> y el <code>create()</code> hay una <b>condición de carrera</b>: dos requests simultáneos podrían pasar ambos el chequeo. La garantía definitiva es una <b>restricción UNIQUE (UK)</b> en la columna <code>nombre</code> de la base de datos: el motor rechaza el duplicado de forma atómica, sin importar cuántos requests lleguen a la vez.</div></div>
+      <div class="quote" style="margin-top:6px;font-size:.84rem">El código valida por <b>UX y mensajes claros</b>; la base de datos garantiza la <b>integridad</b> con un UNIQUE. Las dos capas se complementan.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · BURBUJA: VALIDACIÓN EN CAPAS -->
+<section class="slide">
+  <div class="eyebrow">Profundización teórica</div>
+  <h2 class="stitle">¿Por qué validar en el backend si ya valido en el front?</h2>
+  <div class="flow" style="margin-bottom:18px">
+    <div class="node v"><div class="nt">Front valida</div><div class="nd">UX · inmediato</div></div>
+    <div class="arrow">→</div>
+    <div class="node r"><div class="nt">DevTools / Postman</div><div class="nd">saltea el front</div></div>
+    <div class="arrow">→</div>
+    <div class="node g"><div class="nt">Backend valida</div><div class="nd">última palabra</div></div>
+    <div class="arrow">→</div>
+    <div class="node b"><div class="nt">Base de datos</div><div class="nd">datos íntegros</div></div>
+  </div>
+  <div class="bubble"><div class="bt">🧠 El backend es la validación NO hackeable</div><div class="bd">La validación del navegador es solo para <b>experiencia de usuario</b>: es código que corre en la máquina del cliente y por lo tanto se puede <b>desactivar, modificar o saltear</b> (con DevTools, con Postman, o con un <code>fetch</code> a mano). El backend no confía en nadie: es el único punto que el usuario <b>no controla</b>, y por eso es el responsable final de la integridad de los datos.</div></div>
+  <div class="bubble amber"><div class="bt">🔎 Lo vamos a demostrar</div><div class="bd">Más adelante, una vez implementados todos los cambios, vamos a <b>saltear</b> la validación del front y comprobar que el backend igual rechaza. Esa es la enseñanza central de hoy.</div></div>
+</section>
+
+<!-- 8 · PASO 2 · npm install axios + http.js -->
+<section class="slide">
+  <span class="step-badge">PASO ② · Frontend</span>
+  <h2 class="stitle">Instalar Axios y crear una instancia</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="pill" style="margin-bottom:10px">terminal · carpeta frontend/</span>
+<pre><span class="tok-fn">npm</span> install axios</pre>
+      <span class="code-tab added">frontend/src/services/http.js · NUEVO</span>
+<pre><span class="tok-key">import</span> axios <span class="tok-key">from</span> <span class="tok-str">'axios'</span>;
+
+<span class="tok-key">const</span> http = axios.<span class="tok-fn">create</span>({
+  baseURL: <span class="tok-str">'http://localhost:3000/api'</span>,
+  headers: { <span class="tok-str">'Content-Type'</span>: <span class="tok-str">'application/json'</span> },
+  timeout: <span class="tok-num">8000</span>
+});
+
+<span class="tok-key">export default</span> http;</pre>
+    </div>
+    <div class="col">
+      <div class="bubble cyan"><div class="bt">🧠 Instancia vs <code>axios</code> global</div><div class="bd"><code>axios.create()</code> arma un cliente con <b>configuración propia</b>: <code>baseURL</code>, headers y timeout fijos. Después escribimos <code>http.get('/articulos')</code> en vez de repetir la URL completa en cada llamada.</div></div>
+      <div class="bubble amber"><div class="bt">🔎 baseURL</div><div class="bd">Si mañana la API cambia de dominio, tocás <b>una línea</b>. Sin instancia, tendrías que buscar y reemplazar en todos los servicios.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 9 · PASO 3 · INTERCEPTORES -->
+<section class="slide">
+  <span class="step-badge">PASO ③ · Frontend</span>
+  <h2 class="stitle">Interceptores: tocar cada request y cada response en un solo lugar</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab added">http.js · interceptor de RESPONSE (errores)</span>
+<pre>http.interceptors.response.<span class="tok-fn">use</span>(
+  (response) => response,        <span class="tok-com">// éxito: pasa de largo</span>
+  (error) => {
+    <span class="tok-com">// el backend mandó { mensaje } con status</span>
+    <span class="tok-key">const</span> mensaje =
+      error.response?.data?.mensaje
+      ?? <span class="tok-str">'Error de conexión con el servidor'</span>;
+
+    <span class="tok-key">return</span> <span class="tok-fn">Promise.reject</span>(<span class="tok-key">new</span> <span class="tok-fn">Error</span>(mensaje));
+  }
+);</pre>
+      <span class="code-tab added">http.js · interceptor de REQUEST (preparado para JWT)</span>
+<pre>http.interceptors.request.<span class="tok-fn">use</span>((config) => {
+  <span class="tok-com">// más adelante (seguridad / JWT):</span>
+  <span class="tok-com">// inyectar el token en TODA petición saliente</span>
+  <span class="tok-key">const</span> token = localStorage.<span class="tok-fn">getItem</span>(<span class="tok-str">'authToken'</span>);
+  <span class="tok-key">if</span> (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  <span class="tok-key">return</span> config;        <span class="tok-com">// hay que devolver el config</span>
+});</pre>
+    </div>
+    <div class="col">
+      <div class="bubble"><div class="bt">🧠 Cross-cutting concern</div><div class="bd">Un interceptor es lógica <b>transversal</b>: en vez de repetir el mismo <code>try/catch</code> o el mismo header en cada servicio, lo centralizás. El de <b>response</b> normaliza errores; el de <b>request</b> modifica la config <b>antes</b> de salir al servidor.</div></div>
+      <div class="bubble amber"><div class="bt">🔎 Lo dejamos planteado para JWT</div><div class="bd">Hoy el interceptor de request <b>no hace falta</b> (la API es pública), pero lo dejamos listo: cuando veamos <b>seguridad con JWT</b>, el login guardará el token y este interceptor lo adjuntará como <code>Authorization: Bearer …</code> en cada petición, <b>sin tocar ningún servicio</b>. Es exactamente el patrón del Apunte 23.</div></div>
+      <div class="bubble cyan"><div class="bt">🔎 <code>Promise.reject</code></div><div class="bd">Devolver una promesa rechazada hace que el <code>await</code> del componente <b>tire una excepción</b>, que atraparemos con <code>try/catch</code> en el padre para abrir el modal.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 · PASO 4 · MIGRAR SERVICE -->
+<section class="slide">
+  <span class="step-badge">PASO ④ · Frontend</span>
+  <h2 class="stitle">Migrar articulosService.js: de fetch a http</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="bx-head">✕ Antes · fetch</div>
+<pre><span class="tok-key">const</span> API = <span class="tok-str">"http://localhost:3000/api/articulos"</span>;
+
+<span class="tok-key">export async function</span> <span class="tok-fn">listar</span>(nombre=<span class="tok-str">""</span>){
+  <span class="tok-key">const</span> url = nombre ? `${API}?nombre=${nombre}` : API;
+  <span class="tok-key">const</span> res = <span class="tok-key">await</span> <span class="tok-fn">fetch</span>(url);
+  <span class="tok-key">return</span> res.<span class="tok-fn">json</span>();
+}
+<span class="tok-key">export async function</span> <span class="tok-fn">crear</span>(art){
+  <span class="tok-key">await</span> <span class="tok-fn">fetch</span>(API, { method:<span class="tok-str">"POST"</span>,
+    headers:{...}, body: <span class="tok-fn">JSON.stringify</span>(art) });
+}</pre>
+    </div>
+    <div class="box right">
+      <div class="bx-head">✓ Ahora · http (axios)</div>
+<pre><span class="tok-key">import</span> http <span class="tok-key">from</span> <span class="tok-str">"./http"</span>;
+
+<span class="tok-key">export async function</span> <span class="tok-fn">listar</span>(nombre=<span class="tok-str">""</span>){
+  <span class="tok-key">const</span> { data } = <span class="tok-key">await</span> http.<span class="tok-fn">get</span>(<span class="tok-str">"/articulos"</span>,
+    { params: nombre ? { nombre } : {} });
+  <span class="tok-key">return</span> data;       <span class="tok-com">// axios ya parsea JSON</span>
+}
+<span class="tok-key">export async function</span> <span class="tok-fn">crear</span>(art){
+  <span class="tok-key">await</span> http.<span class="tok-fn">post</span>(<span class="tok-str">"/articulos"</span>, art);
+}</pre>
+    </div>
+  </div>
+  <div class="bubble cyan"><div class="bt">🧠 Lo que desaparece</div><div class="bd">Ya no armamos URLs a mano, ni headers, ni <code>JSON.stringify</code>, ni <code>res.json()</code>. <code>actualizar</code> y <code>eliminar</code> siguen el mismo patrón: <code>http.put("/articulos/"+art.id, art)</code> y <code>http.delete("/articulos/"+id)</code>.</div></div>
+</section>
+
+<!-- 11 · PASO 5 · MODAL EN EL PADRE + ELEVACIÓN -->
+<section class="slide">
+  <span class="step-badge">PASO ⑤ · Frontend</span>
+  <h2 class="stitle">El padre captura el error y abre un modal</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab mod">pages/Articulos.jsx · estado elevado</span>
+<pre><span class="tok-key">const</span> [error, setError] = <span class="tok-fn">useState</span>(<span class="tok-key">null</span>);
+
+<span class="tok-key">async function</span> <span class="tok-fn">guardar</span>(art) {
+  <span class="tok-key">try</span> {
+    <span class="tok-key">if</span> (art.id) <span class="tok-key">await</span> articulosService.<span class="tok-fn">actualizar</span>(art);
+    <span class="tok-key">else</span>        <span class="tok-key">await</span> articulosService.<span class="tok-fn">crear</span>(art);
+    <span class="tok-fn">setSeleccionado</span>(<span class="tok-key">null</span>);
+    <span class="tok-fn">cargarArticulos</span>();
+  } <span class="tok-key">catch</span> (e) {
+    <span class="tok-fn">setError</span>(e.message);  <span class="tok-com">// ← mensaje del interceptor</span>
+  }
+}</pre>
+      <span class="code-tab mod">render · modal simple (Bootstrap)</span>
+<pre>{error &amp;&amp; (
+  &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"alert alert-danger"</span>&gt;
+    {error}
+    &lt;<span class="tok-fn">button</span> onClick={() =&gt; <span class="tok-fn">setError</span>(<span class="tok-key">null</span>)}&gt;×&lt;/<span class="tok-fn">button</span>&gt;
+  &lt;/<span class="tok-fn">div</span>&gt;
+)}</pre>
+    </div>
+    <div class="col">
+      <div class="flow" style="flex-direction:column;align-items:stretch;gap:6px">
+        <div class="node v"><div class="nt">Articulos (padre)</div><div class="nd">articulos · seleccionado · error</div></div>
+        <div style="text-align:center;color:var(--muted);font-size:.7rem">▲ props ▲ &nbsp;&nbsp; ▼ callbacks ▼</div>
+        <div class="flow" style="gap:8px">
+          <div class="node g"><div class="nt">Listado</div><div class="nd">onBuscar · onVer…</div></div>
+          <div class="node b"><div class="nt">Detalle</div><div class="nd">onGuardar</div></div>
+        </div>
+      </div>
+      <div class="bubble"><div class="bt">🧠 Elevación de estado (lifting state up)</div><div class="bd">El <code>error</code>, la lista y el seleccionado viven en <b>el padre</b>. Los hijos no tienen ese estado: solo <b>reciben datos por props</b> y <b>avisan por callbacks</b> (<code>onGuardar</code>, <code>onBuscar</code>). Así un solo lugar manda y los hijos quedan reutilizables.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12a · PASO 6 · POR QUÉ CAMBIAR -->
+<section class="slide">
+  <span class="step-badge">PASO ⑥ · Frontend</span>
+  <h2 class="stitle">Por qué dejamos el formulario controlado a mano</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="bx-head">✕ Antes · controlado a mano</div>
+<pre><span class="tok-key">const</span> [art,setArt]=<span class="tok-fn">useState</span>(articulo);
+<span class="tok-key">const</span> <span class="tok-fn">handleChange</span>=(e)=>{
+  <span class="tok-key">let</span> n={...art};
+  n[e.target.name]=e.target.value;
+  <span class="tok-fn">setArt</span>(n);
+};
+&lt;input name=<span class="tok-str">"nombre"</span> value={art.nombre}
+  onChange={handleChange} /&gt;
+<span class="tok-com">// re-render en CADA tecla</span>
+<span class="tok-com">// sin validación, sin errores</span></pre>
+    </div>
+    <div class="box right">
+      <div class="bx-head">✓ Ahora · React Hook Form</div>
+<pre><span class="tok-key">const</span> { register, handleSubmit, reset,
+        formState:{ errors } } = <span class="tok-fn">useForm</span>();
+
+&lt;input {...<span class="tok-fn">register</span>(<span class="tok-str">"nombre"</span>, {
+  required:<span class="tok-str">"El nombre es requerido"</span>
+})} /&gt;
+<span class="tok-com">// RHF maneja el estado por dentro</span>
+<span class="tok-com">// + validación declarativa</span></pre>
+    </div>
+  </div>
+  <div class="bubble"><div class="bt">🧠 Componentes controlados vs no controlados</div><div class="bd">El form a mano es <b>controlado</b>: React guarda cada valor en estado y re-renderiza en cada tecla. RHF usa inputs <b>no controlados</b> con <code>ref</code> (vía <code>register</code>): lee los valores directo del DOM y <b>evita re-renders innecesarios</b>. Menos código y mejor rendimiento.</div></div>
+</section>
+
+<!-- 12b · useForm + register + reset -->
+<section class="slide">
+  <div class="eyebrow">React Hook Form · anatomía</div>
+  <h2 class="stitle">useForm: register, handleSubmit, reset, errors</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">lo que devuelve useForm()</span>
+<pre><span class="tok-key">const</span> {
+  register,        <span class="tok-com">// conecta un input + reglas</span>
+  handleSubmit,    <span class="tok-com">// valida y luego llama tu fn</span>
+  reset,           <span class="tok-com">// precarga / limpia el form</span>
+  formState: { errors }  <span class="tok-com">// errores por campo</span>
+} = <span class="tok-fn">useForm</span>();</pre>
+      <span class="code-tab mod">precargar al ver/editar</span>
+<pre><span class="tok-fn">useEffect</span>(() =&gt; {
+  <span class="tok-fn">reset</span>(articulo);   <span class="tok-com">// vuelca el artículo al form</span>
+}, [articulo]);</pre>
+    </div>
+    <div class="col">
+      <div class="bubble cyan"><div class="bt">🔎 <code>register</code> y el spread</div><div class="bd"><code>{...register("nombre", reglas)}</code> devuelve un objeto con <code>name</code>, <code>onChange</code>, <code>onBlur</code> y <code>ref</code> ya listos. El <b>spread</b> (<code>...</code>) los aplica todos al input de una sola vez. Eso reemplaza al <code>value</code> + <code>onChange</code> manual.</div></div>
+      <div class="bubble"><div class="bt">🧠 <code>reset</code> reemplaza a <code>setArt</code></div><div class="bd">Antes sincronizábamos con <code>setArt(articulo)</code> en un <code>useEffect</code>. Ahora <code>reset(articulo)</code> hace lo mismo pero <b>dentro de RHF</b>: carga valores al ver/editar y deja el form limpio para un alta.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 12c · reglas de validación -->
+<section class="slide">
+  <div class="eyebrow">React Hook Form · validación declarativa</div>
+  <h2 class="stitle">Declarar las reglas dentro de register</h2>
+  <p class="lead">Cada campo lleva sus reglas como segundo argumento de <code>register</code>. El mensaje de cada regla es lo que después mostramos en rojo.</p>
+  <div class="grid g3">
+    <div class="card"><div class="ct accent-cyan">nombre</div>
+<pre style="font-size:.68rem"><span class="tok-fn">register</span>(<span class="tok-str">"nombre"</span>, {
+ required:<span class="tok-str">"Requerido"</span>,
+ minLength:{
+  value:<span class="tok-num">3</span>,
+  message:<span class="tok-str">"Mín. 3"</span>}
+})</pre></div>
+    <div class="card"><div class="ct accent-coral">precio</div>
+<pre style="font-size:.68rem"><span class="tok-fn">register</span>(<span class="tok-str">"precio"</span>, {
+ required:<span class="tok-str">"Requerido"</span>,
+ min:{
+  value:<span class="tok-num">0.01</span>,
+  message:<span class="tok-str">"&gt; 0"</span>},
+ valueAsNumber:<span class="tok-key">true</span>
+})</pre></div>
+    <div class="card"><div class="ct accent-green">stock</div>
+<pre style="font-size:.68rem"><span class="tok-fn">register</span>(<span class="tok-str">"stock"</span>, {
+ required:<span class="tok-str">"Requerido"</span>,
+ min:{
+  value:<span class="tok-num">0</span>,
+  message:<span class="tok-str">"&ge; 0"</span>},
+ valueAsNumber:<span class="tok-key">true</span>
+})</pre></div>
+  </div>
+  <div class="bubble amber"><div class="bt">🔎 <code>valueAsNumber</code></div><div class="bd">Los inputs siempre entregan <b>strings</b>. Con <code>valueAsNumber: true</code>, RHF convierte el valor a número antes de validar y de enviarlo, así <code>min</code> compara números y el backend recibe el tipo correcto. Reglas disponibles: <code>required, min, max, minLength, maxLength, pattern, validate</code>.</div></div>
+</section>
+
+<!-- 12d · CÓDIGO COMPLETO DEL COMPONENTE -->
+<section class="slide">
+  <div class="eyebrow">React Hook Form · resultado</div>
+  <h2 class="stitle">ArticulosDetalle.jsx completo con RHF</h2>
+  <span class="code-tab mod">frontend/src/components/ArticulosDetalle.jsx</span>
+<pre><span class="tok-key">import</span> { useEffect } <span class="tok-key">from</span> <span class="tok-str">"react"</span>;
+<span class="tok-key">import</span> { useForm } <span class="tok-key">from</span> <span class="tok-str">"react-hook-form"</span>;
+
+<span class="tok-key">function</span> <span class="tok-fn">ArticulosDetalle</span>({ articulo, modo, onGuardar, onCancelar }) {
+  <span class="tok-key">const</span> soloLectura = modo === <span class="tok-str">"ver"</span>;
+  <span class="tok-key">const</span> { register, handleSubmit, reset, formState: { errors } } = <span class="tok-fn">useForm</span>();
+
+  <span class="tok-fn">useEffect</span>(() =&gt; { <span class="tok-fn">reset</span>(articulo); }, [articulo]);   <span class="tok-com">// precarga al ver/editar/nuevo</span>
+
+  <span class="tok-key">return</span> (
+    &lt;<span class="tok-fn">form</span> className=<span class="tok-str">"card card-body mt-3"</span> onSubmit={<span class="tok-fn">handleSubmit</span>(onGuardar)}&gt;
+      &lt;<span class="tok-fn">h2</span> className=<span class="tok-str">"h5 mb-3"</span>&gt;Detalle del artículo&lt;/<span class="tok-fn">h2</span>&gt;
+
+      &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"mb-3"</span>&gt;
+        &lt;<span class="tok-fn">label</span> className=<span class="tok-str">"form-label"</span>&gt;Nombre&lt;/<span class="tok-fn">label</span>&gt;
+        &lt;<span class="tok-fn">input</span> className=<span class="tok-str">"form-control"</span> disabled={soloLectura}
+          {...<span class="tok-fn">register</span>(<span class="tok-str">"nombre"</span>, { required: <span class="tok-str">"El nombre es requerido"</span>,
+            minLength: { value: <span class="tok-num">3</span>, message: <span class="tok-str">"Mínimo 3 caracteres"</span> } })} /&gt;
+        {errors.nombre &amp;&amp; &lt;<span class="tok-fn">p</span> className=<span class="tok-str">"text-danger small mb-0"</span>&gt;{errors.nombre.message}&lt;/<span class="tok-fn">p</span>&gt;}
+      &lt;/<span class="tok-fn">div</span>&gt;
+
+      &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"row"</span>&gt;
+        &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"col mb-3"</span>&gt;
+          &lt;<span class="tok-fn">label</span> className=<span class="tok-str">"form-label"</span>&gt;Precio&lt;/<span class="tok-fn">label</span>&gt;
+          &lt;<span class="tok-fn">input</span> type=<span class="tok-str">"number"</span> step=<span class="tok-str">"0.01"</span> className=<span class="tok-str">"form-control"</span> disabled={soloLectura}
+            {...<span class="tok-fn">register</span>(<span class="tok-str">"precio"</span>, { required: <span class="tok-str">"El precio es requerido"</span>,
+              min: { value: <span class="tok-num">0.01</span>, message: <span class="tok-str">"Debe ser mayor a cero"</span> }, valueAsNumber: <span class="tok-key">true</span> })} /&gt;
+          {errors.precio &amp;&amp; &lt;<span class="tok-fn">p</span> className=<span class="tok-str">"text-danger small mb-0"</span>&gt;{errors.precio.message}&lt;/<span class="tok-fn">p</span>&gt;}
+        &lt;/<span class="tok-fn">div</span>&gt;
+        &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"col mb-3"</span>&gt;
+          &lt;<span class="tok-fn">label</span> className=<span class="tok-str">"form-label"</span>&gt;Stock&lt;/<span class="tok-fn">label</span>&gt;
+          &lt;<span class="tok-fn">input</span> type=<span class="tok-str">"number"</span> className=<span class="tok-str">"form-control"</span> disabled={soloLectura}
+            {...<span class="tok-fn">register</span>(<span class="tok-str">"stock"</span>, { required: <span class="tok-str">"El stock es requerido"</span>,
+              min: { value: <span class="tok-num">0</span>, message: <span class="tok-str">"No puede ser negativo"</span> }, valueAsNumber: <span class="tok-key">true</span> })} /&gt;
+          {errors.stock &amp;&amp; &lt;<span class="tok-fn">p</span> className=<span class="tok-str">"text-danger small mb-0"</span>&gt;{errors.stock.message}&lt;/<span class="tok-fn">p</span>&gt;}
+        &lt;/<span class="tok-fn">div</span>&gt;
+      &lt;/<span class="tok-fn">div</span>&gt;
+
+      {<span class="tok-fn">Object.keys</span>(errors).length &gt; <span class="tok-num">0</span> &amp;&amp; (
+        &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"alert alert-warning py-2"</span>&gt;
+          &lt;<span class="tok-fn">b</span>&gt;Revisá estos campos:&lt;/<span class="tok-fn">b</span>&gt;
+          &lt;<span class="tok-fn">ul</span> className=<span class="tok-str">"mb-0"</span>&gt;{<span class="tok-fn">Object.values</span>(errors).<span class="tok-fn">map</span>((e, i) =&gt; &lt;<span class="tok-fn">li</span> key={i}&gt;{e.message}&lt;/<span class="tok-fn">li</span>&gt;)}&lt;/<span class="tok-fn">ul</span>&gt;
+        &lt;/<span class="tok-fn">div</span>&gt;
+      )}
+
+      &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"d-flex gap-2"</span>&gt;
+        {!soloLectura &amp;&amp; &lt;<span class="tok-fn">button</span> className=<span class="tok-str">"btn btn-success"</span> type=<span class="tok-str">"submit"</span>&gt;Guardar&lt;/<span class="tok-fn">button</span>&gt;}
+        &lt;<span class="tok-fn">button</span> className=<span class="tok-str">"btn btn-secondary"</span> type=<span class="tok-str">"button"</span> onClick={onCancelar}&gt;
+          {soloLectura ? <span class="tok-str">"Cerrar"</span> : <span class="tok-str">"Cancelar"</span>}&lt;/<span class="tok-fn">button</span>&gt;
+      &lt;/<span class="tok-fn">div</span>&gt;
+    &lt;/<span class="tok-fn">form</span>&gt;
+  );
+}
+<span class="tok-key">export default</span> ArticulosDetalle;</pre>
+</section>
+
+<!-- 13 · ERROR POR CAMPO + SUMMARY -->
+<section class="slide">
+  <div class="eyebrow">React Hook Form · feedback</div>
+  <h2 class="stitle">Error debajo de cada input + summary</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab mod">ArticulosDetalle.jsx · campo precio</span>
+<pre>&lt;label&gt;Precio&lt;/label&gt;
+&lt;input type=<span class="tok-str">"number"</span> step=<span class="tok-str">"0.01"</span>
+  {...<span class="tok-fn">register</span>(<span class="tok-str">"precio"</span>, {
+    required:<span class="tok-str">"El precio es requerido"</span>,
+    min:{value:<span class="tok-num">0.01</span>,
+         message:<span class="tok-str">"Debe ser mayor a cero"</span>}
+  })} /&gt;
+<span class="tok-com">// mensaje en rojo debajo del input</span>
+{errors.precio &amp;&amp;
+  &lt;<span class="tok-fn">p</span> className=<span class="tok-str">"text-danger small"</span>&gt;
+    {errors.precio.message}&lt;/<span class="tok-fn">p</span>&gt;}</pre>
+    </div>
+    <div class="col">
+      <span class="code-tab mod">cerca del botón Guardar · summary</span>
+<pre>{<span class="tok-fn">Object.keys</span>(errors).length &gt; <span class="tok-num">0</span> &amp;&amp; (
+  &lt;<span class="tok-fn">div</span> className=<span class="tok-str">"alert alert-warning"</span>&gt;
+    &lt;<span class="tok-fn">b</span>&gt;Revisá estos campos:&lt;/<span class="tok-fn">b</span>&gt;
+    &lt;<span class="tok-fn">ul</span>&gt;
+      {<span class="tok-fn">Object.values</span>(errors).<span class="tok-fn">map</span>((e,i)=&gt;
+        &lt;<span class="tok-fn">li</span> key={i}&gt;{e.message}&lt;/<span class="tok-fn">li</span>&gt;)}
+    &lt;/<span class="tok-fn">ul</span>&gt;
+  &lt;/<span class="tok-fn">div</span>&gt;
+)}
+
+&lt;<span class="tok-fn">form</span> onSubmit={<span class="tok-fn">handleSubmit</span>(onGuardar)}&gt;</pre>
+    </div>
+  </div>
+  <div class="bubble cyan"><div class="bt">🔎 <code>handleSubmit</code></div><div class="bd"><code>handleSubmit(onGuardar)</code> corre las validaciones <b>primero</b>: si hay errores, llena <code>errors</code> y <b>no llama</b> a <code>onGuardar</code>. Solo invoca tu función con los datos limpios si todo es válido.</div></div>
+</section>
+
+<!-- 14 · VALIDACIONES ESPEJO -->
+<section class="slide">
+  <div class="eyebrow">Coherencia front / back</div>
+  <h2 class="stitle">Las reglas del front deben espejar al back</h2>
+  <table class="table">
+    <thead><tr><th>Campo</th><th>Front (React Hook Form)</th><th>Back (articulosService)</th><th>Coincide</th></tr></thead>
+    <tbody>
+      <tr><td>nombre</td><td><code>required</code> + <code>minLength: 3</code></td><td>requerido + <code>trim().length &gt;= 3</code></td><td class="accent-green">✓ espejo</td></tr>
+      <tr><td>precio</td><td><code>required</code> + <code>min: 0.01</code></td><td><code>Number(precio) &gt; 0</code></td><td class="accent-green">✓ espejo</td></tr>
+      <tr><td>stock</td><td><code>required</code> + <code>min: 0</code></td><td><code>Number(stock) &gt;= 0</code></td><td class="accent-green">✓ espejo</td></tr>
+      <tr><td>nombre único</td><td class="accent-muted" style="color:var(--muted)">— no se puede chequear</td><td><code>existeNombre()</code> → <b>409</b>, y UK en la base</td><td class="accent-amber">solo back</td></tr>
+    </tbody>
+  </table>
+  <div class="bubble amber"><div class="bt">🧠 Solo el backend puede</div><div class="bd">Algunas reglas dependen de <b>datos que el front no tiene</b>: unicidad, stock real disponible, permisos. El navegador no puede verificarlas sin preguntarle al servidor, así que esas validaciones <b>solo viven en el backend</b> y vuelven como error capturado por el interceptor → modal. Para la unicidad, además, la garantía atómica final es la <b>restricción UNIQUE en la base</b>.</div></div>
+</section>
+
+<!-- 14b · DEMO EN VIVO: SALTEAR EL FRONT (ya implementado todo) -->
+<section class="slide">
+  <div class="eyebrow">Demo en vivo · Socrático</div>
+  <h2 class="stitle">Ya está todo implementado: ahora salteamos el front</h2>
+  <p class="lead">Con el formulario validado por RHF funcionando, hacemos la prueba clave: enviar datos inválidos <b>sin pasar por React</b>, usando <span class="pill">Postman</span> o la consola del navegador.</p>
+  <span class="code-tab">DevTools → Console (o Postman) · POST directo al backend</span>
+<pre><span class="tok-com">// Mando un artículo INVÁLIDO: nombre corto, precio 0, stock negativo</span>
+<span class="tok-key">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">'http://localhost:3000/api/articulos'</span>, {
+  method: <span class="tok-str">'POST'</span>,
+  headers: { <span class="tok-str">'Content-Type'</span>: <span class="tok-str">'application/json'</span> },
+  body: <span class="tok-fn">JSON.stringify</span>({ nombre: <span class="tok-str">'ab'</span>, precio: <span class="tok-num">0</span>, stock: -<span class="tok-num">5</span> })
+}).<span class="tok-fn">then</span>(r => r.<span class="tok-fn">json</span>().<span class="tok-fn">then</span>(b => <span class="tok-fn">console.log</span>(r.status, b)));
+
+<span class="tok-com">// → 400 { mensaje: 'El nombre es requerido y debe tener al menos 3 caracteres' }</span>
+
+<span class="tok-com">// Y si mando un nombre que YA existe → 409 { mensaje: 'Ya existe un artículo...' }</span></pre>
+  <div class="two-col">
+    <div class="col"><div class="card"><div class="ct accent-green">Preguntas para el aula</div><div class="cd">¿Pasó por React Hook Form? <b>No.</b> ¿Se guardó el dato inválido? <b>No.</b> ¿Quién lo frenó? <b>El backend.</b></div></div></div>
+    <div class="col"><div class="bubble cyan"><div class="bt">🧠 Conclusión</div><div class="bd">Saltear el front fue trivial. Si la única validación viviera ahí, este <code>fetch</code> habría grabado basura. El backend es la red de seguridad <b>no hackeable</b>. Probalo vos mismo en el simulador de la próxima slide.</div></div></div>
+  </div>
+</section>
+
+<!-- 15 · SIMULADOR -->
+<section class="slide">
+  <div class="eyebrow">Simulador interactivo</div>
+  <h2 class="stitle">Probalo: validación de front vs backend no hackeable</h2>
+  <div class="sim">
+    <div class="panel">
+      <div style="font-weight:800;margin-bottom:4px">Formulario (React Hook Form simulado)</div>
+      <label>Nombre</label>
+      <input id="s_nombre" placeholder="mín. 3 caracteres" />
+      <div class="field-err" id="e_nombre"></div>
+      <label>Precio</label>
+      <input id="s_precio" type="number" placeholder="mayor a 0" />
+      <div class="field-err" id="e_precio"></div>
+      <label>Stock</label>
+      <input id="s_stock" type="number" placeholder="0 o más" />
+      <div class="field-err" id="e_stock"></div>
+      <label class="chk"><input type="checkbox" id="s_hack" style="width:auto" /> Saltear validación del front (modo "hacker")</label>
+      <div>
+        <button class="btn" id="s_guardar">Guardar (POST)</button>
+        <button class="btn ghost" id="s_reset">Limpiar</button>
+      </div>
+      <div class="summary" id="s_summary"></div>
+    </div>
+    <div class="panel">
+      <div style="font-weight:800;margin-bottom:8px">Respuesta del backend</div>
+      <div class="modal-log" id="s_log">(esperando envío…)</div>
+      <div class="hack">💡 Activá el modo "hacker" y mandá datos inválidos: el front no los frena, pero el backend responde <b>400</b> igual. Probá también un nombre que ya existe (ej: <code>Teclado mecánico</code>) → <b>409</b>.</div>
+    </div>
+  </div>
+  <div class="bubble" style="margin-top:14px"><div class="bt">🧠 Qué observar</div><div class="bd">Sin "hacker": el front frena y muestra errores por campo + summary, nunca llega al backend. Con "hacker": el request sale, y el <b>backend simulado</b> aplica las mismas reglas y devuelve el error que el interceptor llevaría al modal.</div></div>
+</section>
+
+<!-- 16 · CIERRE -->
+<section class="slide cover">
+  <div class="dot-bg"></div>
+  <span class="badge">Cierre</span>
+  <h2 class="stitle" style="position:relative">Qué quedó funcionando</h2>
+  <div class="grid g2" style="max-width:880px;margin:0 auto;text-align:left">
+    <div class="card"><div class="ct accent-cyan">Capa HTTP</div><div class="cd"><code>http.js</code> con instancia + interceptor: una sola fuente de configuración y de manejo de errores.</div></div>
+    <div class="card"><div class="ct accent-green">Service migrado</div><div class="cd"><code>articulosService</code> usa <code>http</code>; código más corto y sin URLs repetidas.</div></div>
+    <div class="card"><div class="ct accent-pink">Formulario RHF</div><div class="cd">Validación declarativa, error por campo y summary, sin <code>handleChange</code> manual.</div></div>
+    <div class="card"><div class="ct accent-amber">Backend no hackeable</div><div class="cd">Validación final en el servidor (incluida la unicidad → <b>409</b>) y, como garantía definitiva, una <b>restricción UNIQUE</b> en la base. El error fluye interceptor → padre → modal.</div></div>
+  </div>
+  <p class="footer-note" style="position:relative">Próximo paso (solo mención): librerías de esquemas como <b>Yup</b> o <b>Zod</b> con <code>resolver</code> para reusar un único esquema de validación.</p>
+</section>
+
+</div>
+
+<div id="nav"><button id="prev">‹</button><span id="num"></span><button id="next">›</button></div>
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let idx = 0;
+const num = document.getElementById('num');
+const progress = document.getElementById('progress');
+function show(i) {
+  slides[idx]?.classList.remove('active');
+  slides[idx]?.classList.add('out');
+  idx = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach(s => s.classList.remove('active'));
+  slides[idx].classList.add('active');
+  num.textContent = `${idx + 1} / ${slides.length}`;
+  progress.style.width = `${((idx + 1) / slides.length) * 100}%`;
+}
+document.getElementById('prev').addEventListener('click', () => show(idx - 1));
+document.getElementById('next').addEventListener('click', () => show(idx + 1));
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); show(idx + 1); }
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); show(idx - 1); }
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End') show(slides.length - 1);
+});
+// Swipe táctil
+let touchX = null;
+document.addEventListener('touchstart', e => { touchX = e.changedTouches[0].clientX; }, {passive:true});
+document.addEventListener('touchend', e => {
+  if (touchX === null) return;
+  const dx = e.changedTouches[0].clientX - touchX;
+  if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1));
+  touchX = null;
+}, {passive:true});
+show(0);
+
+/* ---------- Simulador ---------- */
+const $ = id => document.getElementById(id);
+function validarFront(art){
+  const errs = {};
+  if(!art.nombre || art.nombre.trim().length < 3) errs.nombre = 'El nombre es requerido y debe tener al menos 3 caracteres';
+  if(art.precio === '' || Number(art.precio) <= 0) errs.precio = 'El precio debe ser mayor a cero';
+  if(art.stock === '' || Number(art.stock) < 0) errs.stock = 'El stock no puede ser negativo';
+  return errs;
+}
+// backend simulado: mismas reglas que articulosService.js del proyecto
+// nombres que "ya existen" en la base simulada (ver articulosStore.js)
+const nombresExistentes = ['notebook lenovo thinkpad', 'mouse logitech m280', 'teclado mecánico'];
+function backendValida(art){
+  if(!art.nombre || String(art.nombre).trim().length < 3) return 'El nombre es requerido y debe tener al menos 3 caracteres';
+  if(art.precio === undefined || Number(art.precio) <= 0) return 'El precio debe ser mayor a cero';
+  if(art.stock === undefined || Number(art.stock) < 0) return 'El stock no puede ser negativo';
+  if(nombresExistentes.includes(String(art.nombre).trim().toLowerCase())) return { status: 409, mensaje: 'Ya existe un artículo con ese nombre' };
+  return null;
+}
+function limpiarErrores(){
+  ['nombre','precio','stock'].forEach(c=>{ $('e_'+c).textContent=''; $('s_'+c).classList.remove('invalid'); });
+  $('s_summary').classList.remove('show'); $('s_summary').innerHTML='';
+}
+$('s_reset').onclick = () => {
+  ['nombre','precio','stock'].forEach(c=>$('s_'+c).value='');
+  limpiarErrores();
+  $('s_log').textContent = '(esperando envío…)';
+};
+$('s_guardar').onclick = () => {
+  limpiarErrores();
+  const art = { nombre:$('s_nombre').value, precio:$('s_precio').value, stock:$('s_stock').value };
+  const hack = $('s_hack').checked;
+  if(!hack){
+    const errs = validarFront(art);
+    const keys = Object.keys(errs);
+    if(keys.length){
+      keys.forEach(c=>{ $('e_'+c).textContent = errs[c]; $('s_'+c).classList.add('invalid'); });
+      $('s_summary').innerHTML = '<b>Revisá estos campos:</b><ul>' + Object.values(errs).map(m=>'<li>'+m+'</li>').join('') + '</ul>';
+      $('s_summary').classList.add('show');
+      $('s_log').innerHTML = '<span class="err">⛔ El front frenó el envío. No se llamó al backend.</span>';
+      return;
+    }
+  }
+  // sale el request (axios http.post simulado)
+  const payload = { nombre: art.nombre, precio: art.precio===''?undefined:Number(art.precio), stock: art.stock===''?undefined:Number(art.stock) };
+  const err = backendValida(payload);
+  let out = (hack ? '// modo hacker: el front NO validó\n' : '') + 'POST /api/articulos\n' + JSON.stringify(payload, null, 2) + '\n\n';
+  if(err){
+    const status = typeof err === 'object' ? err.status : 400;
+    const mensaje = typeof err === 'object' ? err.mensaje : err;
+    const etiqueta = status === 409 ? '409 Conflict' : '400 Bad Request';
+    out += '<span class="err">← ' + etiqueta + '\n' + JSON.stringify({ mensaje }, null, 2) + '\n\n→ interceptor captura el mensaje\n→ Articulos.jsx hace setError(...)\n→ se abre el modal</span>';
+  } else {
+    out += '<span class="ok">← 201 Created\n' + JSON.stringify({ id: 99, ...payload }, null, 2) + '\n\n✓ guardado correctamente</span>';
+  }
+  $('s_log').innerHTML = out;
+};
+</script>
+</body>
+</html>
