@@ -6,7 +6,7 @@
 ## Tablero (se actualiza solo con evidencia de desempeño)
 | Bloque | Contenido estudiado | Dominio demostrado | Estado |
 |---|---:|---:|---|
-| Fundamentos web y JS | 0 % | 0 % | 🔴 |
+| Fundamentos web y JS | 10 % | 5 % | 🟠 |
 | Base de datos y ORM | 0 % | 0 % | 🔴 |
 | Backend Express | 0 % | 0 % | 🔴 |
 | Seguridad y testing | 0 % | 0 % | 🔴 |
@@ -14,13 +14,14 @@
 | Integración | 0 % | 0 % | 🔴 |
 | Defensa oral | 0 % | 0 % | 🔴 |
 
-Progreso general: 0 % · Preparación cuestionario: 0 % · práctico: 0 % · defensa oral: 0 %
-Preguntas correctas: 0/0 · Ejercicios resueltos: 0 · Promedio: –
+Progreso general: 2 % · Preparación cuestionario: 0 % · práctico: 0 % · defensa oral: 0 %
+Preguntas correctas: 2/4 (+2 parciales) · Ejercicios resueltos: 0 · Promedio: 6,5
 
 ## Registro de evaluaciones
 | Fecha | Tema | Tipo | Nota | Errores / refuerzo |
 |---|---|---|---|---|
 | 2026-12-06 | Diagnóstico inicial (Q1-Q9) | Diagnóstico | 0/9 ("no sé" en todas) | Partir de cero: sync, params/query/body, middlewares, CORS, useEffect, props, axios |
+| 2026-12-06 | Clase 0: cliente-servidor, HTTP, REST | Teórica (4 preguntas) | 8 / 6 / 8 / 5 = 6,75 | Q2: cancelar en finales reales = DELETE (cambia estado); Q4: Express enruta peticiones, no solo "crea servidor" |
 
 ## Dificultades detectadas
 - Nivel de partida: bajo en todos los bloques. Plan de 7 días reordenado: D1 BD+Sequelize+sync, D2 Express por capas/filtros/CRUD, D3 middlewares/CORS/errores + React base, D4 hooks/props/forms, D5 Router/axios/integración, D6 finales cronometrados + oral, D7 simulacro, D8 examen. Testing/JWT: solo teoría, al final.
