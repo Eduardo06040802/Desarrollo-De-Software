@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORM con Sequelize y SQLite</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121933;
+      --panel2:#0f1530;
+      --text:#eef2ff;
+      --muted:#b9c2e0;
+      --accent:#7dd3fc;
+      --accent2:#a78bfa;
+      --ok:#86efac;
+      --warn:#fcd34d;
+      --danger:#fca5a5;
+      --danger-bg:rgba(252,165,165,.08);
+      --border:rgba(255,255,255,.12);
+      --code:#0a0f1f;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1b2350 0%, var(--bg) 45%, #060913 100%);
+      color:var(--text);
+      overflow-x:hidden;
+      overflow-y:auto;
+    }
+    .deck{
+      width:100%;
+      min-height:100vh;
+      position:relative;
+    }
+    .slide{
+      display:none;
+      min-height:100vh;
+      padding:48px 64px 96px;
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+    }
+    .slide.active{display:block}
+    .kicker{
+      color:var(--accent);
+      font-size:14px;
+      font-weight:700;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      margin-bottom:10px;
+    }
+    h1,h2{
+      margin:0 0 16px;
+      line-height:1.08;
+    }
+    h1{font-size:54px}
+    h2{font-size:34px}
+    h3{font-size:22px}
+    p, li{
+      font-size:20px;
+      line-height:1.5;
+      color:var(--text);
+    }
+    .muted{color:var(--muted)}
+    ul{margin:14px 0 0 22px}
+    li{margin:8px 0}
+    .grid{
+      display:grid;
+      gap:18px;
+    }
+    .cols-2{grid-template-columns:1fr 1fr}
+    .cols-3{grid-template-columns:repeat(3,1fr)}
+    .card{
+      background:rgba(18,25,51,.85);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:18px 22px;
+      box-shadow:0 12px 32px rgba(0,0,0,.22);
+    }
+    .card h3{
+      margin:0 0 8px;
+      color:var(--accent);
+    }
+    .card.danger{
+      background:var(--danger-bg);
+      border:1px solid rgba(252,165,165,.3);
+    }
+    .card.danger h3{color:var(--danger)}
+    .card.ok{
+      background:rgba(134,239,172,.06);
+      border:1px solid rgba(134,239,172,.25);
+    }
+    .card.ok h3{color:var(--ok)}
+    pre{
+      margin:0;
+      background:var(--code);
+      color:#dbeafe;
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:14px 16px;
+      overflow:auto;
+      font-size:15px;
+      line-height:1.5;
+      white-space:pre-wrap;
+    }
+    code{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+    .footer{
+      margin-top:32px;
+      padding-top:16px;
+      border-top:1px dashed var(--border);
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      color:var(--muted);
+      font-size:14px;
+    }
+    .pill{
+      display:inline-block;
+      padding:6px 11px;
+      border-radius:999px;
+      background:rgba(125,211,252,.12);
+      color:var(--accent);
+      font-size:14px;
+      font-weight:600;
+      margin-right:6px;
+      margin-bottom:6px;
+      border:1px solid rgba(125,211,252,.18);
+    }
+    .pill.danger{
+      background:rgba(252,165,165,.12);
+      color:var(--danger);
+      border-color:rgba(252,165,165,.25);
+    }
+    .pill.ok{
+      background:rgba(134,239,172,.12);
+      color:var(--ok);
+      border-color:rgba(134,239,172,.25);
+    }
+    .schema{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+      margin-top:18px;
+    }
+    .table{
+      background:rgba(11,16,32,.58);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:14px 16px;
+    }
+    .table h3{
+      margin:0 0 8px;
+      color:#fff;
+      font-size:19px;
+    }
+    .field{
+      font-size:16px;
+      color:var(--muted);
+      padding:5px 0;
+      border-bottom:1px dashed rgba(255,255,255,.08);
+    }
+    .field:last-child{border-bottom:0}
+    .nav{
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      display:flex;
+      gap:10px;
+      z-index:20;
+    }
+    button{
+      border:0;
+      border-radius:14px;
+      padding:11px 15px;
+      background:#1d4ed8;
+      color:white;
+      font-size:14px;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(29,78,216,.35);
+    }
+    button.secondary{background:#334155}
+    .progress{
+      position:fixed;
+      left:0; top:0;
+      height:5px;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      z-index:30;
+      transition:width .25s ease;
+    }
+    .small{font-size:17px}
+    .exercise{
+      background:linear-gradient(180deg, rgba(134,239,172,.08), rgba(125,211,252,.05));
+      border:1px solid rgba(134,239,172,.18);
+    }
+    .two-pre{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:16px;
+      margin-top:14px;
+    }
+    .center{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      min-height:80vh;
+      flex-direction:column;
+    }
+    .arrow-down{
+      text-align:center;
+      font-size:28px;
+      color:var(--accent2);
+      margin:8px 0;
+    }
+    .label{
+      display:inline-block;
+      padding:3px 10px;
+      border-radius:6px;
+      font-size:14px;
+      font-weight:700;
+      letter-spacing:.05em;
+      text-transform:uppercase;
+      margin-bottom:8px;
+    }
+    .label.danger{background:rgba(252,165,165,.18);color:var(--danger)}
+    .label.ok{background:rgba(134,239,172,.18);color:var(--ok)}
+    .label.info{background:rgba(125,211,252,.18);color:var(--accent)}
+    .relation-diagram{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:18px;
+      flex-wrap:wrap;
+      margin:14px 0;
+    }
+    .entity{
+      background:rgba(125,211,252,.1);
+      border:2px solid var(--accent);
+      border-radius:14px;
+      padding:14px 22px;
+      font-weight:700;
+      font-size:18px;
+      min-width:140px;
+      text-align:center;
+    }
+    .relation-line{
+      font-size:20px;
+      color:var(--accent2);
+      font-weight:700;
+    }
+
+    /* === ANIMACIONES === */
+    @keyframes fadeInUp {
+      from { opacity:0; transform:translateY(24px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    @keyframes fadeInLeft {
+      from { opacity:0; transform:translateX(-30px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    @keyframes fadeInRight {
+      from { opacity:0; transform:translateX(30px); }
+      to   { opacity:1; transform:translateX(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity:0; }
+      to   { opacity:1; }
+    }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(252,165,165,.6); }
+      50%      { box-shadow: 0 0 0 14px rgba(252,165,165,0); }
+    }
+    @keyframes pulseAccent {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(125,211,252,.5); }
+      50%      { box-shadow: 0 0 0 12px rgba(125,211,252,0); }
+    }
+    @keyframes shake {
+      0%, 100% { transform:translateX(0); }
+      20%, 60% { transform:translateX(-5px); }
+      40%, 80% { transform:translateX(5px); }
+    }
+    @keyframes flowArrow {
+      0%   { transform:translateX(-6px); opacity:.4; }
+      50%  { transform:translateX(0);    opacity:1; }
+      100% { transform:translateX(6px);  opacity:.4; }
+    }
+    @keyframes typewriter {
+      from { width:0; }
+      to   { width:100%; }
+    }
+    @keyframes blink {
+      50% { border-right-color:transparent; }
+    }
+    @keyframes highlightFlash {
+      0%   { background:transparent; }
+      30%  { background:rgba(252,165,165,.35); }
+      100% { background:rgba(252,165,165,.18); }
+    }
+    @keyframes float {
+      0%, 100% { transform:translateY(0); }
+      50%      { transform:translateY(-6px); }
+    }
+    @keyframes scanLine {
+      0%   { transform:translateX(-100%); }
+      100% { transform:translateX(200%); }
+    }
+
+    /* Transición de slide al activarse */
+    .slide.active > * {
+      animation: fadeInUp .55s ease-out both;
+    }
+    .slide.active > *:nth-child(1) { animation-delay:.05s; }
+    .slide.active > *:nth-child(2) { animation-delay:.18s; }
+    .slide.active > *:nth-child(3) { animation-delay:.32s; }
+    .slide.active > *:nth-child(4) { animation-delay:.46s; }
+    .slide.active > *:nth-child(5) { animation-delay:.60s; }
+    .slide.active > *:nth-child(6) { animation-delay:.74s; }
+    .slide.active > *:nth-child(7) { animation-delay:.88s; }
+
+    /* Cards y elementos internos: cascada */
+    .slide.active .grid > .card,
+    .slide.active .grid > .table,
+    .slide.active .schema > .table,
+    .slide.active .two-pre > pre {
+      animation: fadeInUp .55s ease-out both;
+    }
+    .slide.active .grid > *:nth-child(1),
+    .slide.active .schema > *:nth-child(1),
+    .slide.active .two-pre > *:nth-child(1) { animation-delay:.25s; }
+    .slide.active .grid > *:nth-child(2),
+    .slide.active .schema > *:nth-child(2),
+    .slide.active .two-pre > *:nth-child(2) { animation-delay:.40s; }
+    .slide.active .grid > *:nth-child(3),
+    .slide.active .schema > *:nth-child(3) { animation-delay:.55s; }
+    .slide.active .schema > *:nth-child(4) { animation-delay:.70s; }
+
+    /* Portada flotante */
+    .slide.active .center h1 {
+      animation: fadeInUp .8s ease-out both, float 4s ease-in-out 1.2s infinite;
+    }
+
+    /* Diagrama de relaciones: flechas con flujo */
+    .slide.active .relation-line {
+      animation: flowArrow 1.6s ease-in-out infinite;
+      display:inline-block;
+    }
+    .slide.active .relation-diagram .entity {
+      animation: fadeInUp .6s ease-out both, pulseAccent 2.4s ease-in-out 1.4s infinite;
+    }
+    .slide.active .relation-diagram .entity:nth-child(1) { animation-delay:.3s, 1.4s; }
+    .slide.active .relation-diagram .entity:nth-child(3) { animation-delay:.5s, 1.6s; }
+    .slide.active .relation-diagram .entity:nth-child(5) { animation-delay:.7s, 1.8s; }
+    .slide.active .relation-diagram .entity:nth-child(7) { animation-delay:.9s, 2.0s; }
+
+    /* Cards de peligro: pulso rojo */
+    .slide.active .card.danger {
+      animation: fadeInUp .55s ease-out both;
+      position:relative;
+      overflow:hidden;
+    }
+    .slide.active .card.danger::before {
+      content:"";
+      position:absolute;
+      top:0; left:0;
+      width:40%;
+      height:2px;
+      background:linear-gradient(90deg, transparent, var(--danger), transparent);
+      animation: scanLine 3s ease-in-out infinite;
+    }
+
+    /* Flecha "▼" entre bloques: rebota */
+    .slide.active .arrow-down {
+      animation: float 1.6s ease-in-out infinite;
+    }
+
+    /* Highlight para mostrar el SQL inyectado */
+    .injected {
+      display:inline-block;
+      padding:0 4px;
+      border-radius:4px;
+      background:rgba(252,165,165,.18);
+      color:#fecaca;
+      font-weight:700;
+      animation: highlightFlash 1.8s ease-out both;
+      animation-delay:.8s;
+    }
+    .slide.active .shake-on-enter {
+      animation: fadeInUp .5s ease-out both, shake .5s ease-in-out 1.4s 1;
+    }
+
+    /* Pills entran una a una */
+    .slide.active .pill {
+      animation: fadeIn .5s ease-out both;
+    }
+    .slide.active .pill:nth-child(1) { animation-delay:.6s; }
+    .slide.active .pill:nth-child(2) { animation-delay:.75s; }
+    .slide.active .pill:nth-child(3) { animation-delay:.9s; }
+    .slide.active .pill:nth-child(4) { animation-delay:1.05s; }
+    .slide.active .pill:nth-child(5) { animation-delay:1.20s; }
+
+    /* Hover sutil sobre cards */
+    .card { transition: transform .25s ease, border-color .25s ease; }
+    .card:hover { transform: translateY(-3px); border-color: rgba(125,211,252,.35); }
+
+    /* Respeto reduce-motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+</style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="deck">
+
+    <!-- 01 · PORTADA -->
+    <section class="slide active">
+      <div class="center">
+        <div class="kicker">Clase 11 · Desarrollo de Software</div>
+        <h1>ORM con Sequelize<br>usando SQLite</h1>
+        <p class="muted" style="max-width:900px">Del SQL crudo al modelado por objetos: seguridad, relaciones y operaciones reales.</p>
+        <div style="margin-top:18px">
+          <span class="pill">Node.js</span>
+          <span class="pill">Sequelize</span>
+          <span class="pill">SQLite</span>
+          <span class="pill">ORM</span>
+          <span class="pill danger">SQL Injection</span>
+        </div>
+      </div>
+      <div class="footer"><span>Presentación HTML</span><span>1 / 16</span></div>
+    </section>
+
+    <!-- 02 · ¿QUÉ ES UN ORM? -->
+    <section class="slide">
+      <div class="kicker">1. Concepto</div>
+      <h2>¿Qué es un ORM?</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Idea central</h3>
+          <p>Un ORM es un <strong>puente</strong> entre los objetos del programa y las tablas de una base de datos relacional.</p>
+          <p>En lugar de pensar todo el tiempo en SQL, filas y joins, trabajamos con <strong>modelos</strong>, <strong>instancias</strong> y <strong>relaciones</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Ejemplo mental</h3>
+          <pre><code>SQL
+SELECT * FROM clientes WHERE id = 1;
+
+ORM
+Cliente.findByPk(1);</code></pre>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h3>Ventajas</h3>
+        <p class="small">Mismo lenguaje para lógica y datos, menor acoplamiento con el motor, validaciones, asociaciones, consultas más expresivas, mejor organización del proyecto y <strong>protección automática contra SQL Injection</strong>.</p>
+      </div>
+      <div class="footer"><span>Problema que resuelve</span><span>2 / 16</span></div>
+    </section>
+
+    <!-- 03 · POR QUÉ SEQUELIZE + SQLITE -->
+    <section class="slide">
+      <div class="kicker">2. Tecnología</div>
+      <h2>¿Por qué Sequelize + SQLite?</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <h3>SQLite</h3>
+          <p>Motor embebido, portátil, sin servidor y muy útil para desarrollo local y prácticas.</p>
+        </div>
+        <div class="card">
+          <h3>Sequelize</h3>
+          <p>ORM para Node.js con soporte para modelos, validaciones, relaciones y consultas avanzadas.</p>
+        </div>
+        <div class="card">
+          <h3>En clase</h3>
+          <p>Nos permite enfocarnos en el modelado y en el acceso a datos sin escribir SQL en cada operación.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h3>Instalación mínima</h3>
+        <pre><code>npm install sequelize sqlite3</code></pre>
+      </div>
+      <div class="footer"><span>Stack de trabajo</span><span>3 / 16</span></div>
+    </section>
+
+    <!-- 04 · BASE EJEMPLO -->
+    <section class="slide">
+      <div class="kicker">3. Caso de estudio</div>
+      <h2>Base ejemplo</h2>
+      <p class="muted">La base real usada en esta clase contiene 4 tablas relacionadas.</p>
+      <div class="schema">
+        <div class="table">
+          <h3>clientes</h3>
+          <div class="field">id</div>
+          <div class="field">nombre</div>
+          <div class="field">email</div>
+          <div class="field">ciudad</div>
+        </div>
+        <div class="table">
+          <h3>productos</h3>
+          <div class="field">id</div>
+          <div class="field">nombre</div>
+          <div class="field">precio</div>
+          <div class="field">stock</div>
+        </div>
+        <div class="table">
+          <h3>pedidos</h3>
+          <div class="field">id</div>
+          <div class="field">cliente_id</div>
+          <div class="field">fecha</div>
+          <div class="field">total</div>
+        </div>
+        <div class="table">
+          <h3>pedido_detalle</h3>
+          <div class="field">id</div>
+          <div class="field">pedido_id</div>
+          <div class="field">producto_id</div>
+          <div class="field">cantidad</div>
+          <div class="field">precio_unitario</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <h3>Relaciones que enseñaremos</h3>
+        <p class="small">Cliente 1:N Pedido · Pedido 1:N PedidoDetalle · Producto 1:N PedidoDetalle</p>
+      </div>
+      <div class="footer"><span>BD de ejemplo</span><span>4 / 16</span></div>
+    </section>
+
+    <!-- 05 · CONEXIÓN -->
+    <section class="slide">
+      <div class="kicker">4. Conexión</div>
+      <h2>Conectar Sequelize con SQLite</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>db.js</h3>
+          <pre><code>import { Sequelize } from "sequelize";
+
+const sequelize = new Sequelize({
+  dialect: "sqlite",
+  storage: "./ejemplo_sqlite.db",
+  logging: console.log
+});
+
+export default sequelize;</code></pre>
+        </div>
+        <div class="card">
+          <h3>app.js</h3>
+          <pre><code>import sequelize from "./db.js";
+
+async function main() {
+  try {
+    await sequelize.authenticate();
+    console.log("Conexión OK");
+  } catch (error) {
+    console.error("Error de conexión", error);
+  }
+}
+
+main();</code></pre>
+        </div>
+      </div>
+      <div class="footer"><span>Primer paso del ORM</span><span>5 / 16</span></div>
+    </section>
+
+    <!-- 06 · MODELOS -->
+    <section class="slide">
+      <div class="kicker">5. Modelos</div>
+      <h2>Mapear tablas a clases</h2>
+      <div class="two-pre">
+        <pre><code>// modelos/Cliente.js
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../db.js";
+
+class Cliente extends Model {}
+
+Cliente.init({
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  nombre: { type: DataTypes.STRING, allowNull: false },
+  email: { type: DataTypes.STRING, allowNull: false, unique: true,
+           validate: { isEmail: true } },
+  ciudad: { type: DataTypes.STRING }
+}, {
+  sequelize,
+  modelName: "Cliente",
+  tableName: "clientes",
+  timestamps: false
+});
+
+export default Cliente;</code></pre>
+
+        <pre><code>// modelos/Producto.js
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../db.js";
+
+class Producto extends Model {}
+
+Producto.init({
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  nombre: { type: DataTypes.STRING, allowNull: false },
+  precio: { type: DataTypes.FLOAT, allowNull: false },
+  stock: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0,
+           validate: { min: 0 } }
+}, {
+  sequelize,
+  modelName: "Producto",
+  tableName: "productos",
+  timestamps: false
+});
+
+export default Producto;</code></pre>
+      </div>
+      <div class="footer"><span>Modelos y validaciones</span><span>6 / 16</span></div>
+    </section>
+
+    <!-- 07 · SQL INJECTION - ¿QUÉ ES? -->
+    <section class="slide">
+      <div class="kicker">6. Seguridad · Antes del ORM</div>
+      <h2>SQL Injection: ¿qué es y por qué se da?</h2>
+      <div class="grid cols-2">
+        <div class="card danger">
+          <h3>El problema</h3>
+          <p class="small">Cuando armamos una consulta SQL <strong>concatenando texto</strong> que viene del usuario, ese usuario puede <strong>inyectar SQL malicioso</strong> que el motor termina ejecutando como si fuera nuestro.</p>
+        </div>
+        <div class="card">
+          <h3>¿Cómo se origina?</h3>
+          <ul class="small">
+            <li>Datos del formulario van directo al SQL.</li>
+            <li>Se usa <code>+</code> o template strings <code>${'${variable}'}</code>.</li>
+            <li>El motor no distingue dato de instrucción.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card danger" style="margin-top:16px">
+        <h3>Impacto real</h3>
+        <ul class="small">
+          <li><strong>Leer datos privados</strong>: usuarios, contraseñas, pedidos de otros clientes.</li>
+          <li><strong>Modificar o borrar</strong> registros sin autorización (incluso <code>DROP TABLE</code>).</li>
+          <li><strong>Bypass de autenticación</strong>: entrar como admin sin saber la contraseña.</li>
+          <li><strong>Escalada</strong>: en motores grandes puede llegar a ejecutar comandos del sistema operativo.</li>
+        </ul>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <p class="small muted">Es la vulnerabilidad #3 del OWASP Top 10. Sigue siendo, en 2025, una de las causas más comunes de filtraciones masivas de datos.</p>
+      </div>
+      <div class="footer"><span>Por qué nos importa antes de hablar de CRUD</span><span>7 / 16</span></div>
+    </section>
+
+    <!-- 08 · SQL INJECTION - CÓDIGO VULNERABLE -->
+    <section class="slide">
+      <div class="kicker">7. Seguridad · Demostración</div>
+      <h2>Código vulnerable: del input al motor</h2>
+
+      <div class="card danger">
+        <span class="label danger">JavaScript vulnerable</span>
+        <pre><code>// 🚨 NUNCA hagas esto
+app.post("/login", (req, res) => {
+  const email = req.body.email;
+  const password = req.body.password;
+
+  const sql = `SELECT * FROM clientes
+               WHERE email = '${email}'
+               AND password = '${password}'`;
+
+  db.query(sql, (err, rows) =&gt; {
+    if (rows.length &gt; 0) res.send("Bienvenido");
+    else res.send("Credenciales inválidas");
+  });
+});</code></pre>
+      </div>
+
+      <div class="arrow-down">▼ El usuario escribe en el formulario ▼</div>
+
+      <div class="card">
+        <span class="label info">Lo que tipea el atacante</span>
+        <pre><code>email:    ' OR '1'='1
+password: cualquiera</code></pre>
+      </div>
+
+      <div class="arrow-down">▼ El SQL que efectivamente llega al motor ▼</div>
+
+      <div class="card danger shake-on-enter">
+        <span class="label danger">SQL ejecutado en SQLite</span>
+        <pre><code>SELECT * FROM clientes
+WHERE email = '<span class="injected">' OR '1'='1</span>'
+AND password = '<span class="injected">cualquiera</span>'</code></pre>
+        <p class="small" style="margin-top:10px">La condición <code>'1'='1'</code> es siempre verdadera. La consulta devuelve <strong>todos los clientes</strong> y el login pasa sin contraseña válida.</p>
+      </div>
+      <div class="footer"><span>Una concatenación, un agujero de seguridad</span><span>8 / 16</span></div>
+    </section>
+
+    <!-- 09 · SQL INJECTION - SOLUCIÓN -->
+    <section class="slide">
+      <div class="kicker">8. Seguridad · Solución</div>
+      <h2>Cómo se previene de verdad</h2>
+
+      <div class="grid cols-2">
+        <div class="card ok">
+          <span class="label ok">Opción 1 · Prepared statements</span>
+          <pre><code>// Los '?' son placeholders.
+// Los valores van separados como datos.
+const sql = `SELECT * FROM clientes
+             WHERE email = ?
+             AND password = ?`;
+
+db.query(sql, [email, password], (err, rows) =&gt; {
+  // El motor trata email y password
+  // SIEMPRE como dato, nunca como SQL.
+});</code></pre>
+        </div>
+
+        <div class="card ok">
+          <span class="label ok">Opción 2 · ORM (Sequelize)</span>
+          <pre><code>// Sequelize parametriza automáticamente
+const cliente = await Cliente.findOne({
+  where: {
+    email: req.body.email,
+    password: req.body.password
+  }
+});
+
+// Internamente genera:
+// SELECT * FROM clientes
+// WHERE email = ? AND password = ?
+// con los valores como parámetros.</code></pre>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>Por qué funciona</h3>
+        <p class="small">El motor recibe la <strong>estructura del SQL</strong> por un canal y los <strong>valores</strong> por otro. Aunque el usuario escriba <code>' OR '1'='1</code>, ese texto se trata como un email literal, no como SQL.</p>
+      </div>
+
+      <div class="card danger" style="margin-top:14px">
+        <h3>Reglas de oro</h3>
+        <ul class="small">
+          <li><strong>Nunca</strong> concatenes input del usuario en una query.</li>
+          <li>Si usás SQL crudo, usá siempre placeholders (<code>?</code> o <code>:nombre</code>).</li>
+          <li>Validá y limitá el tipo de dato esperado (números, longitud, formato).</li>
+          <li>Las contraseñas nunca se guardan en texto plano: usar <code>bcrypt</code> o similar.</li>
+        </ul>
+      </div>
+      <div class="footer"><span>El ORM no es solo comodidad: es seguridad por diseño</span><span>9 / 16</span></div>
+    </section>
+
+    <!-- 10 · RELACIONES (CONCEPTO) -->
+    <section class="slide">
+      <div class="kicker">9. Asociaciones · Concepto</div>
+      <h2>Relaciones entre modelos</h2>
+      <p class="small">En el mundo real las entidades no viven aisladas: un cliente <strong>tiene</strong> pedidos, un pedido <strong>pertenece a</strong> un cliente y <strong>contiene</strong> productos. El ORM nos deja expresar eso en código.</p>
+
+      <div class="grid cols-3" style="margin-top:18px">
+        <div class="card">
+          <h3>1:1 (Uno a Uno)</h3>
+          <p class="small">Un registro de A se vincula a uno solo de B. Ej: <em>Usuario ↔ Perfil</em>.</p>
+          <p class="small muted"><code>hasOne</code> / <code>belongsTo</code></p>
+        </div>
+        <div class="card">
+          <h3>1:N (Uno a Muchos)</h3>
+          <p class="small">Un registro de A se vincula a varios de B. Ej: <em>Cliente → Pedidos</em>.</p>
+          <p class="small muted"><code>hasMany</code> / <code>belongsTo</code></p>
+        </div>
+        <div class="card">
+          <h3>N:M (Muchos a Muchos)</h3>
+          <p class="small">Varios A se vinculan a varios B mediante una tabla intermedia. Ej: <em>Pedido ↔ Producto</em> a través de <em>PedidoDetalle</em>.</p>
+          <p class="small muted"><code>belongsToMany</code></p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px">
+        <h3>Nuestro caso (1:N en cadena)</h3>
+        <div class="relation-diagram">
+          <div class="entity">Cliente</div>
+          <div class="relation-line">─ 1:N ─►</div>
+          <div class="entity">Pedido</div>
+          <div class="relation-line">─ 1:N ─►</div>
+          <div class="entity">PedidoDetalle</div>
+          <div class="relation-line">◄─ 1:N ─</div>
+          <div class="entity">Producto</div>
+        </div>
+        <p class="small muted">La <strong>clave foránea</strong> (FK) siempre vive en el lado "muchos": <code>pedidos.cliente_id</code>, <code>pedido_detalle.pedido_id</code>, <code>pedido_detalle.producto_id</code>.</p>
+      </div>
+      <div class="footer"><span>Primero el concepto, después el código</span><span>10 / 16</span></div>
+    </section>
+
+    <!-- 11 · RELACIONES (CÓDIGO) -->
+    <section class="slide">
+      <div class="kicker">10. Asociaciones · En Sequelize</div>
+      <h2>Declarando las relaciones en código</h2>
+
+      <div class="card">
+        <pre><code>// modelos/asociaciones.js
+import Cliente from "./Cliente.js";
+import Pedido from "./Pedido.js";
+import PedidoDetalle from "./PedidoDetalle.js";
+import Producto from "./Producto.js";
+
+// 1) Un cliente tiene muchos pedidos
+Cliente.hasMany(Pedido, { foreignKey: "clienteId" });
+Pedido.belongsTo(Cliente, { foreignKey: "clienteId", as: "cliente" });
+
+// 2) Un pedido tiene muchos detalles
+Pedido.hasMany(PedidoDetalle, { foreignKey: "pedidoId", as: "detalles" });
+PedidoDetalle.belongsTo(Pedido, { foreignKey: "pedidoId" });
+
+// 3) Un producto aparece en muchos detalles
+Producto.hasMany(PedidoDetalle, { foreignKey: "productoId" });
+PedidoDetalle.belongsTo(Producto, { foreignKey: "productoId", as: "producto" });</code></pre>
+      </div>
+
+      <div class="grid cols-3" style="margin-top:16px">
+        <div class="card">
+          <h3>hasMany</h3>
+          <p class="small">Define el lado <strong>"uno"</strong>. Permite hacer <code>cliente.getPedidos()</code> para traer la colección.</p>
+        </div>
+        <div class="card">
+          <h3>belongsTo</h3>
+          <p class="small">Define el lado <strong>"muchos"</strong>. La FK vive en esta tabla. Permite <code>pedido.getCliente()</code>.</p>
+        </div>
+        <div class="card">
+          <h3>as: "alias"</h3>
+          <p class="small">Nombre con el que vamos a acceder a la relación en los <code>include</code>. Si lo definís en un lado, usalo siempre.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:14px">
+        <p class="small"><strong>Importante:</strong> las asociaciones siempre se declaran en <strong>los dos sentidos</strong> (<code>hasMany</code> + <code>belongsTo</code>). Sequelize necesita ambas para resolver los <code>include</code>.</p>
+      </div>
+      <div class="footer"><span>Modelo relacional traducido a objetos</span><span>11 / 16</span></div>
+    </section>
+
+    <!-- 12 · CRUD BÁSICO -->
+    <section class="slide">
+      <div class="kicker">11. Operaciones básicas</div>
+      <h2>SELECT y CREATE con el ORM</h2>
+      <div class="two-pre">
+        <pre><code>// Traer todos los clientes
+const clientes = await Cliente.findAll();
+
+// Traer uno por clave primaria
+const producto = await Producto.findByPk(1);
+
+// Traer con condiciones (WHERE)
+const porCiudad = await Cliente.findAll({
+  where: { ciudad: "Córdoba" }
+});
+
+// Traer el primero que matchee
+const cliente = await Cliente.findOne({
+  where: { email: "ana@mail.com" }
+});</code></pre>
+
+        <pre><code>// Crear un cliente
+await Cliente.create({
+  nombre: "María López",
+  email: "maria@mail.com",
+  ciudad: "La Plata"
+});
+
+// Crear varios de una sola vez
+await Producto.bulkCreate([
+  { nombre: "Teclado", precio: 8000, stock: 10 },
+  { nombre: "Monitor", precio: 95000, stock: 4 }
+]);</code></pre>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3>Idea clave</h3>
+        <p class="small">Cada método del modelo devuelve una <strong>Promise</strong>: por eso siempre vamos a usar <code>await</code>. El resultado es una <strong>instancia</strong> (o un array de instancias) con métodos propios como <code>.save()</code> y <code>.destroy()</code>.</p>
+      </div>
+      <div class="footer"><span>Lectura y creación</span><span>12 / 16</span></div>
+    </section>
+
+    <!-- 13 · UPDATE EN DETALLE -->
+    <section class="slide">
+      <div class="kicker">12. Operaciones · UPDATE</div>
+      <h2>Actualizar registros: dos caminos</h2>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>A · Sobre la instancia</h3>
+          <p class="small muted">Cuando ya tenés el objeto cargado y querés modificarlo.</p>
+          <pre><code>// 1) Traer la instancia
+const mouse = await Producto.findByPk(2);
+
+// 2) Modificar atributos
+mouse.stock = mouse.stock - 1;
+mouse.precio = 12000;
+
+// 3) Persistir en BD
+await mouse.save();</code></pre>
+          <p class="small">Solo viaja al motor lo que cambió. Ideal para reglas de negocio que dependen del valor actual.</p>
+        </div>
+
+        <div class="card">
+          <h3>B · Update masivo</h3>
+          <p class="small muted">Cuando querés modificar muchos registros sin traerlos uno por uno.</p>
+          <pre><code>// Sube precio a todos los productos
+// con stock menor a 5
+await Producto.update(
+  { precio: 99999 },
+  { where: { stock: { [Op.lt]: 5 } } }
+);
+
+// Importar Op:
+// import { Op } from "sequelize";</code></pre>
+          <p class="small">Una sola sentencia <code>UPDATE ... WHERE</code> en el motor.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <h3>¿Cuándo uso cada uno?</h3>
+        <ul class="small">
+          <li><strong>Instancia + save()</strong>: cuando necesitás validar, leer el estado anterior o disparar hooks por registro.</li>
+          <li><strong>Model.update()</strong>: cuando es una operación masiva o no te importa traer los datos a memoria.</li>
+        </ul>
+      </div>
+      <div class="footer"><span>UPDATE: instancia vs masivo</span><span>13 / 16</span></div>
+    </section>
+
+    <!-- 14 · DELETE EN DETALLE -->
+    <section class="slide">
+      <div class="kicker">13. Operaciones · DELETE</div>
+      <h2>Eliminar registros: dos caminos</h2>
+
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>A · Sobre la instancia</h3>
+          <pre><code>// 1) Traer
+const detalle = await PedidoDetalle.findByPk(5);
+
+// 2) Validar antes de borrar
+if (!detalle) throw new Error("No existe");
+
+// 3) Borrar
+await detalle.destroy();</code></pre>
+          <p class="small">Útil cuando querés validar permisos, registrar una auditoría o disparar hooks antes de eliminar.</p>
+        </div>
+
+        <div class="card">
+          <h3>B · Delete masivo</h3>
+          <pre><code>// Borrar todos los detalles de un pedido
+await PedidoDetalle.destroy({
+  where: { pedidoId: 7 }
+});
+
+// Borrar productos sin stock
+await Producto.destroy({
+  where: { stock: 0 }
+});</code></pre>
+          <p class="small">Genera un <code>DELETE ... WHERE</code> directo, sin traer los registros a memoria.</p>
+        </div>
+      </div>
+
+      <div class="card danger" style="margin-top:16px">
+        <h3>Cuidado con las relaciones</h3>
+        <ul class="small">
+          <li>Si borrás un <strong>cliente</strong>, ¿qué pasa con sus <strong>pedidos</strong>?</li>
+          <li>Podés configurarlo en la asociación: <code>onDelete: "CASCADE"</code> (borra los hijos), <code>"SET NULL"</code> (deja la FK en null) o <code>"RESTRICT"</code> (impide borrar si hay hijos).</li>
+          <li>En SQLite necesitás habilitar foreign keys: <code>PRAGMA foreign_keys = ON;</code></li>
+        </ul>
+      </div>
+      <div class="footer"><span>DELETE: pensar siempre en integridad referencial</span><span>14 / 16</span></div>
+    </section>
+
+    <!-- 15 · INCLUDE -->
+    <section class="slide">
+      <div class="kicker">14. Consultas relacionales</div>
+      <h2>Consulta integrando varias tablas</h2>
+      <div class="card">
+        <pre><code>const pedido = await Pedido.findByPk(1, {
+  include: [
+    { model: Cliente, as: "cliente" },
+    {
+      model: PedidoDetalle,
+      as: "detalles",
+      include: [{ model: Producto, as: "producto" }]
+    }
+  ]
+});
+
+console.log(JSON.stringify(pedido, null, 2));</code></pre>
+      </div>
+      <div class="grid cols-2" style="margin-top:18px">
+        <div class="card">
+          <h3>Lo que logra</h3>
+          <p class="small">Trae el pedido, su cliente y cada detalle con su producto. <strong>Una sola query con JOINs</strong> generada por el ORM.</p>
+        </div>
+        <div class="card">
+          <h3>Aprendizaje esperado</h3>
+          <p class="small">Entender cómo un JOIN relacional se convierte en una estructura de objetos anidados, lista para enviar como JSON.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Consultas con relaciones</span><span>15 / 16</span></div>
+    </section>
+
+    <!-- 16 · EJERCICIO INTEGRADOR -->
+    <section class="slide">
+      <div class="kicker">15. Ejercicio integrador resuelto</div>
+      <h2>Registrar un nuevo pedido completo</h2>
+      <div class="card exercise">
+        <h3>Consigna</h3>
+        <p class="small">Crear un pedido para el cliente 3 con dos productos: 1 Notebook y 2 Mouse. Luego descontar stock y recuperar el pedido con cliente y detalle.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <pre><code>import sequelize from "./db.js";
+
+async function ejercicioResuelto() {
+  const t = await sequelize.transaction();
+
+  try {
+    const notebook = await Producto.findByPk(1, { transaction: t });
+    const mouse = await Producto.findByPk(2, { transaction: t });
+
+    const total = notebook.precio * 1 + mouse.precio * 2;
+
+    const pedido = await Pedido.create({
+      clienteId: 3,
+      fecha: "2026-04-21",
+      total
+    }, { transaction: t });
+
+    await PedidoDetalle.bulkCreate([
+      { pedidoId: pedido.id, productoId: 1, cantidad: 1, precioUnitario: notebook.precio },
+      { pedidoId: pedido.id, productoId: 2, cantidad: 2, precioUnitario: mouse.precio }
+    ], { transaction: t });
+
+    notebook.stock -= 1;
+    mouse.stock -= 2;
+    await notebook.save({ transaction: t });
+    await mouse.save({ transaction: t });
+
+    await t.commit();
+
+    const pedidoCompleto = await Pedido.findByPk(pedido.id, {
+      include: [
+        { model: Cliente, as: "cliente" },
+        { model: PedidoDetalle, as: "detalles",
+          include: [{ model: Producto, as: "producto" }] }
+      ]
+    });
+
+    console.log(JSON.stringify(pedidoCompleto, null, 2));
+  } catch (error) {
+    await t.rollback();
+    console.error(error);
+  }
+}</code></pre>
+      </div>
+      <div class="footer"><span>Integración: create + bulkCreate + save + include + transaction</span><span>16 / 16</span></div>
+    </section>
+
+  </div>
+
+  <div class="nav">
+    <button class="secondary" onclick="prevSlide()">← Anterior</button>
+    <button onclick="nextSlide()">Siguiente →</button>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const progress = document.getElementById('progress');
+    let current = 0;
+
+    function render() {
+      slides.forEach((s, i) => {
+        const isActive = i === current;
+        if (isActive) {
+          // Forzar reinicio de animaciones quitando y volviendo a poner la clase
+          s.classList.remove('active');
+          // Trigger reflow para que el navegador "olvide" el estado anterior
+          void s.offsetWidth;
+          s.classList.add('active');
+        } else {
+          s.classList.remove('active');
+        }
+      });
+      progress.style.width = ((current + 1) / slides.length) * 100 + '%';
+      document.title = `ORM con Sequelize (${current + 1}/${slides.length})`;
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
+
+    function nextSlide() {
+      current = Math.min(current + 1, slides.length - 1);
+      render();
+    }
+
+    function prevSlide() {
+      current = Math.max(current - 1, 0);
+      render();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown') nextSlide();
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevSlide();
+      if (e.key === 'Home') { current = 0; render(); }
+      if (e.key === 'End') { current = slides.length - 1; render(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>

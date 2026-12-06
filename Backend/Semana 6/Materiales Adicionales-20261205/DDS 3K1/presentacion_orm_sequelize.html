@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ORM con Sequelize y SQLite</title>
+  <style>
+    :root{
+      --bg:#0b1020;
+      --panel:#121933;
+      --panel2:#0f1530;
+      --text:#eef2ff;
+      --muted:#b9c2e0;
+      --accent:#7dd3fc;
+      --accent2:#a78bfa;
+      --ok:#86efac;
+      --warn:#fcd34d;
+      --border:rgba(255,255,255,.12);
+      --code:#0a0f1f;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: radial-gradient(circle at top left, #1b2350 0%, var(--bg) 45%, #060913 100%);
+      color:var(--text);
+      overflow:hidden;
+    }
+    .deck{
+      width:100vw;
+      height:100vh;
+      position:relative;
+    }
+    .slide{
+      position:absolute;
+      inset:0;
+      display:none;
+      padding:56px 72px 88px;
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+    }
+    .slide.active{display:block}
+    .kicker{
+      color:var(--accent);
+      font-size:14px;
+      font-weight:700;
+      letter-spacing:.12em;
+      text-transform:uppercase;
+      margin-bottom:10px;
+    }
+    h1,h2{
+      margin:0 0 16px;
+      line-height:1.08;
+    }
+    h1{font-size:54px}
+    h2{font-size:38px}
+    p, li{
+      font-size:23px;
+      line-height:1.45;
+      color:var(--text);
+    }
+    .muted{color:var(--muted)}
+    ul{margin:18px 0 0 24px}
+    li{margin:10px 0}
+    .grid{
+      display:grid;
+      gap:22px;
+    }
+    .cols-2{grid-template-columns:1fr 1fr}
+    .cols-3{grid-template-columns:repeat(3,1fr)}
+    .card{
+      background:rgba(18,25,51,.85);
+      border:1px solid var(--border);
+      border-radius:22px;
+      padding:22px 24px;
+      box-shadow:0 12px 32px rgba(0,0,0,.22);
+    }
+    .card h3{
+      margin:0 0 10px;
+      font-size:24px;
+      color:var(--accent);
+    }
+    pre{
+      margin:0;
+      background:var(--code);
+      color:#dbeafe;
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:18px 20px;
+      overflow:auto;
+      font-size:17px;
+      line-height:1.45;
+      white-space:pre-wrap;
+    }
+    code{font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace}
+    .footer{
+      position:absolute;
+      left:72px;
+      right:72px;
+      bottom:28px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      color:var(--muted);
+      font-size:15px;
+    }
+    .pill{
+      display:inline-block;
+      padding:8px 12px;
+      border-radius:999px;
+      background:rgba(125,211,252,.12);
+      color:var(--accent);
+      font-size:15px;
+      font-weight:600;
+      margin-right:8px;
+      margin-bottom:8px;
+      border:1px solid rgba(125,211,252,.18);
+    }
+    .schema{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:18px;
+      margin-top:24px;
+    }
+    .table{
+      background:rgba(11,16,32,.58);
+      border:1px solid var(--border);
+      border-radius:18px;
+      padding:16px 18px;
+    }
+    .table h3{
+      margin:0 0 10px;
+      color:#fff;
+      font-size:22px;
+    }
+    .field{
+      font-size:18px;
+      color:var(--muted);
+      padding:6px 0;
+      border-bottom:1px dashed rgba(255,255,255,.08);
+    }
+    .field:last-child{border-bottom:0}
+    .big-number{
+      font-size:64px;
+      font-weight:800;
+      color:var(--accent);
+      margin-top:8px;
+    }
+    .nav{
+      position:fixed;
+      right:18px;
+      bottom:18px;
+      display:flex;
+      gap:10px;
+      z-index:20;
+    }
+    button{
+      border:0;
+      border-radius:14px;
+      padding:12px 16px;
+      background:#1d4ed8;
+      color:white;
+      font-size:15px;
+      cursor:pointer;
+      box-shadow:0 6px 18px rgba(29,78,216,.35);
+    }
+    button.secondary{background:#334155}
+    .progress{
+      position:fixed;
+      left:0; top:0;
+      height:5px;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+      z-index:30;
+      transition:width .25s ease;
+    }
+    .small{font-size:18px}
+    .exercise{
+      background:linear-gradient(180deg, rgba(134,239,172,.08), rgba(125,211,252,.05));
+      border:1px solid rgba(134,239,172,.18);
+    }
+    .two-pre{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:18px;
+      margin-top:16px;
+    }
+    .center{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      height:calc(100vh - 160px);
+      flex-direction:column;
+    }
+  </style>
+</head>
+<body>
+  <div class="progress" id="progress"></div>
+  <div class="deck">
+
+    <section class="slide active">
+      <div class="center">
+        <div class="kicker">Clase 11 · Desarrollo de Software</div>
+        <h1>ORM con Sequelize<br>usando SQLite</h1>
+        <p class="muted" style="max-width:900px">Usando la base ejemplo con clientes, productos, pedidos y detalle de pedidos.</p>
+        <div style="margin-top:18px">
+          <span class="pill">Node.js</span>
+          <span class="pill">Sequelize</span>
+          <span class="pill">SQLite</span>
+          <span class="pill">ORM</span>
+        </div>
+      </div>
+      <div class="footer"><span>Presentación HTML</span><span>1 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">1. Concepto</div>
+      <h2>¿Qué es un ORM?</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>Idea central</h3>
+          <p>Un ORM es un <strong>puente</strong> entre los objetos del programa y las tablas de una base de datos relacional.</p>
+          <p>En lugar de pensar todo el tiempo en SQL, filas y joins, trabajamos con <strong>modelos</strong>, <strong>instancias</strong> y <strong>relaciones</strong>.</p>
+        </div>
+        <div class="card">
+          <h3>Ejemplo mental</h3>
+          <pre><code>SQL
+SELECT * FROM clientes WHERE id = 1;
+
+ORM
+Cliente.findByPk(1);</code></pre>
+        </div>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Ventajas</h3>
+        <p class="small">Mismo lenguaje para lógica y datos, menor acoplamiento con el motor, validaciones, asociaciones, consultas más expresivas y mejor organización del proyecto.</p>
+      </div>
+      <div class="footer"><span>Problema que resuelve</span><span>2 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">2. Tecnología</div>
+      <h2>¿Por qué Sequelize + SQLite?</h2>
+      <div class="grid cols-3">
+        <div class="card">
+          <h3>SQLite</h3>
+          <p>Motor embebido, portátil, sin servidor y muy útil para desarrollo local y prácticas.</p>
+        </div>
+        <div class="card">
+          <h3>Sequelize</h3>
+          <p>ORM para Node.js con soporte para modelos, validaciones, relaciones y consultas avanzadas.</p>
+        </div>
+        <div class="card">
+          <h3>En clase</h3>
+          <p>Nos permite enfocarnos en el modelado y en el acceso a datos sin escribir SQL en cada operación.</p>
+        </div>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Instalación mínima</h3>
+        <pre><code>npm install sequelize sqlite3</code></pre>
+      </div>
+      <div class="footer"><span>Stack de trabajo</span><span>3 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">3. Caso de estudio</div>
+      <h2>Base ejemplo</h2>
+      <p class="muted">La base real usada en esta clase contiene 4 tablas relacionadas.</p>
+      <div class="schema">
+        <div class="table">
+          <h3>clientes</h3>
+          <div class="field">id</div>
+          <div class="field">nombre</div>
+          <div class="field">email</div>
+          <div class="field">ciudad</div>
+        </div>
+        <div class="table">
+          <h3>productos</h3>
+          <div class="field">id</div>
+          <div class="field">nombre</div>
+          <div class="field">precio</div>
+          <div class="field">stock</div>
+        </div>
+        <div class="table">
+          <h3>pedidos</h3>
+          <div class="field">id</div>
+          <div class="field">cliente_id</div>
+          <div class="field">fecha</div>
+          <div class="field">total</div>
+        </div>
+        <div class="table">
+          <h3>pedido_detalle</h3>
+          <div class="field">id</div>
+          <div class="field">pedido_id</div>
+          <div class="field">producto_id</div>
+          <div class="field">cantidad</div>
+          <div class="field">precio_unitario</div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Relaciones que enseñaremos</h3>
+        <p class="small">Cliente 1:N Pedido · Pedido 1:N PedidoDetalle · Producto 1:N PedidoDetalle</p>
+      </div>
+      <div class="footer"><span>BD de ejemplo</span><span>4 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">4. Conexión</div>
+      <h2>Conectar Sequelize con SQLite</h2>
+      <div class="grid cols-2">
+        <div class="card">
+          <h3>db.js</h3>
+          <pre><code>import { Sequelize } from "sequelize";
+
+const sequelize = new Sequelize({
+  dialect: "sqlite",
+  storage: "./ejemplo_sqlite.db",
+  logging: console.log
+});
+
+export default sequelize;</code></pre>
+        </div>
+        <div class="card">
+          <h3>app.js</h3>
+          <pre><code>import sequelize from "./db.js";
+
+async function main() {
+  try {
+    await sequelize.authenticate();
+    console.log("Conexión OK");
+  } catch (error) {
+    console.error("Error de conexión", error);
+  }
+}
+
+main();</code></pre>
+        </div>
+      </div>
+      <div class="footer"><span>Primer paso del ORM</span><span>5 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">5. Modelos</div>
+      <h2>Mapear tablas a clases</h2>
+      <div class="two-pre">
+        <pre><code>// modelos/Cliente.js
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../db.js";
+
+class Cliente extends Model {}
+
+Cliente.init({
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  nombre: { type: DataTypes.STRING, allowNull: false },
+  email: { type: DataTypes.STRING, allowNull: false, unique: true,
+           validate: { isEmail: true } },
+  ciudad: { type: DataTypes.STRING }
+}, {
+  sequelize,
+  modelName: "Cliente",
+  tableName: "clientes",
+  timestamps: false
+});
+
+export default Cliente;</code></pre>
+
+        <pre><code>// modelos/Producto.js
+import { DataTypes, Model } from "sequelize";
+import sequelize from "../db.js";
+
+class Producto extends Model {}
+
+Producto.init({
+  id: { type: DataTypes.INTEGER, primaryKey: true, autoIncrement: true },
+  nombre: { type: DataTypes.STRING, allowNull: false },
+  precio: { type: DataTypes.FLOAT, allowNull: false },
+  stock: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0,
+           validate: { min: 0 } }
+}, {
+  sequelize,
+  modelName: "Producto",
+  tableName: "productos",
+  timestamps: false
+});
+
+export default Producto;</code></pre>
+      </div>
+      <div class="footer"><span>Modelos y validaciones</span><span>6 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">6. Asociaciones</div>
+      <h2>Relaciones entre modelos</h2>
+      <div class="card">
+        <pre><code>Cliente.hasMany(Pedido, { foreignKey: "clienteId" });
+Pedido.belongsTo(Cliente, { foreignKey: "clienteId", as: "cliente" });
+
+Pedido.hasMany(PedidoDetalle, { foreignKey: "pedidoId", as: "detalles" });
+PedidoDetalle.belongsTo(Pedido, { foreignKey: "pedidoId" });
+
+Producto.hasMany(PedidoDetalle, { foreignKey: "productoId" });
+PedidoDetalle.belongsTo(Producto, { foreignKey: "productoId", as: "producto" });</code></pre>
+      </div>
+      <div class="grid cols-3" style="margin-top:22px">
+        <div class="card"><h3>belongsTo</h3><p>La tabla hija guarda la clave foránea.</p></div>
+        <div class="card"><h3>hasMany</h3><p>Permite recuperar una colección relacionada.</p></div>
+        <div class="card"><h3>include</h3><p>Trae datos relacionados en una sola consulta ORM.</p></div>
+      </div>
+      <div class="footer"><span>Modelo relacional en objetos</span><span>7 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">7. Consultas</div>
+      <h2>Operaciones básicas</h2>
+      <div class="two-pre">
+        <pre><code>// todos los clientes
+const clientes = await Cliente.findAll();
+
+// un producto por PK
+const producto = await Producto.findByPk(1);
+
+// crear un cliente
+await Cliente.create({
+  nombre: "María López",
+  email: "maria@mail.com",
+  ciudad: "La Plata"
+});</code></pre>
+
+        <pre><code>// actualizar stock
+const mouse = await Producto.findByPk(2);
+mouse.stock = mouse.stock - 1;
+await mouse.save();
+
+// borrar detalle
+const detalle = await PedidoDetalle.findByPk(5);
+await detalle.destroy();</code></pre>
+      </div>
+      <div class="card" style="margin-top:22px">
+        <h3>Idea clave</h3>
+        <p class="small">Seguimos manipulando datos relacionales, pero desde métodos del modelo: <code>findAll</code>, <code>findByPk</code>, <code>create</code>, <code>save</code> y <code>destroy</code>.</p>
+      </div>
+      <div class="footer"><span>CRUD con ORM</span><span>8 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">8. include</div>
+      <h2>Consulta integrando varias tablas</h2>
+      <div class="card">
+        <pre><code>const pedido = await Pedido.findByPk(1, {
+  include: [
+    { model: Cliente, as: "cliente" },
+    {
+      model: PedidoDetalle,
+      as: "detalles",
+      include: [{ model: Producto, as: "producto" }]
+    }
+  ]
+});
+
+console.log(JSON.stringify(pedido, null, 2));</code></pre>
+      </div>
+      <div class="grid cols-2" style="margin-top:22px">
+        <div class="card">
+          <h3>Lo que logra</h3>
+          <p>Trae el pedido, su cliente y cada detalle con su producto.</p>
+        </div>
+        <div class="card">
+          <h3>Aprendizaje esperado</h3>
+          <p>Entender cómo un join relacional se convierte en una estructura de objetos anidados.</p>
+        </div>
+      </div>
+      <div class="footer"><span>Consultas con relaciones</span><span>9 / 10</span></div>
+    </section>
+
+    <section class="slide">
+      <div class="kicker">9. Ejercicio integrador resuelto</div>
+      <h2>Registrar un nuevo pedido completo</h2>
+      <div class="card exercise">
+        <h3>Consigna</h3>
+        <p class="small">Crear un pedido para el cliente 3 con dos productos: 1 Notebook y 2 Mouse. Luego descontar stock y recuperar el pedido con cliente y detalle.</p>
+      </div>
+      <div class="card" style="margin-top:18px">
+        <pre><code>import sequelize from "./db.js";
+
+async function ejercicioResuelto() {
+  const t = await sequelize.transaction();
+
+  try {
+    const notebook = await Producto.findByPk(1, { transaction: t });
+    const mouse = await Producto.findByPk(2, { transaction: t });
+
+    const total = notebook.precio * 1 + mouse.precio * 2;
+
+    const pedido = await Pedido.create({
+      clienteId: 3,
+      fecha: "2026-04-21",
+      total
+    }, { transaction: t });
+
+    await PedidoDetalle.bulkCreate([
+      { pedidoId: pedido.id, productoId: 1, cantidad: 1, precioUnitario: notebook.precio },
+      { pedidoId: pedido.id, productoId: 2, cantidad: 2, precioUnitario: mouse.precio }
+    ], { transaction: t });
+
+    notebook.stock -= 1;
+    mouse.stock -= 2;
+    await notebook.save({ transaction: t });
+    await mouse.save({ transaction: t });
+
+    await t.commit();
+
+    const pedidoCompleto = await Pedido.findByPk(pedido.id, {
+      include: [
+        { model: Cliente, as: "cliente" },
+        { model: PedidoDetalle, as: "detalles",
+          include: [{ model: Producto, as: "producto" }] }
+      ]
+    });
+
+    console.log(JSON.stringify(pedidoCompleto, null, 2));
+  } catch (error) {
+    await t.rollback();
+    console.error(error);
+  }
+}</code></pre>
+      </div>
+      <div class="footer"><span>Integración: create + bulkCreate + save + include + transaction</span><span>10 / 10</span></div>
+    </section>
+
+  </div>
+
+  <div class="nav">
+    <button class="secondary" onclick="prevSlide()">← Anterior</button>
+    <button onclick="nextSlide()">Siguiente →</button>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const progress = document.getElementById('progress');
+    let current = 0;
+
+    function render() {
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      progress.style.width = ((current + 1) / slides.length) * 100 + '%';
+      document.title = `ORM con Sequelize (${current + 1}/${slides.length})`;
+    }
+
+    function nextSlide() {
+      current = Math.min(current + 1, slides.length - 1);
+      render();
+    }
+
+    function prevSlide() {
+      current = Math.max(current - 1, 0);
+      render();
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') nextSlide();
+      if (e.key === 'ArrowLeft' || e.key === 'PageUp') prevSlide();
+      if (e.key === 'Home') { current = 0; render(); }
+      if (e.key === 'End') { current = slides.length - 1; render(); }
+    });
+
+    render();
+  </script>
+</body>
+</html>

@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · Stack Fullstack — Infografía Animada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#060b14;
+  --sans:'Sora',sans-serif;
+  --mono:'JetBrains Mono',monospace;
+  --c-front:#22d3ee;
+  --c-express:#3b82f6;
+  --c-orm:#a78bfa;
+  --c-db:#10b981;
+  --txt:#e2e8f0;
+  --muted:#64748b;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden}
+
+/* ── CANVAS WRAPPER ── */
+#scene{width:100vw;height:100vh;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0}
+
+/* ── HEADER ── */
+.header{text-align:center;margin-bottom:28px;z-index:10;position:relative}
+.header h1{font-size:clamp(1.1rem,2.5vw,1.7rem);font-weight:800;background:linear-gradient(135deg,#e2e8f0,#93c5fd,#22d3ee);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:4px}
+.header p{font-family:var(--mono);font-size:.62rem;color:var(--muted);text-transform:uppercase;letter-spacing:2px}
+
+/* ── MAIN LAYOUT ── */
+.layout{display:flex;align-items:stretch;gap:0;width:min(960px,94vw);position:relative}
+
+/* ── LAYER BOXES ── */
+.layer{position:relative;border-radius:16px;padding:18px 20px;transition:all .3s ease;cursor:pointer;user-select:none}
+.layer:hover{transform:translateY(-3px)}
+.layer-front  {background:rgba(34,211,238,.06);border:1.5px solid rgba(34,211,238,.25)}
+.layer-express{background:rgba(59,130,246,.06);border:1.5px solid rgba(59,130,246,.25)}
+.layer-orm    {background:rgba(167,139,250,.06);border:1.5px solid rgba(167,139,250,.25)}
+.layer-db     {background:rgba(16,185,129,.06);border:1.5px solid rgba(16,185,129,.25)}
+
+.layer-front:hover  {background:rgba(34,211,238,.1);border-color:rgba(34,211,238,.5)}
+.layer-express:hover{background:rgba(59,130,246,.1);border-color:rgba(59,130,246,.5)}
+.layer-orm:hover    {background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.5)}
+.layer-db:hover     {background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.5)}
+
+/* ── LAYERS COLUMN ── */
+.layers-col{display:flex;flex-direction:column;gap:10px;flex:1}
+
+/* ── LAYER INNER ── */
+.layer-row{display:flex;align-items:center;gap:14px}
+.layer-icon{font-size:1.6rem;min-width:36px;text-align:center}
+.layer-info{flex:1}
+.layer-name{font-weight:700;font-size:.9rem;margin-bottom:2px}
+.layer-sub{font-size:.72rem;color:var(--muted);line-height:1.4}
+.layer-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.tag{font-family:var(--mono);font-size:.62rem;font-weight:700;padding:3px 8px;border-radius:12px;text-transform:uppercase;letter-spacing:.5px}
+
+/* ── FLOW COLUMN ── */
+.flow-col{width:260px;flex-shrink:0;margin-left:20px;display:flex;flex-direction:column;gap:0}
+.flow-title{font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);text-align:center;margin-bottom:10px}
+.flow-box{flex:1;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:14px;overflow:hidden;position:relative}
+
+/* ── FLOW STEPS ── */
+#flow-steps{display:flex;flex-direction:column;gap:4px}
+.flow-step{padding:8px 12px;border-radius:8px;font-size:.73rem;line-height:1.4;opacity:0;transform:translateX(10px);transition:opacity .4s ease,transform .4s ease;border-left:3px solid transparent;font-family:var(--mono)}
+.flow-step.active{opacity:1;transform:translateX(0)}
+.flow-step.done{opacity:.5}
+.fs-1{border-color:var(--c-front);background:rgba(34,211,238,.06)}
+.fs-2{border-color:var(--c-express);background:rgba(59,130,246,.06)}
+.fs-3{border-color:var(--c-express);background:rgba(59,130,246,.04)}
+.fs-4{border-color:var(--c-orm);background:rgba(167,139,250,.06)}
+.fs-5{border-color:var(--c-db);background:rgba(16,185,129,.06)}
+.fs-6{border-color:var(--c-db);background:rgba(16,185,129,.04)}
+.fs-7{border-color:var(--c-orm);background:rgba(167,139,250,.04)}
+.fs-8{border-color:var(--c-express);background:rgba(59,130,246,.04)}
+.fs-9{border-color:var(--c-front);background:rgba(34,211,238,.06)}
+
+.fs-num{font-size:.6rem;color:var(--muted);margin-right:6px}
+.fs-icon{margin-right:4px}
+
+/* ── PACKET ANIMATION ── */
+#packet-track{position:absolute;left:0;right:0;top:0;bottom:0;pointer-events:none;overflow:hidden}
+.pkt-dot{position:absolute;width:8px;height:8px;border-radius:50%;box-shadow:0 0 8px currentColor}
+
+/* ── CONNECTIONS SVG overlay ── */
+#connections{position:absolute;inset:0;pointer-events:none;z-index:5}
+
+/* ── CONTROLS ── */
+.controls{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);display:flex;gap:12px;z-index:50}
+.ctrl-btn{font-family:var(--mono);font-size:.72rem;padding:8px 20px;border-radius:20px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:var(--txt);cursor:pointer;transition:all .2s;text-transform:uppercase;letter-spacing:1px}
+.ctrl-btn:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.3)}
+.ctrl-btn.active-btn{background:rgba(59,130,246,.2);border-color:rgba(59,130,246,.5)}
+
+/* ── DETAIL PANEL ── */
+#detail{position:fixed;top:20px;right:20px;width:230px;background:rgba(9,17,32,.95);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:16px;backdrop-filter:blur(10px);z-index:50;opacity:0;transform:translateY(-8px);transition:all .3s ease;pointer-events:none;font-size:.78rem}
+#detail.visible{opacity:1;transform:translateY(0);pointer-events:all}
+#detail .d-title{font-weight:700;margin-bottom:8px;font-size:.85rem}
+#detail .d-list{display:flex;flex-direction:column;gap:5px}
+#detail .d-item{display:flex;gap:8px;align-items:flex-start;color:var(--muted);line-height:1.4}
+#detail .d-item::before{content:'→';flex-shrink:0;margin-top:1px}
+#detail .d-item b{color:var(--txt)}
+#detail-close{position:absolute;top:10px;right:12px;background:none;border:none;color:var(--muted);cursor:pointer;font-size:1rem}
+
+/* ── LEGEND ── */
+.legend{position:fixed;bottom:72px;left:50%;transform:translateX(-50%);display:flex;gap:16px;font-size:.65rem;font-family:var(--mono);color:var(--muted)}
+.leg-item{display:flex;align-items:center;gap:5px}
+.leg-dot{width:8px;height:8px;border-radius:50%}
+
+/* ── PULSE GLOW on active layer ── */
+.layer.lit .layer-icon{filter:drop-shadow(0 0 6px currentColor)}
+@keyframes layerPulse{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 6px rgba(255,255,255,.04)}}
+.layer.lit{animation:layerPulse .7s ease}
+
+/* ── REQUEST BADGE ── */
+#req-badge{position:absolute;top:-14px;right:10px;font-family:var(--mono);font-size:.62rem;padding:3px 10px;border-radius:10px;background:rgba(34,211,238,.15);border:1px solid rgba(34,211,238,.4);color:var(--c-front);opacity:0;transition:opacity .3s}
+#req-badge.show{opacity:1}
+
+/* ── STEP COUNTER ── */
+#step-counter{font-family:var(--mono);font-size:.65rem;color:var(--muted);text-align:center;margin-top:8px}
+</style>
+</head>
+<body>
+
+<div id="scene">
+  <div class="header">
+    <h1>Stack Fullstack DDS — Cómo interactúan los actores</h1>
+    <p>Hacé clic en las capas para ver sus detalles · Play para ver el flujo animado</p>
+  </div>
+
+  <div class="layout">
+    <!-- ── LAYERS ── -->
+    <div class="layers-col" id="layers-col">
+
+      <div class="layer layer-front" id="l-front" onclick="showDetail('front')">
+        <span id="req-badge">GET /api/clientes</span>
+        <div class="layer-row">
+          <div class="layer-icon" style="color:var(--c-front)">🌐</div>
+          <div class="layer-info">
+            <div class="layer-name" style="color:var(--c-front)">Frontend — Browser</div>
+            <div class="layer-sub">HTML + CSS + JavaScript · Interfaz del usuario</div>
+          </div>
+        </div>
+        <div class="layer-tags">
+          <span class="tag" style="background:rgba(34,211,238,.12);color:var(--c-front);border:1px solid rgba(34,211,238,.25)">HTML5</span>
+          <span class="tag" style="background:rgba(34,211,238,.12);color:var(--c-front);border:1px solid rgba(34,211,238,.25)">CSS3</span>
+          <span class="tag" style="background:rgba(34,211,238,.12);color:var(--c-front);border:1px solid rgba(34,211,238,.25)">JavaScript ES6+</span>
+          <span class="tag" style="background:rgba(34,211,238,.12);color:var(--c-front);border:1px solid rgba(34,211,238,.25)">fetch()</span>
+          <span class="tag" style="background:rgba(34,211,238,.12);color:var(--c-front);border:1px solid rgba(34,211,238,.25)">DOM</span>
+        </div>
+      </div>
+
+      <div class="layer layer-express" id="l-express" onclick="showDetail('express')">
+        <div class="layer-row">
+          <div class="layer-icon" style="color:var(--c-express)">⚡</div>
+          <div class="layer-info">
+            <div class="layer-name" style="color:var(--c-express)">Backend — Express Web API</div>
+            <div class="layer-sub">Node.js + Express · Servidor HTTP · Rutas REST</div>
+          </div>
+        </div>
+        <div class="layer-tags">
+          <span class="tag" style="background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.25)">Node.js</span>
+          <span class="tag" style="background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.25)">Express</span>
+          <span class="tag" style="background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.25)">GET/POST/PUT/DELETE</span>
+          <span class="tag" style="background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.25)">Middleware</span>
+          <span class="tag" style="background:rgba(59,130,246,.12);color:#93c5fd;border:1px solid rgba(59,130,246,.25)">JSON</span>
+        </div>
+      </div>
+
+      <div class="layer layer-orm" id="l-orm" onclick="showDetail('orm')">
+        <div class="layer-row">
+          <div class="layer-icon" style="color:var(--c-orm)">🔷</div>
+          <div class="layer-info">
+            <div class="layer-name" style="color:var(--c-orm)">ORM — Sequelize</div>
+            <div class="layer-sub">Mapeo objeto-relacional · Modelos · Queries abstractas</div>
+          </div>
+        </div>
+        <div class="layer-tags">
+          <span class="tag" style="background:rgba(167,139,250,.12);color:#c4b5fd;border:1px solid rgba(167,139,250,.25)">Model</span>
+          <span class="tag" style="background:rgba(167,139,250,.12);color:#c4b5fd;border:1px solid rgba(167,139,250,.25)">findAll()</span>
+          <span class="tag" style="background:rgba(167,139,250,.12);color:#c4b5fd;border:1px solid rgba(167,139,250,.25)">create()</span>
+          <span class="tag" style="background:rgba(167,139,250,.12);color:#c4b5fd;border:1px solid rgba(167,139,250,.25)">destroy()</span>
+          <span class="tag" style="background:rgba(167,139,250,.12);color:#c4b5fd;border:1px solid rgba(167,139,250,.25)">sync()</span>
+        </div>
+      </div>
+
+      <div class="layer layer-db" id="l-db" onclick="showDetail('db')">
+        <div class="layer-row">
+          <div class="layer-icon" style="color:var(--c-db)">🗄️</div>
+          <div class="layer-info">
+            <div class="layer-name" style="color:var(--c-db)">Base de Datos — SQLite</div>
+            <div class="layer-sub">Motor SQL relacional · Archivo local · Sin servidor separado</div>
+          </div>
+        </div>
+        <div class="layer-tags">
+          <span class="tag" style="background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.25)">SQLite3</span>
+          <span class="tag" style="background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.25)">SELECT</span>
+          <span class="tag" style="background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.25)">INSERT</span>
+          <span class="tag" style="background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.25)">DELETE</span>
+          <span class="tag" style="background:rgba(16,185,129,.12);color:#6ee7b7;border:1px solid rgba(16,185,129,.25)">db.sqlite</span>
+        </div>
+      </div>
+
+    </div><!-- /layers-col -->
+
+    <!-- ── FLOW COLUMN ── -->
+    <div class="flow-col">
+      <div class="flow-title">Flujo de una petición</div>
+      <div class="flow-box">
+        <div id="flow-steps">
+          <div class="flow-step fs-1" id="fs1"><span class="fs-num">01</span><span class="fs-icon">💻</span>Browser ejecuta <b>fetch('/api/clientes')</b></div>
+          <div class="flow-step fs-2" id="fs2"><span class="fs-num">02</span><span class="fs-icon">🌐</span>Petición HTTP GET viaja por la red</div>
+          <div class="flow-step fs-3" id="fs3"><span class="fs-num">03</span><span class="fs-icon">⚡</span>Express recibe la petición en el router</div>
+          <div class="flow-step fs-4" id="fs4"><span class="fs-num">04</span><span class="fs-icon">📞</span>Handler llama <b>Cliente.findAll()</b></div>
+          <div class="flow-step fs-5" id="fs5"><span class="fs-num">05</span><span class="fs-icon">🔷</span>Sequelize genera SQL: <b>SELECT * FROM clientes</b></div>
+          <div class="flow-step fs-6" id="fs6"><span class="fs-num">06</span><span class="fs-icon">🗄️</span>SQLite ejecuta la query y devuelve filas</div>
+          <div class="flow-step fs-7" id="fs7"><span class="fs-num">07</span><span class="fs-icon">🔷</span>Sequelize mapea filas a objetos JS</div>
+          <div class="flow-step fs-8" id="fs8"><span class="fs-num">08</span><span class="fs-icon">⚡</span>Express serializa a JSON, status 200</div>
+          <div class="flow-step fs-9" id="fs9"><span class="fs-num">09</span><span class="fs-icon">💻</span>Browser actualiza el DOM con los datos</div>
+        </div>
+        <div id="step-counter">Presioná ▶ para animar</div>
+      </div>
+    </div>
+
+  </div><!-- /layout -->
+
+</div><!-- /scene -->
+
+<!-- DETAIL PANEL -->
+<div id="detail">
+  <button id="detail-close" onclick="hideDetail()">✕</button>
+  <div id="d-title" class="d-title"></div>
+  <div id="d-list" class="d-list"></div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="leg-item"><div class="leg-dot" style="background:var(--c-front)"></div>Frontend</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--c-express)"></div>Express</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--c-orm)"></div>Sequelize</div>
+  <div class="leg-item"><div class="leg-dot" style="background:var(--c-db)"></div>SQLite</div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+  <button class="ctrl-btn" id="btn-play" onclick="startAnimation()">▶ Play — GET /api/clientes</button>
+  <button class="ctrl-btn" onclick="resetAnimation()">↺ Reset</button>
+</div>
+
+<script>
+// ── DETAIL DATA ──
+const details = {
+  front: {
+    color: 'var(--c-front)',
+    title: '🌐 Frontend',
+    items: [
+      { label: 'Responsabilidad', text: 'Mostrar datos al usuario, capturar interacciones' },
+      { label: 'Comunicación', text: 'fetch() → HTTP → API REST del backend' },
+      { label: 'Parsing', text: 'response.json() convierte la respuesta en objeto JS' },
+      { label: 'DOM', text: 'innerHTML = clientes.map(...) actualiza la tabla' },
+      { label: 'Independencia', text: 'No sabe cómo funciona el backend, solo su contrato' },
+    ]
+  },
+  express: {
+    color: 'var(--c-express)',
+    title: '⚡ Express Web API',
+    items: [
+      { label: 'Responsabilidad', text: 'Recibir peticiones HTTP y delegar a la lógica' },
+      { label: 'Enrutamiento', text: 'app.get/post/delete(ruta, handler)' },
+      { label: 'Middleware', text: 'express.json() parsea el body automáticamente' },
+      { label: 'Respuesta', text: 'res.status(200).json(datos) con el código correcto' },
+      { label: 'Puerto', text: 'Escucha en puerto 3000 por defecto' },
+    ]
+  },
+  orm: {
+    color: 'var(--c-orm)',
+    title: '🔷 Sequelize ORM',
+    items: [
+      { label: 'Responsabilidad', text: 'Abstraer el SQL con objetos JavaScript' },
+      { label: 'Modelos', text: 'Clase Cliente mapeada a tabla "clientes"' },
+      { label: 'Queries', text: 'findAll() → SELECT * · create() → INSERT' },
+      { label: 'Sync', text: 'sequelize.sync() crea las tablas si no existen' },
+      { label: 'Ventaja', text: 'Cambiar SQLite por PostgreSQL sin tocar el código' },
+    ]
+  },
+  db: {
+    color: 'var(--c-db)',
+    title: '🗄️ SQLite',
+    items: [
+      { label: 'Responsabilidad', text: 'Persistir y consultar datos relacionales' },
+      { label: 'Archivo', text: 'Todo en un solo archivo: db.sqlite' },
+      { label: 'Sin servidor', text: 'No necesita proceso separado como MySQL' },
+      { label: 'Ideal', text: 'Desarrollo local, prototipos, apps pequeñas' },
+      { label: 'SQL', text: 'SELECT * FROM clientes WHERE ciudad = ?' },
+    ]
+  }
+};
+
+function showDetail(key) {
+  const d = details[key];
+  const panel = document.getElementById('detail');
+  const title = document.getElementById('d-title');
+  const list = document.getElementById('d-list');
+  title.textContent = d.title;
+  title.style.color = d.color;
+  list.innerHTML = d.items.map(i => `<div class="d-item"><div><b>${i.label}:</b> ${i.text}</div></div>`).join('');
+  panel.classList.add('visible');
+}
+
+function hideDetail() {
+  document.getElementById('detail').classList.remove('visible');
+}
+
+// ── ANIMATION ──
+const steps = 9;
+let currentStep = 0;
+let animTimer = null;
+let running = false;
+
+// Layer IDs per step (1-indexed)
+const stepLayers = ['l-front','l-front','l-express','l-express','l-orm','l-db','l-orm','l-express','l-front'];
+
+function resetAnimation() {
+  clearInterval(animTimer);
+  running = false;
+  currentStep = 0;
+  document.querySelectorAll('.flow-step').forEach(el => {
+    el.classList.remove('active','done');
+  });
+  document.querySelectorAll('.layer').forEach(l => l.classList.remove('lit'));
+  document.getElementById('step-counter').textContent = 'Presioná ▶ para animar';
+  document.getElementById('req-badge').classList.remove('show');
+  document.getElementById('btn-play').classList.remove('active-btn');
+}
+
+function activateStep(n) {
+  // Deactivate all
+  for(let i=1;i<=steps;i++){
+    const el = document.getElementById('fs'+i);
+    if(i < n) { el.classList.add('done'); el.classList.remove('active'); }
+    else if(i === n) { el.classList.add('active'); el.classList.remove('done'); }
+    else { el.classList.remove('active','done'); }
+  }
+  // Highlight layer
+  document.querySelectorAll('.layer').forEach(l => l.classList.remove('lit'));
+  const layerId = stepLayers[n-1];
+  if(layerId) {
+    const layer = document.getElementById(layerId);
+    if(layer) { layer.classList.add('lit'); }
+  }
+  // Counter
+  document.getElementById('step-counter').textContent = `Paso ${n} de ${steps}`;
+  // Show badge on step 1
+  if(n === 1) document.getElementById('req-badge').classList.add('show');
+  else document.getElementById('req-badge').classList.remove('show');
+}
+
+function startAnimation() {
+  if(running) return;
+  resetAnimation();
+  running = true;
+  document.getElementById('btn-play').classList.add('active-btn');
+  currentStep = 1;
+  activateStep(currentStep);
+  animTimer = setInterval(() => {
+    currentStep++;
+    if(currentStep > steps) {
+      clearInterval(animTimer);
+      running = false;
+      document.getElementById('btn-play').classList.remove('active-btn');
+      document.getElementById('step-counter').textContent = '✅ Flujo completado — ↺ para repetir';
+      document.querySelectorAll('.layer').forEach(l => l.classList.remove('lit'));
+      return;
+    }
+    activateStep(currentStep);
+  }, 900);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · Arquitectura Backend</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+
+/* ── Progress bar animado ─────────────────────────────────── */
+#progress{
+  position:fixed;top:0;left:0;height:4px;width:0;z-index:999;
+  background:linear-gradient(90deg,#4da3ff 0%,#56e0ff 50%,#a78bfa 100%);
+  background-size:200% 100%;
+  animation:shimmer 3s linear infinite;
+  transition:width .5s var(--ease);
+  box-shadow:0 0 14px rgba(86,224,255,.6);
+}
+@keyframes shimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+
+#deck{position:relative;width:100%;height:100vh}
+
+/* ── Slide system con scroll interno y stagger reveal ────── */
+.slide{
+  position:absolute; inset:0; padding:38px 56px 90px;
+  display:flex; flex-direction:column; justify-content:flex-start;
+  overflow-y:auto; overflow-x:hidden;
+  opacity:0; pointer-events:none; transform:translateX(60px) scale(.98);
+  transition:opacity .5s var(--ease), transform .55s var(--ease);
+  scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.18) transparent;
+}
+.slide::-webkit-scrollbar{width:8px}
+.slide::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#4da3ff,#a78bfa);border-radius:4px}
+.slide.active{opacity:1;pointer-events:auto;transform:translateX(0) scale(1)}
+.slide.out{transform:translateX(-60px) scale(.98)}
+.slide.center{justify-content:center}
+
+/* ── Stagger reveal: elementos con .anim entran en cascada cuando el slide se activa ─── */
+.anim{opacity:0;transform:translateY(28px);transition:opacity .65s var(--ease), transform .65s var(--ease);will-change:opacity,transform}
+.anim.in{opacity:1;transform:translateY(0)}
+.anim.fx-zoom{transform:scale(.86)}
+.anim.fx-zoom.in{transform:scale(1)}
+.anim.fx-left{transform:translateX(-40px)}
+.anim.fx-left.in{transform:translateX(0)}
+.anim.fx-right{transform:translateX(40px)}
+.anim.fx-right.in{transform:translateX(0)}
+
+/* ── Portada épica ──────────────────────────────────────── */
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 25%, rgba(77,163,255,.22), transparent 28%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.16), transparent 28%),
+    radial-gradient(circle at 50% 80%, rgba(167,139,250,.14), transparent 35%),
+    linear-gradient(180deg,#08101d 0%,#0b1321 100%);
+}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:32px 32px;opacity:.38;pointer-events:none}
+
+/* Partículas flotantes */
+.particles{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.particle{
+  position:absolute;width:5px;height:5px;border-radius:50%;
+  background:var(--cyan);box-shadow:0 0 12px var(--cyan);
+  opacity:0;animation:floatUp var(--dur,9s) linear infinite;
+  animation-delay:var(--del,0s);bottom:-20px;left:var(--x,50%);
+}
+.particle.p2{background:var(--violet);box-shadow:0 0 12px var(--violet)}
+.particle.p3{background:var(--blue);box-shadow:0 0 12px var(--blue)}
+@keyframes floatUp{
+  0%{transform:translateY(0) translateX(0);opacity:0}
+  10%{opacity:.7}
+  50%{transform:translateY(-50vh) translateX(20px)}
+  90%{opacity:.4}
+  100%{transform:translateY(-110vh) translateX(40px);opacity:0}
+}
+
+.cover .h1{
+  position:relative;font-size:clamp(2.6rem,7vw,5.2rem);line-height:1.02;
+  font-weight:900;margin-bottom:18px;letter-spacing:-.02em;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 40%,#56e0ff 75%,#a78bfa 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  background-size:200% 100%;animation:titleShimmer 6s ease-in-out infinite;
+}
+@keyframes titleShimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.badge{
+  position:relative;display:inline-block;margin-bottom:24px;
+  font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;
+  color:var(--cyan);border:1px solid rgba(86,224,255,.35);padding:6px 16px;border-radius:999px;
+  background:rgba(86,224,255,.06);
+  animation:pulseBadge 3s ease-in-out infinite;
+}
+@keyframes pulseBadge{0%,100%{box-shadow:0 0 0 0 rgba(86,224,255,.4)}50%{box-shadow:0 0 0 14px rgba(86,224,255,0)}}
+.cover p{position:relative;color:var(--muted);font-size:1.08rem;letter-spacing:.5px}
+.cover .meta{position:relative;margin-top:30px;color:var(--muted);font-family:var(--mono);font-size:11px}
+
+/* ── Tipografía contenido ───────────────────────────────── */
+.eyebrow{font-family:var(--mono);color:var(--blue);text-transform:uppercase;letter-spacing:2.5px;font-size:11px;margin-bottom:10px;display:inline-flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:24px;height:2px;background:linear-gradient(90deg,var(--blue),transparent)}
+h2.stitle{font-size:2rem;line-height:1.14;margin-bottom:18px;font-weight:850;letter-spacing:-.01em}
+h2.stitle::after{content:"";display:block;width:60px;height:3px;margin-top:12px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--cyan),var(--violet));background-size:200% 100%;animation:shimmer 3s linear infinite}
+h3.sub{font-size:1.05rem;font-weight:800;margin:14px 0 8px;color:#dbeafe}
+p.lead{font-size:.95rem;color:var(--muted);line-height:1.65;max-width:980px;margin-bottom:14px}
+.mt{margin-top:14px}
+.small{font-size:.8rem;color:var(--muted)}
+.accent-blue{color:var(--blue)} .accent-green{color:var(--green)} .accent-cyan{color:var(--cyan)}
+.accent-amber{color:var(--amber)} .accent-red{color:var(--red)} .accent-violet{color:var(--violet)}
+.accent-pink{color:var(--pink)}
+
+/* ── Grids y cards con hover lift ───────────────────────── */
+.grid{display:grid;gap:13px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.01));
+  border:1px solid var(--line);border-radius:14px;padding:15px 16px;
+  transition:transform .3s var(--ease), border-color .3s, background .3s, box-shadow .3s;
+  position:relative;
+}
+.card:hover{
+  transform:translateY(-4px);
+  border-color:rgba(86,224,255,.35);
+  background:linear-gradient(180deg,rgba(86,224,255,.06),rgba(255,255,255,.01));
+  box-shadow:0 12px 30px -10px rgba(86,224,255,.25);
+}
+.card .ct{font-weight:800;margin-bottom:6px;font-size:.95rem}
+.card .cd{font-size:.84rem;color:var(--muted);line-height:1.55}
+.icon{font-size:1.5rem;margin-bottom:6px;display:block}
+
+.two-col{display:flex;gap:22px;align-items:stretch;width:100%}
+.col{flex:1;min-width:0}
+
+/* ── Código ─────────────────────────────────────────────── */
+.code-tab{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surf2);border:1px solid var(--line);border-bottom:none;padding:5px 12px;border-radius:10px 10px 0 0}
+pre{width:100%;background:#0b1120;border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:14px;color:#dbeafe;overflow:auto;font-family:var(--mono);font-size:.78rem;line-height:1.6}
+pre.no-tab{border-radius:14px}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#6b7d9e}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}.o{color:#56e0ff}
+
+/* ── Otros ──────────────────────────────────────────────── */
+.list{display:flex;flex-direction:column;gap:8px;font-size:.92rem;color:var(--txt)}
+.list li{margin-left:20px;line-height:1.55}
+.pill{display:inline-block;padding:3px 10px;font-size:11px;border-radius:999px;font-family:var(--mono);margin:2px 5px 0 0;border:1px solid var(--line);color:var(--muted);transition:all .2s}
+.pill:hover{border-color:var(--cyan);color:var(--cyan)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare .box{border-radius:14px;padding:16px;border:1px solid var(--line);transition:transform .3s, box-shadow .3s}
+.compare .box:hover{transform:translateY(-3px)}
+.compare .box.left{background:rgba(77,163,255,.07)}
+.compare .box.left:hover{box-shadow:0 12px 28px -10px rgba(77,163,255,.4)}
+.compare .box.right{background:rgba(34,197,94,.07)}
+.compare .box.right:hover{box-shadow:0 12px 28px -10px rgba(34,197,94,.4)}
+.table{width:100%;border-collapse:separate;border-spacing:0 6px;font-size:.85rem}
+.table th{font-family:var(--mono);text-transform:uppercase;color:var(--muted);font-size:10.5px;text-align:left;padding:0 12px 5px}
+.table td{background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 12px;vertical-align:top;transition:background .25s}
+.table tr:hover td{background:var(--surf2)}
+.table td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px;font-family:var(--mono);font-weight:700}
+.table td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+.quote{padding:14px 18px;border-left:4px solid var(--cyan);background:rgba(86,224,255,.07);border-radius:0 13px 13px 0;color:#d6f8ff;line-height:1.6;font-size:.88rem;position:relative;overflow:hidden}
+.quote::before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(180deg,var(--cyan),var(--violet));animation:quoteGlow 3s ease-in-out infinite}
+@keyframes quoteGlow{0%,100%{opacity:1}50%{opacity:.4}}
+.footer-note{margin-top:14px;color:var(--muted);font-size:.78rem}
+
+/* ── Status badges ──────────────────────────────────────── */
+.status-badge{display:inline-block;padding:4px 11px;border-radius:8px;font-size:11px;font-family:var(--mono);font-weight:800;margin-right:6px}
+.s2xx{background:rgba(34,197,94,.18);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.s3xx{background:rgba(86,224,255,.18);color:var(--cyan);border:1px solid rgba(86,224,255,.3)}
+.s4xx{background:rgba(245,158,11,.18);color:var(--amber);border:1px solid rgba(245,158,11,.3)}
+.s5xx{background:rgba(239,68,68,.18);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+
+/* ── Verbos HTTP interactivos ───────────────────────────── */
+.verb-card{
+  position:relative;border:1px solid var(--line);border-radius:12px;padding:14px;
+  background:rgba(255,255,255,.02);cursor:pointer;
+  transition:transform .3s var(--ease), box-shadow .3s, border-color .3s;
+}
+.verb-card:hover{transform:translateY(-4px) scale(1.02)}
+.verb-card .verb-tag{font-family:var(--mono);font-weight:900;font-size:1.1rem;letter-spacing:1px;display:block;margin-bottom:8px}
+.verb-card .verb-desc{font-size:.83rem;color:var(--muted);line-height:1.5}
+.verb-card .verb-ex{font-family:var(--mono);font-size:.78rem;color:#86efac;margin-top:8px;opacity:0;transform:translateY(8px);transition:.3s var(--ease)}
+.verb-card:hover .verb-ex{opacity:1;transform:translateY(0)}
+.vc-get{border-color:rgba(34,197,94,.4)} .vc-get .verb-tag{color:var(--green)} .vc-get:hover{box-shadow:0 10px 24px -8px rgba(34,197,94,.5)}
+.vc-post{border-color:rgba(245,158,11,.4)} .vc-post .verb-tag{color:var(--amber)} .vc-post:hover{box-shadow:0 10px 24px -8px rgba(245,158,11,.5)}
+.vc-put{border-color:rgba(77,163,255,.4)} .vc-put .verb-tag{color:var(--blue)} .vc-put:hover{box-shadow:0 10px 24px -8px rgba(77,163,255,.5)}
+.vc-patch{border-color:rgba(167,139,250,.4)} .vc-patch .verb-tag{color:var(--violet)} .vc-patch:hover{box-shadow:0 10px 24px -8px rgba(167,139,250,.5)}
+.vc-del{border-color:rgba(239,68,68,.4)} .vc-del .verb-tag{color:var(--red)} .vc-del:hover{box-shadow:0 10px 24px -8px rgba(239,68,68,.5)}
+
+/* ── Tags good/bad ──────────────────────────────────────── */
+.tag-good{display:inline-block;background:rgba(34,197,94,.12);color:var(--green);border:1px solid rgba(34,197,94,.3);padding:2px 8px;border-radius:6px;font-family:var(--mono);font-size:11px;margin-right:8px}
+.tag-bad{display:inline-block;background:rgba(239,68,68,.12);color:var(--red);border:1px solid rgba(239,68,68,.3);padding:2px 8px;border-radius:6px;font-family:var(--mono);font-size:11px;margin-right:8px}
+
+/* ── Nav ────────────────────────────────────────────────── */
+#nav{position:fixed;bottom:14px;right:18px;display:flex;align-items:center;gap:8px;background:rgba(11,17,32,.85);border:1px solid var(--line);border-radius:999px;padding:5px 7px;backdrop-filter:blur(12px);z-index:998}
+#nav button{background:transparent;border:none;color:var(--txt);font-size:14px;cursor:pointer;padding:6px 12px;border-radius:999px;transition:all .25s}
+#nav button:hover{background:rgba(86,224,255,.15);color:var(--cyan);transform:scale(1.1)}
+#num{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:50px;text-align:center}
+
+#hint{position:fixed;bottom:18px;left:18px;font-family:var(--mono);font-size:10.5px;color:var(--muted);background:rgba(11,17,32,.7);border:1px solid var(--line);border-radius:999px;padding:6px 12px;z-index:998;backdrop-filter:blur(8px);opacity:.7;transition:opacity .3s}
+#hint:hover{opacity:1}
+#hint kbd{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-family:inherit;font-size:10px;margin:0 2px}
+
+/* ── URL diagram interactivo ────────────────────────────── */
+.url-diagram{font-family:var(--mono);font-size:1.15rem;background:#0b1120;border:1px solid var(--line);border-radius:13px;padding:22px;color:#dbeafe;text-align:center;letter-spacing:.5px;line-height:1.8;margin-bottom:8px;flex-wrap:wrap;display:flex;justify-content:center;align-items:center;gap:2px}
+.url-part{padding:4px 8px;border-radius:6px;border-bottom:2px solid;display:inline-block;cursor:pointer;transition:all .25s var(--ease);position:relative}
+.url-part:hover{transform:translateY(-3px) scale(1.08);background:rgba(255,255,255,.05)}
+.url-part::after{
+  content:attr(data-label);position:absolute;top:-22px;left:50%;transform:translateX(-50%) translateY(4px);
+  font-family:var(--sans);font-size:9.5px;text-transform:uppercase;letter-spacing:1px;
+  background:#0b1120;padding:2px 7px;border-radius:4px;border:1px solid var(--line);color:var(--muted);
+  opacity:0;pointer-events:none;transition:.25s var(--ease);white-space:nowrap;
+}
+.url-part:hover::after{opacity:1;transform:translateX(-50%) translateY(0)}
+.up-scheme{color:var(--cyan);border-color:var(--cyan)}
+.up-host{color:var(--blue);border-color:var(--blue)}
+.up-port{color:var(--amber);border-color:var(--amber)}
+.up-path{color:var(--green);border-color:var(--green)}
+.up-query{color:var(--violet);border-color:var(--violet)}
+.up-frag{color:var(--pink);border-color:var(--pink)}
+
+/* ── Monolito vs Microservicios animado ─────────────────── */
+.morph-box{position:relative;height:240px;background:#0b1120;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.morph-state{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;transition:opacity .6s var(--ease), transform .6s var(--ease)}
+.morph-state[data-hidden="true"]{opacity:0;transform:scale(.85);pointer-events:none}
+
+.mono-block{display:flex;flex-direction:column;gap:6px;padding:14px;background:rgba(77,163,255,.08);border:1.5px solid #4da3ff;border-radius:12px;width:200px;animation:monoPulse 2.5s ease-in-out infinite}
+.mono-block > div{padding:8px 10px;border-radius:7px;font-family:var(--mono);font-size:11px;text-align:center}
+.mono-block > div:nth-child(1){background:rgba(86,224,255,.2);color:#56e0ff}
+.mono-block > div:nth-child(2){background:rgba(245,158,11,.2);color:#fbbf24}
+.mono-block > div:nth-child(3){background:rgba(34,197,94,.2);color:#86efac}
+@keyframes monoPulse{0%,100%{box-shadow:0 0 0 0 rgba(77,163,255,.4)}50%{box-shadow:0 0 0 18px rgba(77,163,255,0)}}
+
+.micro-net{position:relative;width:340px;height:200px}
+.micro-svc{
+  position:absolute;width:60px;height:60px;border-radius:14px;border:1.5px solid;
+  display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:10px;font-weight:800;
+  animation:bob 3s ease-in-out infinite;
+}
+.micro-svc.s1{top:10px;left:50%;margin-left:-30px;background:rgba(86,224,255,.15);border-color:#56e0ff;color:#56e0ff;animation-delay:0s}
+.micro-svc.s2{top:90px;left:0;background:rgba(34,197,94,.15);border-color:#22c55e;color:#86efac;animation-delay:.3s}
+.micro-svc.s3{top:90px;left:80px;background:rgba(245,158,11,.15);border-color:#f59e0b;color:#fbbf24;animation-delay:.6s}
+.micro-svc.s4{top:90px;left:200px;background:rgba(167,139,250,.15);border-color:#a78bfa;color:#c4b5fd;animation-delay:.9s}
+.micro-svc.s5{top:90px;left:280px;background:rgba(244,114,182,.15);border-color:#f472b6;color:#f9a8d4;animation-delay:1.2s}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.micro-line{position:absolute;height:1.5px;background:linear-gradient(90deg,transparent,rgba(86,224,255,.6),transparent);background-size:200% 100%;animation:flowLine 2s linear infinite;transform-origin:0 0}
+@keyframes flowLine{0%{background-position:200% 0}100%{background-position:0% 0}}
+
+.morph-toggle{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(86,224,255,.15);border:1px solid var(--cyan);color:var(--cyan);padding:7px 16px;border-radius:999px;font-family:var(--mono);font-size:11px;cursor:pointer;transition:all .25s;z-index:10}
+.morph-toggle:hover{background:var(--cyan);color:#0b1120;transform:translateX(-50%) scale(1.05)}
+
+/* ── Cliente/Servidor con paquete ───────────────────────── */
+.cs-anim{background:#0b1120;border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;align-items:center;justify-content:center;min-height:200px}
+
+/* ── Demo fetch en vivo ─────────────────────────────────── */
+.demo-box{background:#0b1120;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:12px}
+.demo-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.demo-input{flex:1;background:#162338;border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--txt);font-family:var(--mono);font-size:.82rem;min-width:280px}
+.demo-btn{background:linear-gradient(135deg,var(--cyan),var(--blue));border:none;color:#0b1120;padding:8px 16px;border-radius:8px;font-family:var(--mono);font-weight:800;font-size:.82rem;cursor:pointer;transition:all .25s;letter-spacing:.5px}
+.demo-btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px -6px rgba(86,224,255,.6)}
+.demo-btn:active{transform:translateY(0)}
+.demo-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.demo-out{
+  font-family:var(--mono);font-size:.78rem;line-height:1.55;color:#dbeafe;
+  background:#06090f;border-radius:10px;padding:14px;max-height:240px;overflow:auto;
+  border:1px solid var(--line);white-space:pre-wrap;word-break:break-word;
+}
+.demo-status{font-family:var(--mono);font-size:.8rem;margin-bottom:8px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+/* ── Slot machine HTTP codes ────────────────────────────── */
+.slot{display:inline-flex;align-items:center;gap:14px;background:#0b1120;border:1px solid var(--line);border-radius:14px;padding:14px 22px;margin-top:10px}
+.slot-code{
+  font-family:var(--mono);font-size:2.2rem;font-weight:900;
+  width:120px;text-align:center;display:inline-block;
+  background:linear-gradient(180deg,#162338,#0b1120);border:1px solid var(--line);border-radius:10px;padding:8px 0;
+  transition:color .3s, text-shadow .3s, background .3s;
+}
+.slot-msg{font-family:var(--mono);font-size:.9rem;color:var(--muted)}
+.slot-btn{background:rgba(86,224,255,.12);border:1px solid var(--cyan);color:var(--cyan);padding:7px 14px;border-radius:8px;font-family:var(--mono);font-size:.78rem;cursor:pointer;transition:all .2s}
+.slot-btn:hover{background:var(--cyan);color:#0b1120}
+
+/* ── Counter animado (Roy Fielding 2000) ────────────────── */
+.year-big{
+  font-family:var(--mono);font-weight:900;font-size:5rem;line-height:1;
+  background:linear-gradient(135deg,#56e0ff 0%,#a78bfa 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:-.03em;display:inline-block;
+}
+
+/* ── Hello World typewriter ─────────────────────────────── */
+.tw-pre{position:relative;min-height:230px}
+.tw-cursor::after{content:"▎";color:var(--cyan);animation:blink 1s step-end infinite}
+@keyframes blink{50%{opacity:0}}
+.tw-btn{background:rgba(86,224,255,.12);border:1px solid var(--cyan);color:var(--cyan);padding:6px 14px;border-radius:8px;font-family:var(--mono);font-size:.78rem;cursor:pointer;transition:all .2s;margin-bottom:8px}
+.tw-btn:hover{background:var(--cyan);color:#0b1120}
+
+/* ── REST principles cards ──────────────────────────────── */
+.rest-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px}
+.rest-card{
+  border:1px solid var(--line);border-radius:14px;padding:16px;background:rgba(255,255,255,.02);
+  cursor:pointer;transition:all .35s var(--ease);position:relative;overflow:hidden;
+}
+.rest-card::before{
+  content:"";position:absolute;inset:0;background:radial-gradient(circle at var(--mx,50%) var(--my,50%),rgba(86,224,255,.18),transparent 50%);
+  opacity:0;transition:opacity .3s;pointer-events:none;
+}
+.rest-card:hover{transform:translateY(-5px);border-color:rgba(86,224,255,.4);box-shadow:0 14px 30px -10px rgba(86,224,255,.3)}
+.rest-card:hover::before{opacity:1}
+.rest-num{font-family:var(--mono);font-size:.7rem;color:var(--muted);letter-spacing:2px}
+.rest-card h4{font-size:1.05rem;font-weight:850;margin:6px 0 8px}
+.rest-card p{font-size:.84rem;color:var(--muted);line-height:1.55}
+
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ══════════════════════════════════════════════════════════════
+     01 · PORTADA con partículas y título animado
+════════════════════════════════════════════════════════════════ -->
+<section class="slide cover active center">
+  <div class="dot-bg"></div>
+  <div class="particles" id="particles"></div>
+  <div class="badge anim">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1 anim fx-zoom">Arquitectura<br>Backend</div>
+  <p class="anim">Monolitos · Microservicios · APIs · REST · HTTP · Swagger · Postman</p>
+  <div class="meta anim">DDS · Cátedra Desarrollo de Software · Material basado en Apunte 12</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     02 · AGENDA
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Agenda</div>
+  <h2 class="stitle anim">Hoja de ruta de la clase</h2>
+  <p class="lead anim">Vamos a recorrer cómo se piensa, se diseña y se construye el backend de una aplicación moderna. Arrancamos por la arquitectura, bajamos al protocolo y terminamos levantando un servidor HTTP propio.</p>
+  <div class="grid g4">
+    <div class="card anim"><div class="icon">🏛</div><div class="ct">1. Arquitectura de software</div><div class="cd">Por qué importan los cimientos y qué es una arquitectura de referencia.</div></div>
+    <div class="card anim"><div class="icon">🧱</div><div class="ct">2. Monolito vs Microservicios</div><div class="cd">Dos formas opuestas de organizar el backend, con sus pros y contras.</div></div>
+    <div class="card anim"><div class="icon">🔌</div><div class="ct">3. APIs</div><div class="cd">El contrato entre sistemas. Qué son y qué características debe tener una buena API.</div></div>
+    <div class="card anim"><div class="icon">🌐</div><div class="ct">4. REST y HTTP</div><div class="cd">El estilo arquitectónico que domina la web y el protocolo que lo hace posible.</div></div>
+    <div class="card anim"><div class="icon">📐</div><div class="ct">5. Diseño RESTful</div><div class="cd">Verbos, sustantivos, parámetros, códigos de estado, versiones, paginación.</div></div>
+    <div class="card anim"><div class="icon">📄</div><div class="ct">6. Documentación</div><div class="cd">Swagger / OpenAPI: cómo describir una API para que otros la usen.</div></div>
+    <div class="card anim"><div class="icon">🛠</div><div class="ct">7. Herramientas</div><div class="cd">Postman y curl para consumir y depurar APIs reales.</div></div>
+    <div class="card anim"><div class="icon">⚡</div><div class="ct">8. Práctica: Hello World API</div><div class="cd">Levantamos un servidor HTTP con Node.js desde cero.</div></div>
+  </div>
+  <div class="quote mt anim">El objetivo del día: que entiendas <strong>por qué</strong> el backend se diseña así, no solamente <em>cómo</em> escribir código que funcione.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     03 · ARQUITECTURA DE SOFTWARE
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Fundamentos</div>
+  <h2 class="stitle anim">¿Qué es una arquitectura de software?</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead anim fx-left">La arquitectura de software <strong>define, de manera abstracta</strong>, los componentes que llevan a cabo una tarea de cómputo, sus interfaces y la comunicación entre ellos.</p>
+      <p class="lead anim fx-left">Toda arquitectura debe ser <strong>implementable</strong> en una arquitectura física: qué computadora ejecuta qué tarea.</p>
+      <h3 class="sub anim fx-left">Arquitectura de referencia</h3>
+      <ul class="list">
+        <li class="anim fx-left">Estructura recomendada de productos y servicios para resolver una clase de problema.</li>
+        <li class="anim fx-left">Incorpora <strong>mejores prácticas</strong> del sector y se aplica a contextos similares.</li>
+        <li class="anim fx-left">Se anticipa a las preguntas frecuentes y evita errores y retrasos.</li>
+        <li class="anim fx-left">Alinea a varios equipos bajo un <em>patrón arquetípico</em>.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="card anim fx-right" style="border-color:rgba(86,224,255,.3);background:rgba(86,224,255,.05)">
+        <div class="ct accent-cyan">🏗 Analogía: la construcción</div>
+        <div class="cd" style="line-height:1.7;margin-top:8px">
+          La arquitectura es <strong>el cimiento del edificio</strong>. Si el cimiento está mal, todo lo que construyas arriba va a tener problemas — y, en el peor de los casos, ni siquiera vas a poder terminar.<br><br>
+          Elegir bien la arquitectura te da:
+          <ul style="margin-left:18px;margin-top:8px;display:flex;flex-direction:column;gap:4px">
+            <li>Desarrollo <strong>ágil</strong></li>
+            <li>Producto <strong>mantenible</strong></li>
+            <li>Producto <strong>duradero</strong> en el tiempo</li>
+          </ul>
+        </div>
+      </div>
+      <div class="quote mt anim fx-right">No empezamos a programar antes de pensar la arquitectura. Primero el plano, después el ladrillo.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     04 · MONOLITO vs MICROSERVICIOS — animación toggle
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Patrón Arquitectónico</div>
+  <h2 class="stitle anim">Monolito ↔ Microservicios <span style="color:var(--muted);font-size:1rem;font-weight:600">· dale al botón</span></h2>
+  <p class="lead anim">Dos formas opuestas de organizar el backend. Una sola pieza acoplada vs muchas piezas autónomas. Tocá el botón y mirá la transformación.</p>
+  <div class="morph-box anim" id="morphBox">
+    <div class="morph-state" id="stateMono">
+      <div class="mono-block">
+        <div>UI</div>
+        <div>Lógica de Negocio</div>
+        <div>Acceso a Datos</div>
+      </div>
+    </div>
+    <div class="morph-state" id="stateMicro" data-hidden="true">
+      <div class="micro-net">
+        <div class="micro-svc s1">UI</div>
+        <div class="micro-svc s2">users</div>
+        <div class="micro-svc s3">orders</div>
+        <div class="micro-svc s4">billing</div>
+        <div class="micro-svc s5">notif</div>
+        <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+          <line x1="170" y1="40" x2="30"  y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+          <line x1="170" y1="40" x2="110" y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+          <line x1="170" y1="40" x2="230" y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+          <line x1="170" y1="40" x2="310" y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+        </svg>
+      </div>
+    </div>
+    <button class="morph-toggle" id="morphToggle">▶ Romper el monolito</button>
+  </div>
+  <div class="compare mt">
+    <div class="box left anim fx-left">
+      <div class="ct accent-blue">🧱 Monolito</div>
+      <ul class="list mt">
+        <li>Acoplamiento fuerte. Un solo deploy.</li>
+        <li>Fácil de arrancar, difícil de escalar.</li>
+        <li>Falla un componente → falla todo.</li>
+        <li>Limitado a un solo stack.</li>
+      </ul>
+    </div>
+    <div class="box right anim fx-right">
+      <div class="ct accent-green">🧩 Microservicios</div>
+      <ul class="list mt">
+        <li>Bajo acoplamiento, alta cohesión.</li>
+        <li>Cada servicio: su deploy, su base.</li>
+        <li>Falla uno → el resto sigue.</li>
+        <li>Cada servicio puede usar el stack que quiera.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     05 · MONOLITO en detalle
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Patrón Arquitectónico</div>
+  <h2 class="stitle anim">Arquitectura Monolítica</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead anim fx-left">El clásico diseño <strong>unificado</strong>: todo está acoplado y unido en un solo elemento. De ahí el nombre — un <em>monolito</em>, monumento de piedra de una sola pieza.</p>
+      <ul class="list">
+        <li class="anim fx-left">Diseñado para ser <strong>autocontenido</strong>.</li>
+        <li class="anim fx-left">Componentes <strong>interconectados e interdependientes</strong>.</li>
+        <li class="anim fx-left">Toda la funcionalidad se concentra en <strong>un solo punto</strong>.</li>
+      </ul>
+      <h3 class="sub anim fx-left">Beneficios</h3>
+      <div class="grid g3">
+        <div class="card anim"><div class="icon">⚙</div><div class="ct">Fácil de desarrollar</div><div class="cd">Una sola base de código.</div></div>
+        <div class="card anim"><div class="icon">🚀</div><div class="ct">Deploy sencillo</div><div class="cd">Un solo paquete a desplegar.</div></div>
+        <div class="card anim"><div class="icon">💰</div><div class="ct">Costo bajo</div><div class="cd">Menos infraestructura inicial.</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card anim fx-right" style="text-align:center;padding:24px">
+        <div class="ct">Esquema visual</div>
+        <div style="display:flex;justify-content:center;margin-top:14px">
+          <div class="mono-block">
+            <div>UI</div>
+            <div>Lógica de Negocio</div>
+            <div>Acceso a Datos</div>
+          </div>
+        </div>
+        <p class="small mt">todo en un solo proceso, una sola base de datos</p>
+      </div>
+      <div class="quote mt anim fx-right">Si un componente cambia, hay que <strong>redesplegar todo</strong>. Si un componente se cae, se cae <strong>la aplicación entera</strong>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     06 · MICROSERVICIOS en detalle
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Patrón Arquitectónico</div>
+  <h2 class="stitle anim">Arquitectura de Microservicios</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead anim fx-left">Los microservicios son <strong>todo lo opuesto</strong> al monolito: los procesos se distribuyen en <strong>múltiples partes pequeñas e independientes</strong>.</p>
+      <p class="lead anim fx-left">Cada bloque ("componente de servicio") agrupa funcionalidad enfocada en una <strong>tarea o área de negocio</strong> y está <strong>completamente desacoplado</strong>.</p>
+      <div class="grid g3">
+        <div class="card anim"><div class="ct">Estructura</div><div class="cd">Servicios pequeños, cada uno en su proceso, comunicados por API HTTP.</div></div>
+        <div class="card anim"><div class="ct">Autonomía</div><div class="cd">Se desarrollan, despliegan y escalan de forma individual.</div></div>
+        <div class="card anim"><div class="ct">Especialización</div><div class="cd">Cada uno resuelve una función específica de negocio.</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card anim fx-right" style="padding:18px">
+        <div class="ct" style="text-align:center">Servicios autónomos comunicándose</div>
+        <div style="display:flex;justify-content:center;margin-top:18px">
+          <div class="micro-net">
+            <div class="micro-svc s1">UI</div>
+            <div class="micro-svc s2">users</div>
+            <div class="micro-svc s3">orders</div>
+            <div class="micro-svc s4">billing</div>
+            <div class="micro-svc s5">notif</div>
+            <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none">
+              <line x1="170" y1="40" x2="30"  y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+              <line x1="170" y1="40" x2="110" y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+              <line x1="170" y1="40" x2="230" y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+              <line x1="170" y1="40" x2="310" y2="120" stroke="rgba(86,224,255,.4)" stroke-width="1.5" stroke-dasharray="3,3"><animate attributeName="stroke-dashoffset" from="0" to="-12" dur="1s" repeatCount="indefinite"/></line>
+            </svg>
+          </div>
+        </div>
+      </div>
+      <div class="quote mt anim fx-right">Cualquier componente puede ser <strong>reemplazado en tiempo real</strong> sin afectar el funcionamiento del resto.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     07 · BENEFICIOS DE MICROSERVICIOS
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Microservicios</div>
+  <h2 class="stitle anim">¿Por qué puede convenir trabajar con microservicios?</h2>
+  <div class="grid g4">
+    <div class="card anim" style="border-color:rgba(86,224,255,.25)">
+      <div class="icon">⚡</div>
+      <div class="ct accent-cyan">Agilidad</div>
+      <div class="cd">Cada microservicio se diseña, desarrolla e implementa de forma independiente. Esto facilita la implementación frecuente de nuevas versiones.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(167,139,250,.25)">
+      <div class="icon">🌈</div>
+      <div class="ct accent-violet">Diversidad</div>
+      <div class="cd">Es posible utilizar diferentes lenguajes y tecnologías en cada servicio.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(34,197,94,.25)">
+      <div class="icon">🚀</div>
+      <div class="ct accent-green">Productividad</div>
+      <div class="cd">Permite seleccionar la herramienta más adecuada para cada tarea, en lugar de depender de una solución estándar para todo.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(245,158,11,.25)">
+      <div class="icon">🛡</div>
+      <div class="ct accent-amber">Independencia</div>
+      <div class="cd">Cada equipo administra, desarrolla, implementa y escala su propio servicio de manera independiente.</div>
+    </div>
+  </div>
+  <div class="quote mt anim">Atención: los microservicios <strong>no son gratis</strong>. Suman complejidad operativa, observabilidad, despliegues coordinados, latencia de red. La pregunta correcta es <em>¿qué problema te están resolviendo?</em></div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     08 · ¿QUE ES UNA API?
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">APIs</div>
+  <h2 class="stitle anim">¿Qué es una API?</h2>
+  <p class="lead anim"><strong>API</strong> = <em>Application Programming Interface</em>. Es la <strong>interfaz pública</strong> de un componente de software que permite comunicarse con él para hacer uso del mismo.</p>
+  <p class="lead anim">En microservicios, una API describe una <strong>interfaz de servicio expuesta a través del protocolo HTTP</strong>. Su propósito: <strong>intercambiar datos entre sistemas diferentes</strong>.</p>
+  <div class="compare mt">
+    <div class="box left anim fx-left">
+      <div class="ct accent-blue">🏢 Perspectiva de negocio</div>
+      <p class="cd mt">Las APIs <strong>exponen y extienden el negocio</strong>. Le permiten al usuario final usar aplicaciones consultando, cambiando y almacenando datos de diferentes sistemas — como una <em>especie de traductor</em>.</p>
+      <span class="pill">notificaciones push</span>
+      <span class="pill">login con Google</span>
+      <span class="pill">integraciones B2B</span>
+    </div>
+    <div class="box right anim fx-right">
+      <div class="ct accent-green">⚙ Perspectiva técnica</div>
+      <p class="cd mt">Es un <strong>contrato</strong> y una vía de acceso que permite la interoperabilidad entre sistemas. Una descripción de la interfaz y un endpoint (o conjunto de URLs). El idioma es <strong>HTTP</strong>.</p>
+      <span class="pill">endpoint</span>
+      <span class="pill">contrato</span>
+      <span class="pill">HTTP</span>
+    </div>
+  </div>
+  <div class="quote mt anim">El <strong>proveedor</strong> de la API se preocupa por la implementación. El <strong>consumidor</strong> solo ve la interfaz pública. Esa separación es lo que hace que una API sea poderosa.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     09 · CARACTERÍSTICAS Y USOS DE UNA API
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">APIs</div>
+  <h2 class="stitle anim">Características que debe tener una API</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="grid" style="grid-template-columns:1fr;gap:11px">
+        <div class="card anim fx-left">
+          <div class="ct">🔧 Extensibilidad</div>
+          <div class="cd">Su funcionalidad debe ser <strong>fácil de extender</strong>. Las personas siempre van a requerir más funcionalidades.</div>
+        </div>
+        <div class="card anim fx-left">
+          <div class="ct">🎯 Predictibilidad y consistencia</div>
+          <div class="cd">Una API <strong>no debería tener comportamientos sorpresa</strong>. El comportamiento debe ser consistente para todos.</div>
+        </div>
+        <div class="card anim fx-left">
+          <div class="ct">🚨 Errores claros</div>
+          <div class="cd">Contemplar <strong>todas las validaciones</strong> y devolver mensajes que sirvan para entender qué pasó.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <h3 class="sub anim fx-right">Algunos usos cotidianos de APIs</h3>
+      <ul class="list">
+        <li class="anim fx-right">Usar <strong>Google Maps</strong> dentro de tu aplicación.</li>
+        <li class="anim fx-right">Integrar videos de <strong>YouTube</strong> en una página web.</li>
+        <li class="anim fx-right">Consultar <strong>el clima</strong> en Google.</li>
+        <li class="anim fx-right">Iniciar sesión usando <strong>cuentas de redes sociales</strong>.</li>
+        <li class="anim fx-right">Crear <strong>bots para chats automáticos</strong> 24 hs.</li>
+      </ul>
+      <div class="quote mt anim fx-right">APIs y Microservicios: relación funcional → los <strong>microservicios</strong> se implementan exponiendo APIs, y dependen de APIs para comunicarse entre sí. Son piezas que encajan.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     10 · REST con counter año 2000
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">REST</div>
+  <h2 class="stitle anim">REST: el estilo arquitectónico de la web</h2>
+  <div class="two-col">
+    <div class="col" style="flex:0 0 280px">
+      <div class="card anim fx-left" style="text-align:center;padding:24px">
+        <div class="small">EN EL AÑO</div>
+        <div class="year-big" id="yearCounter">2000</div>
+        <p class="small mt"><strong style="color:var(--txt)">Roy Fielding</strong> definió REST<br>como un estilo arquitectónico web<br>basado en el <strong style="color:var(--cyan)">protocolo HTTP</strong></p>
+      </div>
+    </div>
+    <div class="col">
+      <p class="lead anim">REST = <em>Representational State Transfer</em>. Impone condiciones sobre cómo debe funcionar una API. Sus <strong>5 principios</strong> son la base de todo lo que hacemos hoy en backend.</p>
+      <div class="rest-grid mt">
+        <div class="rest-card anim">
+          <div class="rest-num">PRINCIPIO 01</div>
+          <h4 class="accent-cyan">🤝 Cliente / Servidor</h4>
+          <p>Interfaz de comunicación <strong>separando completamente las responsabilidades</strong>.</p>
+        </div>
+        <div class="rest-card anim">
+          <div class="rest-num">PRINCIPIO 02</div>
+          <h4 class="accent-blue">📭 Sin estado</h4>
+          <p>Cada petición es <strong>independiente</strong>. El servidor no recuerda nada entre requests.</p>
+        </div>
+        <div class="rest-card anim">
+          <div class="rest-num">PRINCIPIO 03</div>
+          <h4 class="accent-green">⚡ Cache</h4>
+          <p>El contenido se puede <strong>cachear</strong> para no procesar lo mismo dos veces.</p>
+        </div>
+        <div class="rest-card anim">
+          <div class="rest-num">PRINCIPIO 04</div>
+          <h4 class="accent-violet">🥞 Capas</h4>
+          <p>El servidor puede tener <strong>varias capas</strong>: escalabilidad, performance, seguridad.</p>
+        </div>
+        <div class="rest-card anim">
+          <div class="rest-num">PRINCIPIO 05</div>
+          <h4 class="accent-amber">🎯 Interfaz uniforme</h4>
+          <p>Cada recurso debe tener <strong>una única dirección, una "URI"</strong>.</p>
+        </div>
+        <div class="rest-card anim" style="border-color:rgba(86,224,255,.4);background:rgba(86,224,255,.08)">
+          <div class="rest-num accent-cyan">¿POR QUÉ IMPORTA?</div>
+          <h4 class="accent-cyan">💡 Fundación de la web</h4>
+          <p>Estos principios hicieron que las APIs REST sean <strong>predecibles, escalables e interoperables</strong>.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     11 · CLIENTE/SERVIDOR + paquete viajando
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Protocolo</div>
+  <h2 class="stitle anim">Cliente / Servidor + Protocolo HTTP</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead anim fx-left">Las APIs RESTful funcionan bajo una <strong>arquitectura cliente-servidor</strong>, usando <strong>HTTP</strong> como protocolo de comunicación.</p>
+      <p class="lead anim fx-left"><strong>HTTP</strong> es un protocolo de transferencia de datos basado en <strong>solicitud y respuesta</strong>. Mensaje simple: <strong>cabecera</strong> + <strong>cuerpo</strong>.</p>
+      <h3 class="sub anim fx-left">Características de HTTP</h3>
+      <div class="grid g2">
+        <div class="card anim"><div class="ct">📨 Solicitud / Respuesta</div><div class="cd">El cliente pide, el servidor responde.</div></div>
+        <div class="card anim"><div class="ct">🌍 Independiente de plataforma</div><div class="cd">Cualquier sistema puede hablarlo.</div></div>
+        <div class="card anim"><div class="ct">✨ Simplicidad</div><div class="cd">Texto plano, fácil de inspeccionar.</div></div>
+        <div class="card anim"><div class="ct">📈 Escalabilidad</div><div class="cd">Sin estado: escala horizontal sin dolor.</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="cs-anim anim fx-right">
+        <svg viewBox="0 0 400 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:400px">
+          <defs>
+            <filter id="glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <!-- Cliente -->
+          <rect x="20" y="80" width="100" height="60" rx="12" fill="rgba(86,224,255,.12)" stroke="#56e0ff" stroke-width="1.5"/>
+          <text x="70" y="106" text-anchor="middle" fill="#56e0ff" font-size="11" font-family="monospace" font-weight="700">CLIENTE</text>
+          <text x="70" y="123" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="monospace">browser / app</text>
+          <!-- Servidor -->
+          <rect x="280" y="80" width="100" height="60" rx="12" fill="rgba(167,139,250,.12)" stroke="#a78bfa" stroke-width="1.5"/>
+          <text x="330" y="106" text-anchor="middle" fill="#c4b5fd" font-size="11" font-family="monospace" font-weight="700">SERVIDOR</text>
+          <text x="330" y="123" text-anchor="middle" fill="#94a3b8" font-size="9" font-family="monospace">API REST</text>
+          <!-- Línea de comunicación -->
+          <line x1="120" y1="100" x2="280" y2="100" stroke="#4da3ff" stroke-width="1.2" stroke-dasharray="4,4" opacity=".5">
+            <animate attributeName="stroke-dashoffset" from="0" to="-16" dur="1s" repeatCount="indefinite"/>
+          </line>
+          <line x1="120" y1="120" x2="280" y2="120" stroke="#22c55e" stroke-width="1.2" stroke-dasharray="4,4" opacity=".5">
+            <animate attributeName="stroke-dashoffset" from="0" to="16" dur="1s" repeatCount="indefinite"/>
+          </line>
+          <!-- Etiquetas Request/Response -->
+          <text x="200" y="93" text-anchor="middle" fill="#93c5fd" font-size="10" font-family="monospace">→ Request</text>
+          <text x="200" y="135" text-anchor="middle" fill="#86efac" font-size="10" font-family="monospace">← Response</text>
+          <!-- Paquete viajando ida -->
+          <circle cx="120" cy="100" r="7" fill="#4da3ff" filter="url(#glow)">
+            <animate attributeName="cx" values="120;280;280;280" dur="3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="1;1;0;0" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <!-- Paquete viajando vuelta -->
+          <circle cx="280" cy="120" r="7" fill="#22c55e" filter="url(#glow)">
+            <animate attributeName="cx" values="280;280;280;120;120" dur="3s" repeatCount="indefinite"/>
+            <animate attributeName="opacity" values="0;0;1;1;0" dur="3s" repeatCount="indefinite"/>
+          </circle>
+          <text x="200" y="180" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="monospace">simple · texto plano · sin estado</text>
+        </svg>
+      </div>
+      <div class="quote mt anim fx-right">El cliente <strong>siempre inicia</strong> la conversación. El servidor responde y olvida. Esa es la magia de "sin estado": cada request es una historia completa.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     12 · URL diseccionada interactiva
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Protocolo</div>
+  <h2 class="stitle anim">Estructura de una URL HTTP <span style="color:var(--muted);font-size:1rem;font-weight:600">· pasá el mouse por cada parte</span></h2>
+  <p class="lead anim">Una <strong>URL</strong> (Uniform Resource Locator) ubica un recurso en Internet. Conocer cada parte es fundamental para diseñar y depurar APIs.</p>
+  <div class="url-diagram anim fx-zoom">
+    <span class="url-part up-scheme" data-label="ESQUEMA">http</span><span style="color:#475569">://</span><span class="url-part up-host" data-label="HOST">localhost</span><span style="color:#475569">:</span><span class="url-part up-port" data-label="PUERTO">4567</span><span class="url-part up-path" data-label="PATH">/path/to/resource</span><span style="color:#475569">?</span><span class="url-part up-query" data-label="QUERY STRING">att1=value1&amp;att2=value2</span>
+  </div>
+  <div class="url-diagram anim fx-zoom" style="margin-top:14px">
+    <span class="url-part up-scheme" data-label="ESQUEMA">https</span><span style="color:#475569">://</span><span class="url-part up-host" data-label="HOST">blog.makeitreal.camp</span><span class="url-part up-path" data-label="PATH">/post1</span><span style="color:#475569">#</span><span class="url-part up-frag" data-label="FRAGMENTO">titulo2</span>
+  </div>
+  <div class="grid g3 mt">
+    <div class="card anim"><div class="ct accent-cyan">Esquema</div><div class="cd"><code>http</code> o <code>https</code> (versión segura).</div></div>
+    <div class="card anim"><div class="ct accent-blue">Host</div><div class="cd">IP o nombre del servidor: <code>127.0.0.1</code>, <code>localhost</code>, <code>google.com</code>.</div></div>
+    <div class="card anim"><div class="ct accent-amber">Puerto</div><div class="cd">Donde escucha el servidor. Por defecto: <strong>80</strong> (HTTP) o <strong>443</strong> (HTTPS).</div></div>
+    <div class="card anim"><div class="ct accent-green">Path</div><div class="cd">La ruta al recurso al que se quiere acceder.</div></div>
+    <div class="card anim"><div class="ct accent-violet">Query string</div><div class="cd">Pares <code>atributo=valor</code>, separados por <code>&amp;</code>.</div></div>
+    <div class="card anim"><div class="ct accent-pink">Fragmento</div><div class="cd">Referencia a una <strong>ubicación interna</strong> del documento.</div></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     13 · REQUEST / RESPONSE
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Protocolo</div>
+  <h2 class="stitle anim">Request y Response HTTP</h2>
+  <div class="two-col">
+    <div class="col">
+      <h3 class="sub accent-blue anim fx-left">📤 Petición (Request)</h3>
+      <span class="code-tab anim fx-left">request HTTP/1.1</span>
+      <pre class="anim fx-left"><span class="o">GET</span> <span class="g">/index.html</span> <span class="c">HTTP/1.1</span>
+<span class="k">Host:</span> <span class="v">wikipedia.org</span>
+<span class="k">Accept:</span> <span class="v">text/html</span></pre>
+      <ul class="list mt">
+        <li class="anim fx-left"><strong>Primera línea:</strong> verbo + recurso + versión.</li>
+        <li class="anim fx-left"><strong>Encabezados:</strong> metadatos (<code>Host</code>, <code>Accept</code>, <code>Authorization</code>…).</li>
+        <li class="anim fx-left"><strong>Cuerpo:</strong> opcional, presente en POST/PUT/PATCH.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3 class="sub accent-green anim fx-right">📥 Respuesta (Response)</h3>
+      <span class="code-tab anim fx-right">response HTTP/1.1</span>
+      <pre class="anim fx-right"><span class="c">HTTP/1.1</span> <span class="o">200 OK</span>
+<span class="k">Server:</span> <span class="v">wikipedia.org</span>
+<span class="k">Content-Type:</span> <span class="v">text/html</span>
+<span class="k">Content-Length:</span> <span class="v">2026</span>
+
+<span class="m">&lt;html&gt;</span>
+   ...
+<span class="m">&lt;/html&gt;</span></pre>
+      <ul class="list mt">
+        <li class="anim fx-right"><strong>Primera línea:</strong> versión + código de estado.</li>
+        <li class="anim fx-right"><strong>Encabezados:</strong> tipo de contenido, cookies, longitud…</li>
+        <li class="anim fx-right"><strong>Cuerpo:</strong> el dato (HTML, JSON, imagen, etc.).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote mt anim">Toda comunicación con una API REST se reduce a esto: <strong>una petición y una respuesta</strong>. Punto. Es así de fácil.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     14 · API RESTful
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">REST</div>
+  <h2 class="stitle anim">¿Qué es una API RESTful?</h2>
+  <p class="lead anim">Una API RESTful es una interfaz que dos sistemas utilizan para <strong>intercambiar información de manera segura</strong> a través de una arquitectura REST. La mayoría de las aplicaciones empresariales se comunican entre sí usando este patrón.</p>
+  <h3 class="sub anim">Beneficios de las APIs RESTful</h3>
+  <div class="grid g3">
+    <div class="card anim" style="border-color:rgba(86,224,255,.25)">
+      <div class="icon">📈</div>
+      <div class="ct accent-cyan">Escalabilidad</div>
+      <div class="cd">REST optimiza las interacciones cliente-servidor. Eso permite escalar de forma eficiente.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(34,197,94,.25)">
+      <div class="icon">🪶</div>
+      <div class="ct accent-green">Flexibilidad</div>
+      <div class="cd">Separación total entre cliente y servidor. Cada parte puede evolucionar de manera independiente — incluso podés cambiar la base de datos sin tocar la lógica del cliente.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(167,139,250,.25)">
+      <div class="icon">🧬</div>
+      <div class="ct accent-violet">Independencia</div>
+      <div class="cd">Independientes de la tecnología. Cliente y servidor pueden estar en lenguajes distintos sin afectar el diseño de la API.</div>
+    </div>
+  </div>
+  <div class="quote mt anim">Por eso REST <em>ganó</em>. Es simple, escalable y no te casa con ninguna tecnología.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     15 · DISEÑO REST: NOMBRES
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Diseño RESTful</div>
+  <h2 class="stitle anim">Principios de diseño: nombres de recursos</h2>
+  <div class="two-col">
+    <div class="col">
+      <h3 class="sub anim fx-left">1. Manténgalo simple</h3>
+      <p class="lead anim fx-left">El path de la API debe ser <strong>simple y legible</strong>.</p>
+      <table class="table">
+        <tr class="anim"><th>PATH</th><th>API</th><th>DESCRIPCIÓN</th></tr>
+        <tr class="anim"><td>/products</td><td>Productos</td><td>Obtener todos los productos.</td></tr>
+        <tr class="anim"><td>/products/A34678</td><td>Productos</td><td>Obtener un producto por ID.</td></tr>
+        <tr class="anim"><td>/users</td><td>Usuarios</td><td>Obtener todos los usuarios.</td></tr>
+        <tr class="anim"><td>/users/234567</td><td>Usuarios</td><td>Obtener un usuario por ID.</td></tr>
+      </table>
+    </div>
+    <div class="col">
+      <h3 class="sub anim fx-right">2. Sustantivos, no verbos</h3>
+      <p class="lead anim fx-right">Los métodos HTTP <strong>ya son los verbos</strong>. No los repitas en la URL.</p>
+      <div class="card anim fx-right">
+        <div><span class="tag-good">✓ BIEN</span><code style="font-family:var(--mono);color:#86efac">/products</code></div>
+        <div class="mt"><span class="tag-bad">✗ MAL</span><code style="font-family:var(--mono);color:#fca5a5">/getAllProducts</code></div>
+      </div>
+      <p class="small mt anim fx-right">Excepciones para acciones que no se representan con verbos HTTP:</p>
+      <ul class="list" style="font-size:.85rem">
+        <li class="anim fx-right"><code>/products/123455/activate</code> — cambiar estado.</li>
+        <li class="anim fx-right"><code>/products/search</code> — consulta compleja.</li>
+      </ul>
+      <h3 class="sub anim fx-right">3. Plurales y spinal-case</h3>
+      <p class="lead anim fx-right">Plural evita confusión. Para URLs usamos <strong>spinal-case</strong>.</p>
+      <div class="card anim fx-right">
+        <div><span class="tag-good">✓</span><code style="font-family:var(--mono);color:#86efac">/business-units/12345</code></div>
+        <div class="mt"><span class="tag-bad">✗</span><code style="font-family:var(--mono);color:#fca5a5">/businessUnit/12345</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     16 · MÉTODOS HTTP interactivos
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Diseño RESTful</div>
+  <h2 class="stitle anim">Métodos HTTP <span style="color:var(--muted);font-size:1rem;font-weight:600">· hover en cada uno</span></h2>
+  <p class="lead anim">Cada método describe el <strong>tipo de operación</strong> que vamos a realizar. Usar el correcto es parte del contrato de tu API.</p>
+  <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:13px">
+    <div class="verb-card vc-get anim fx-zoom">
+      <span class="verb-tag">GET</span>
+      <div class="verb-desc">Leer un recurso o colección.</div>
+      <div class="verb-ex">GET /products<br>GET /products/42</div>
+    </div>
+    <div class="verb-card vc-post anim fx-zoom">
+      <span class="verb-tag">POST</span>
+      <div class="verb-desc">Crear un recurso nuevo.</div>
+      <div class="verb-ex">POST /products<br>{"name":"Mate"}</div>
+    </div>
+    <div class="verb-card vc-put anim fx-zoom">
+      <span class="verb-tag">PUT</span>
+      <div class="verb-desc">Reemplazar un recurso completo.</div>
+      <div class="verb-ex">PUT /products/42<br>{"name":"...","price":100}</div>
+    </div>
+    <div class="verb-card vc-patch anim fx-zoom">
+      <span class="verb-tag">PATCH</span>
+      <div class="verb-desc">Modificar atributos parciales.</div>
+      <div class="verb-ex">PATCH /products/42<br>{"price":120}</div>
+    </div>
+    <div class="verb-card vc-del anim fx-zoom">
+      <span class="verb-tag">DELETE</span>
+      <div class="verb-desc">Eliminar un recurso.</div>
+      <div class="verb-ex">DELETE /products/42</div>
+    </div>
+  </div>
+  <div class="quote mt anim">Cuando ves <code>POST /getAllProducts</code> en una API, sabés que esa API <strong>no fue diseñada por alguien que entiende REST</strong>. La operación está en el <em>verbo HTTP</em>, no en el path.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     17 · TIPOS DE PARÁMETROS
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Diseño RESTful</div>
+  <h2 class="stitle anim">Tipos de parámetros</h2>
+  <p class="lead anim">A veces necesitamos pasarle más información a la API. Hay <strong>cuatro lugares</strong> donde podemos hacerlo, y cada uno tiene su propósito.</p>
+  <div class="grid g2">
+    <div class="card anim fx-zoom" style="border-color:rgba(34,197,94,.25)">
+      <div class="ct accent-green">📍 Path</div>
+      <div class="cd">Parte de la URL. <strong>Identifica el recurso.</strong></div>
+      <pre class="no-tab" style="margin-top:8px;border-radius:10px"><span class="o">GET</span> <span class="g">/products/{id_producto}</span></pre>
+    </div>
+    <div class="card anim fx-zoom" style="border-color:rgba(167,139,250,.25)">
+      <div class="ct accent-violet">🔍 Query String</div>
+      <div class="cd">Después del <code>?</code>. <strong>Filtra, pagina, ordena.</strong></div>
+      <pre class="no-tab" style="margin-top:8px;border-radius:10px"><span class="o">GET</span> <span class="g">/products?name=ABC</span></pre>
+    </div>
+    <div class="card anim fx-zoom" style="border-color:rgba(245,158,11,.25)">
+      <div class="ct accent-amber">📦 Body</div>
+      <div class="cd">Datos a enviar (POST/PUT/PATCH). Generalmente <strong>JSON</strong>.</div>
+      <pre class="no-tab" style="margin-top:8px;border-radius:10px">{<span class="k">"status"</span>: <span class="v">"active"</span>}</pre>
+    </div>
+    <div class="card anim fx-zoom" style="border-color:rgba(86,224,255,.25)">
+      <div class="ct accent-cyan">🎫 Header</div>
+      <div class="cd"><strong>Metadatos</strong> del request (auth, content-type, etc.).</div>
+      <pre class="no-tab" style="margin-top:8px;border-radius:10px"><span class="k">Authorization:</span> <span class="v">Bearer TOKEN</span></pre>
+    </div>
+  </div>
+  <div class="quote mt anim">Regla de oro: <strong>el path identifica</strong>, <strong>la query filtra</strong>, <strong>el body transporta</strong>, <strong>el header acompaña</strong>.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     18 · CÓDIGOS HTTP con slot machine
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Diseño RESTful</div>
+  <h2 class="stitle anim">Códigos de estado HTTP <span style="color:var(--muted);font-size:1rem;font-weight:600">· tirá la palanca</span></h2>
+  <p class="lead anim">La mayoría termina usando solo <code>200</code> y <code>500</code>. <strong>Esto no es buena práctica.</strong> Los códigos comunican mucho — usalos.</p>
+  <div class="anim" style="text-align:center;margin:8px 0 14px">
+    <div class="slot">
+      <div class="slot-code" id="slotCode" style="color:var(--green);text-shadow:0 0 14px rgba(34,197,94,.5)">200</div>
+      <div>
+        <div class="slot-msg" id="slotMsg">OK · Operación exitosa</div>
+        <button class="slot-btn" id="slotBtn" style="margin-top:8px">🎰 Tirar de nuevo</button>
+      </div>
+    </div>
+  </div>
+  <div class="grid g4 mt">
+    <div class="card anim"><div class="ct"><span class="status-badge s2xx">2XX</span> Éxito</div><div class="cd">La operación se realizó correctamente.</div></div>
+    <div class="card anim"><div class="ct"><span class="status-badge s3xx">3XX</span> Redirección</div><div class="cd">El recurso se movió o se cachea.</div></div>
+    <div class="card anim"><div class="ct"><span class="status-badge s4xx">4XX</span> Error del cliente</div><div class="cd">El cliente envió algo mal.</div></div>
+    <div class="card anim"><div class="ct"><span class="status-badge s5xx">5XX</span> Error del servidor</div><div class="cd">Algo se rompió del lado del servidor.</div></div>
+  </div>
+  <table class="table mt">
+    <tr class="anim"><th>Código</th><th>Descripción</th></tr>
+    <tr class="anim"><td><span class="status-badge s2xx">200</span> OK</td><td>El más común. La operación es exitosa.</td></tr>
+    <tr class="anim"><td><span class="status-badge s2xx">201</span> CREATED</td><td>Se creó un nuevo recurso (típicamente tras un POST).</td></tr>
+    <tr class="anim"><td><span class="status-badge s4xx">400</span> BAD REQUEST</td><td>Falló la validación de entrada del cliente.</td></tr>
+    <tr class="anim"><td><span class="status-badge s4xx">401</span> UNAUTHORIZED</td><td>El usuario no está autenticado.</td></tr>
+    <tr class="anim"><td><span class="status-badge s4xx">404</span> NOT FOUND</td><td>El recurso buscado no está disponible.</td></tr>
+    <tr class="anim"><td><span class="status-badge s5xx">500</span> INTERNAL SERVER ERROR</td><td>Nunca debe lanzarse explícitamente — es síntoma de fallo.</td></tr>
+  </table>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     19 · VERSIONES Y PAGINACIÓN
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Diseño RESTful</div>
+  <h2 class="stitle anim">Versiones y paginación</h2>
+  <div class="two-col">
+    <div class="col">
+      <h3 class="sub anim fx-left">📌 Versionado de APIs</h3>
+      <p class="lead anim fx-left">Mantener <strong>retrocompatibilidad</strong> es fundamental. Cuando una API cambia, los consumidores necesitan tiempo para migrar.</p>
+      <p class="lead anim fx-left">Lo que mejor funciona: <strong>prefijar la versión al recurso</strong>.</p>
+      <pre class="no-tab anim fx-left" style="border-radius:14px"><span class="o">GET</span> <span class="g">/v1/products</span>
+<span class="o">GET</span> <span class="g">/v2/products</span></pre>
+      <div class="quote mt anim fx-left">Si rompés la v1 sin avisar, te van a llamar a las 3 AM. Por eso existe el versionado.</div>
+    </div>
+    <div class="col">
+      <h3 class="sub anim fx-right">📑 Paginación</h3>
+      <p class="lead anim fx-right">Es <strong>imprescindible</strong> cuando una API puede retornar grandes cantidades de datos. Sin paginación, el consumidor puede <strong>derribar el servicio</strong>.</p>
+      <p class="lead anim fx-right">Convención: <strong>limit</strong> y <strong>offset</strong>.</p>
+      <ul class="list">
+        <li class="anim fx-right"><strong>limit:</strong> cantidad de resultados a retornar.</li>
+        <li class="anim fx-right"><strong>offset:</strong> posición desde la cual retornar.</li>
+      </ul>
+      <pre class="no-tab anim fx-right" style="border-radius:14px"><span class="c"># Página 1</span>
+<span class="o">GET</span> <span class="g">/products?limit=25&amp;offset=0</span>
+<span class="c"># Página 2</span>
+<span class="o">GET</span> <span class="g">/products?limit=25&amp;offset=26</span>
+<span class="c"># Página 3</span>
+<span class="o">GET</span> <span class="g">/products?limit=25&amp;offset=51</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     20 · JSON vs XML + ERRORES
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Diseño RESTful</div>
+  <h2 class="stitle anim">Formato de respuesta y mensajes de error</h2>
+  <div class="two-col">
+    <div class="col">
+      <h3 class="sub anim fx-left">JSON vs XML</h3>
+      <p class="lead anim fx-left">La mayoría de las aplicaciones <strong>devuelven JSON</strong> hoy en día.</p>
+      <span class="code-tab anim fx-left">XML</span>
+      <pre class="anim fx-left"><span class="m">&lt;?xml version="1.0"?&gt;</span>
+<span class="m">&lt;endereco&gt;</span>
+  <span class="m">&lt;cep&gt;</span><span class="v">31270901</span><span class="m">&lt;/cep&gt;</span>
+  <span class="m">&lt;city&gt;</span><span class="v">Belo Horizonte</span><span class="m">&lt;/city&gt;</span>
+  <span class="m">&lt;state&gt;</span><span class="v">MG</span><span class="m">&lt;/state&gt;</span>
+<span class="m">&lt;/endereco&gt;</span></pre>
+      <span class="code-tab anim fx-left" style="margin-top:10px">JSON</span>
+      <pre class="anim fx-left">{
+  <span class="k">"endereco"</span>: {
+    <span class="k">"cep"</span>: <span class="v">"31270901"</span>,
+    <span class="k">"city"</span>: <span class="v">"Belo Horizonte"</span>,
+    <span class="k">"state"</span>: <span class="v">"MG"</span>
+  }
+}</pre>
+    </div>
+    <div class="col">
+      <h3 class="sub anim fx-right">Mensajes de error consistentes</h3>
+      <p class="lead anim fx-right">Mantener un <strong>formato estándar de errores</strong> facilita que el consumidor identifique qué pasó.</p>
+      <span class="code-tab anim fx-right">JSON · estilo Facebook Graph</span>
+      <pre class="anim fx-right">{
+  <span class="k">"error"</span>: {
+    <span class="k">"message"</span>: <span class="v">"(#803) Some of the aliases you</span>
+              <span class="v">requested do not exist: products"</span>,
+    <span class="k">"type"</span>: <span class="v">"OAuthException"</span>,
+    <span class="k">"code"</span>: <span class="v">803</span>,
+    <span class="k">"fbtrace_id"</span>: <span class="v">"FOXX2AhLh80"</span>
+  }
+}</pre>
+      <div class="quote mt anim fx-right">Un buen error tiene: <strong>mensaje humano</strong>, <strong>tipo</strong>, <strong>código interno</strong> y, si se puede, un <strong>identificador de traza</strong> para depurar.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     21 · SWAGGER / OPENAPI
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Documentación</div>
+  <h2 class="stitle anim">Swagger / OpenAPI</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead anim fx-left"><strong>Swagger</strong> es una especificación abierta para definir APIs REST. El documento describe los recursos disponibles y las operaciones invocables.</p>
+      <ul class="list">
+        <li class="anim fx-left">Originalmente desarrollado por <strong>Reverb</strong>.</li>
+        <li class="anim fx-left">Hoy bajo la <strong>Linux Foundation</strong> (Open API Initiative).</li>
+        <li class="anim fx-left">Renombrado como <strong>OpenAPI Specification</strong>, pero todos lo siguen llamando Swagger.</li>
+      </ul>
+      <h3 class="sub anim fx-left">¿Para quién documentamos?</h3>
+      <div class="grid g2" style="gap:9px">
+        <div class="card anim"><div class="ct accent-cyan">👀 Tomadores de decisión</div><div class="cd">Evalúan si la API resuelve un problema. <em>PM, CTO.</em></div></div>
+        <div class="card anim"><div class="ct accent-green">⌨ Usuarios</div><div class="cd">Trabajan directo con la API. Necesitan integrar rápido y <strong>autogestionarse</strong>. <em>Front-end / Back-end devs.</em></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card anim fx-right" style="border-color:rgba(86,224,255,.3);background:rgba(86,224,255,.04)">
+        <div class="ct accent-cyan">🐾 Probemos esto en clase</div>
+        <div class="cd mt" style="line-height:1.7">
+          Ingresá a la API pública de la <strong>Petstore</strong>:<br>
+          <code style="color:#86efac;font-size:.82rem">https://petstore.swagger.io/#/pet/getPetById</code><br><br>
+          1. Buscá el endpoint <code>GET /pet/{petId}</code>.<br>
+          2. Click en <strong>"Try it out"</strong>.<br>
+          3. Ingresá un ID (1, 2, 3…).<br>
+          4. Click en <strong>"Execute"</strong>.<br>
+          5. Mirá la <strong>Server response</strong>: status, body, headers.
+        </div>
+      </div>
+      <div class="quote mt anim fx-right">Swagger te permite <strong>describir, producir, consumir y visualizar</strong> APIs. Como dev, es la herramienta que tenés que conocer sí o sí.</div>
+      <p class="small mt anim fx-right"><strong>Recursos:</strong> <code>swagger.io/tools/swagger-editor</code> · <code>github.com/OAI/OpenAPI-Specification</code></p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     22 · APIs PÚBLICAS + DEMO FETCH EN VIVO
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Para practicar</div>
+  <h2 class="stitle anim">APIs públicas + demo en vivo 🔥</h2>
+  <p class="lead anim">Para practicar sin necesitar credenciales ni infraestructura. Y abajo, hagamos una <strong>petición real</strong> contra una API pública desde este mismo deck.</p>
+  <div class="grid g4">
+    <div class="card anim">
+      <div class="icon">⭐</div>
+      <div class="ct">Star Wars API</div>
+      <div class="cd">Personajes, planetas, naves del universo SW.</div>
+      <p class="small mt"><code>swapi.dev</code></p>
+    </div>
+    <div class="card anim">
+      <div class="icon">🦸</div>
+      <div class="ct">Marvel Comics API</div>
+      <div class="cd">Personajes, comics, series del universo Marvel.</div>
+      <p class="small mt"><code>developer.marvel.com</code></p>
+    </div>
+    <div class="card anim">
+      <div class="icon">🌍</div>
+      <div class="ct">REST Countries</div>
+      <div class="cd">Información de países: idioma, moneda, población.</div>
+      <p class="small mt"><code>restcountries.com</code></p>
+    </div>
+    <div class="card anim">
+      <div class="icon">📋</div>
+      <div class="ct">JSON Placeholder</div>
+      <div class="cd">API <em>fake</em> para testing y prototipado.</div>
+      <p class="small mt"><code>jsonplaceholder.typicode.com</code></p>
+    </div>
+  </div>
+
+  <div class="demo-box anim">
+    <div class="ct" style="margin-bottom:8px">🔴 Demo en vivo · GET request</div>
+    <div class="demo-row">
+      <span class="status-badge s2xx" style="margin:0">GET</span>
+      <input class="demo-input" id="demoUrl" value="https://jsonplaceholder.typicode.com/users/1" />
+      <button class="demo-btn" id="demoBtn">▶ Enviar request</button>
+    </div>
+    <div class="demo-status" id="demoStatus"></div>
+    <pre class="demo-out" id="demoOut">// Hacé click en "Enviar request" para ver la respuesta JSON real.
+// La petición sale desde tu navegador hacia el servidor de jsonplaceholder.</pre>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     23 · POSTMAN + CURL
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Herramientas</div>
+  <h2 class="stitle anim">Postman y curl</h2>
+  <div class="two-col">
+    <div class="col">
+      <h3 class="sub anim fx-left">📮 Postman</h3>
+      <p class="lead anim fx-left">Plataforma para <strong>diseñar, probar y depurar APIs</strong> con interfaz gráfica. REST, SOAP, GraphQL.</p>
+      <ul class="list">
+        <li class="anim fx-left">Construir requests sin escribir código.</li>
+        <li class="anim fx-left">Visualizar JSON, XML y otros formatos.</li>
+        <li class="anim fx-left">Organizar requests en <strong>colecciones</strong>.</li>
+        <li class="anim fx-left">Documentar, automatizar y colaborar en equipo.</li>
+      </ul>
+      <div class="quote mt anim fx-left">Cuando arrancás con una API nueva, lo primero que hacés es <strong>pegarle desde Postman</strong>. Headers, cuerpo, status, latencia. Es como un microscopio para HTTP.</div>
+    </div>
+    <div class="col">
+      <h3 class="sub anim fx-right">⌨ curl</h3>
+      <p class="lead anim fx-right">Librería e intérprete de comandos para transferir datos por URL. Soporta HTTP, HTTPS, FTP, SCP, etc.</p>
+      <ul class="list">
+        <li class="anim fx-right">Multiplataforma.</li>
+        <li class="anim fx-right">Útil para <strong>scripts y automatización</strong>.</li>
+        <li class="anim fx-right">Simula acciones de un navegador.</li>
+        <li class="anim fx-right"><code>libcurl</code> se usa desde +30 lenguajes.</li>
+      </ul>
+      <span class="code-tab anim fx-right">terminal</span>
+      <pre class="anim fx-right"><span class="g">curl</span> <span class="o">--location</span> <span class="o">--request</span> <span class="o">GET</span> \
+  <span class="v">'https://restcountries.com/v3.1/name/argentina'</span></pre>
+      <p class="small mt anim fx-right">💡 Tip: desde Postman podés exportar el comando <code>curl</code> equivalente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     24 · HELLO WORLD con typewriter
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow anim">Práctica</div>
+  <h2 class="stitle anim">Ejercicio: Hello World API con Node.js</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead anim fx-left">Vamos a construir una <strong>API mínima</strong> con Node.js para entender en concreto cómo se levanta un servidor HTTP.</p>
+      <h3 class="sub anim fx-left">Pasos</h3>
+      <ol class="list" style="padding-left:5px">
+        <li class="anim fx-left"><strong>1.</strong> Abrí VSCode y verificá tener <strong>Node.js</strong> instalado (<code>node -v</code>).</li>
+        <li class="anim fx-left"><strong>2.</strong> Creá una carpeta <code>API_Hello_World</code>.</li>
+        <li class="anim fx-left"><strong>3.</strong> Abrila en VSCode.</li>
+        <li class="anim fx-left"><strong>4.</strong> Creá un archivo <code>index.js</code>.</li>
+        <li class="anim fx-left"><strong>5.</strong> Pegá el código de la derecha →</li>
+        <li class="anim fx-left"><strong>6.</strong> Abrí terminal en VSCode.</li>
+        <li class="anim fx-left"><strong>7.</strong> Posicionate en la carpeta del proyecto.</li>
+        <li class="anim fx-left"><strong>8.</strong> Ejecutá: <code style="color:#86efac">node index.js</code></li>
+        <li class="anim fx-left"><strong>9.</strong> Abrí <code>http://127.0.0.1:3000/</code> en el navegador.</li>
+      </ol>
+      <div class="quote mt anim fx-left">Si todo va bien, vas a ver: <strong style="color:#86efac">"Hello World DDS!!!"</strong> en el navegador. Bienvenidos a su primer backend.</div>
+    </div>
+    <div class="col">
+      <button class="tw-btn anim fx-right" id="twBtn">⌨ Escribir código</button>
+      <span class="code-tab anim fx-right">index.js</span>
+      <pre class="anim fx-right tw-pre" id="twPre"></pre>
+      <h3 class="sub mt anim fx-right">¿Qué hace cada línea?</h3>
+      <ul class="list" style="font-size:.85rem">
+        <li class="anim fx-right"><code>require('http')</code> → carga el módulo nativo de Node.</li>
+        <li class="anim fx-right"><code>createServer(cb)</code> → la función se ejecuta en cada request.</li>
+        <li class="anim fx-right"><code>res.statusCode = 200</code> → el status de la respuesta.</li>
+        <li class="anim fx-right"><code>res.end(...)</code> → envía el cuerpo y cierra la respuesta.</li>
+        <li class="anim fx-right"><code>server.listen(...)</code> → empieza a escuchar el puerto.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     25 · CIERRE
+════════════════════════════════════════════════════════════════ -->
+<section class="slide center">
+  <div class="eyebrow anim">Cierre</div>
+  <h2 class="stitle anim">Lo que nos llevamos hoy</h2>
+  <div class="grid g3">
+    <div class="card anim" style="border-color:rgba(86,224,255,.25)">
+      <div class="ct accent-cyan">🏛 Arquitectura</div>
+      <div class="cd">Monolito: simple y acoplado. Microservicios: distribuido, autónomo, complejo de operar pero escalable. <strong>Adecuá la arquitectura al problema.</strong></div>
+    </div>
+    <div class="card anim" style="border-color:rgba(34,197,94,.25)">
+      <div class="ct accent-green">🌐 REST + HTTP</div>
+      <div class="cd">REST es un estilo arquitectónico con 5 principios. HTTP es el protocolo. Request + Response es el contrato.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(167,139,250,.25)">
+      <div class="ct accent-violet">📐 Diseño</div>
+      <div class="cd">Sustantivos en plural, verbos HTTP correctos, códigos de estado consistentes, versionado y paginación. <strong>El diseño es comunicación.</strong></div>
+    </div>
+    <div class="card anim" style="border-color:rgba(245,158,11,.25)">
+      <div class="ct accent-amber">📄 Documentación</div>
+      <div class="cd">Swagger / OpenAPI: estándar para describir APIs. Postman para probarlas. curl para automatizar.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(244,114,182,.25)">
+      <div class="ct accent-pink">⚡ Práctica</div>
+      <div class="cd">Levantamos un servidor HTTP en Node.js con menos de 15 líneas. Ese es el corazón de toda API que vayas a construir.</div>
+    </div>
+    <div class="card anim" style="border-color:rgba(77,163,255,.25)">
+      <div class="ct accent-blue">🧠 Mentalidad</div>
+      <div class="cd">Antes de codear: <strong>pensá la arquitectura</strong>. Antes de la herramienta: <strong>entendé el concepto</strong>.</div>
+    </div>
+  </div>
+  <div class="footer-note anim">Recursos: MDN — HTTP · swagger.io · postman.com · curl.se · restcountries.com · swapi.dev · jsonplaceholder.typicode.com</div>
+</section>
+
+</div><!-- /deck -->
+
+<div id="hint">
+  <kbd>←</kbd><kbd>→</kbd> navegá · <kbd>espacio</kbd> avanzar · <kbd>Home</kbd>/<kbd>End</kbd> extremos
+</div>
+<div id="nav">
+  <button id="prev" title="Anterior">◀</button>
+  <div id="num">1 / 25</div>
+  <button id="next" title="Siguiente">▶</button>
+</div>
+
+<script>
+/* ──────────────────────────────────────────────────────────
+   1) PARTÍCULAS de portada
+   ────────────────────────────────────────────────────────── */
+(function generateParticles(){
+  const host = document.getElementById('particles');
+  if (!host) return;
+  const N = 28;
+  for (let i = 0; i < N; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle' + (i % 3 === 0 ? ' p2' : i % 3 === 1 ? ' p3' : '');
+    p.style.setProperty('--x', (Math.random() * 100) + '%');
+    p.style.setProperty('--dur', (6 + Math.random() * 8) + 's');
+    p.style.setProperty('--del', (Math.random() * 8) + 's');
+    p.style.width = p.style.height = (3 + Math.random() * 4) + 'px';
+    host.appendChild(p);
+  }
+})();
+
+/* ──────────────────────────────────────────────────────────
+   2) NAVEGACIÓN + STAGGER REVEAL
+   ────────────────────────────────────────────────────────── */
+const slides = [...document.querySelectorAll('.slide')];
+let i = 0;
+const num = document.getElementById('num');
+const progress = document.getElementById('progress');
+
+function fireStagger(slide) {
+  // Limpiar todas las animaciones previas en todos los slides
+  document.querySelectorAll('.anim.in').forEach(el => el.classList.remove('in'));
+  // Disparar stagger en el slide activo
+  const els = slide.querySelectorAll('.anim');
+  els.forEach((el, idx) => {
+    setTimeout(() => el.classList.add('in'), 80 + idx * 55);
+  });
+}
+
+function show(n) {
+  slides.forEach((s, idx) => {
+    s.classList.remove('active', 'out');
+    if (idx < n) s.classList.add('out');
+    if (idx === n) {
+      s.classList.add('active');
+      s.scrollTop = 0;
+    }
+  });
+  i = n;
+  num.textContent = `${i + 1} / ${slides.length}`;
+  progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+  fireStagger(slides[n]);
+  // Triggers específicos por slide
+  onSlideEnter(n);
+}
+
+document.getElementById('prev').onclick = () => show((i - 1 + slides.length) % slides.length);
+document.getElementById('next').onclick = () => show((i + 1) % slides.length);
+
+window.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  if (e.key === 'ArrowRight') show((i + 1) % slides.length);
+  if (e.key === 'ArrowLeft')  show((i - 1 + slides.length) % slides.length);
+  if (e.key === ' ' && !e.shiftKey) {
+    const slide = slides[i];
+    const atBottom = slide.scrollTop + slide.clientHeight >= slide.scrollHeight - 4;
+    if (atBottom) {
+      e.preventDefault();
+      show((i + 1) % slides.length);
+    }
+  }
+  if (e.key === 'Home') show(0);
+  if (e.key === 'End')  show(slides.length - 1);
+});
+
+// Inicial: disparar stagger del primer slide
+fireStagger(slides[0]);
+
+/* ──────────────────────────────────────────────────────────
+   3) MORPH monolito ↔ microservicios
+   ────────────────────────────────────────────────────────── */
+(function morph(){
+  const btn = document.getElementById('morphToggle');
+  const stMono = document.getElementById('stateMono');
+  const stMicro = document.getElementById('stateMicro');
+  if (!btn) return;
+  let micro = false;
+  btn.addEventListener('click', () => {
+    micro = !micro;
+    stMono.dataset.hidden = micro;
+    stMicro.dataset.hidden = !micro;
+    btn.textContent = micro ? '◀ Volver al monolito' : '▶ Romper el monolito';
+  });
+})();
+
+/* ──────────────────────────────────────────────────────────
+   4) AÑO 2000 counter
+   ────────────────────────────────────────────────────────── */
+function animateYear() {
+  const el = document.getElementById('yearCounter');
+  if (!el) return;
+  let start = 1980;
+  const target = 2000;
+  const step = () => {
+    if (start >= target) { el.textContent = target; return; }
+    start += 1;
+    el.textContent = start;
+    requestAnimationFrame(step);
+  };
+  el.textContent = start;
+  requestAnimationFrame(step);
+}
+
+/* ──────────────────────────────────────────────────────────
+   5) SLOT MACHINE códigos HTTP
+   ────────────────────────────────────────────────────────── */
+const HTTP_CODES = [
+  { code: 200, msg: 'OK · Operación exitosa', color: 'var(--green)', glow: 'rgba(34,197,94,.5)' },
+  { code: 201, msg: 'CREATED · Recurso creado', color: 'var(--green)', glow: 'rgba(34,197,94,.5)' },
+  { code: 204, msg: 'NO CONTENT · Sin cuerpo', color: 'var(--green)', glow: 'rgba(34,197,94,.5)' },
+  { code: 301, msg: 'MOVED · Redirección permanente', color: 'var(--cyan)', glow: 'rgba(86,224,255,.5)' },
+  { code: 304, msg: 'NOT MODIFIED · Usá tu cache', color: 'var(--cyan)', glow: 'rgba(86,224,255,.5)' },
+  { code: 400, msg: 'BAD REQUEST · Mandaste cualquiera', color: 'var(--amber)', glow: 'rgba(245,158,11,.5)' },
+  { code: 401, msg: 'UNAUTHORIZED · ¿Quién sos?', color: 'var(--amber)', glow: 'rgba(245,158,11,.5)' },
+  { code: 403, msg: 'FORBIDDEN · No tenés permiso', color: 'var(--amber)', glow: 'rgba(245,158,11,.5)' },
+  { code: 404, msg: 'NOT FOUND · No existe', color: 'var(--amber)', glow: 'rgba(245,158,11,.5)' },
+  { code: 418, msg: "I'M A TEAPOT · Soy una tetera 🫖", color: 'var(--amber)', glow: 'rgba(245,158,11,.5)' },
+  { code: 500, msg: 'INTERNAL ERROR · Se rompió el servidor', color: 'var(--red)', glow: 'rgba(239,68,68,.5)' },
+  { code: 502, msg: 'BAD GATEWAY · El upstream falló', color: 'var(--red)', glow: 'rgba(239,68,68,.5)' },
+  { code: 503, msg: 'SERVICE UNAVAILABLE · Caído', color: 'var(--red)', glow: 'rgba(239,68,68,.5)' },
+];
+function spinSlot() {
+  const code = document.getElementById('slotCode');
+  const msg  = document.getElementById('slotMsg');
+  if (!code) return;
+  let ticks = 0;
+  const totalTicks = 18;
+  const interval = setInterval(() => {
+    const r = HTTP_CODES[Math.floor(Math.random() * HTTP_CODES.length)];
+    code.textContent = r.code;
+    code.style.color = r.color;
+    code.style.textShadow = '0 0 14px ' + r.glow;
+    msg.textContent = r.msg;
+    ticks++;
+    if (ticks >= totalTicks) clearInterval(interval);
+  }, 60);
+}
+document.getElementById('slotBtn')?.addEventListener('click', spinSlot);
+
+/* ──────────────────────────────────────────────────────────
+   6) DEMO FETCH EN VIVO
+   ────────────────────────────────────────────────────────── */
+async function liveFetch() {
+  const url = document.getElementById('demoUrl').value.trim();
+  const out = document.getElementById('demoOut');
+  const status = document.getElementById('demoStatus');
+  const btn = document.getElementById('demoBtn');
+  if (!url) return;
+  btn.disabled = true;
+  btn.textContent = '⏳ Enviando...';
+  status.innerHTML = '<span style="color:var(--muted)">📡 Conectando con el servidor...</span>';
+  out.textContent = '';
+  const t0 = performance.now();
+  try {
+    const r = await fetch(url);
+    const t1 = performance.now();
+    const ms = Math.round(t1 - t0);
+    const ct = r.headers.get('content-type') || '';
+    let body;
+    if (ct.includes('application/json')) {
+      const data = await r.json();
+      body = JSON.stringify(data, null, 2);
+    } else {
+      body = await r.text();
+    }
+    const cls = r.status < 300 ? 's2xx' : r.status < 400 ? 's3xx' : r.status < 500 ? 's4xx' : 's5xx';
+    status.innerHTML =
+      `<span class="status-badge ${cls}">${r.status}</span>` +
+      `<span style="color:var(--txt)">${r.statusText || ''}</span>` +
+      `<span style="color:var(--muted)">·</span>` +
+      `<span style="color:var(--cyan)">${ms} ms</span>` +
+      `<span style="color:var(--muted)">·</span>` +
+      `<span style="color:var(--violet)">${ct.split(';')[0]}</span>`;
+    out.textContent = body.length > 4000 ? body.slice(0, 4000) + '\n\n... (truncado)' : body;
+  } catch (e) {
+    status.innerHTML = '<span class="status-badge s5xx">ERROR</span><span style="color:var(--red)">' + e.message + '</span>';
+    out.textContent = '✗ Falló la petición. Posibles causas: CORS, URL inválida, sin conexión, o el servidor no responde.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '▶ Enviar request';
+  }
+}
+document.getElementById('demoBtn')?.addEventListener('click', liveFetch);
+document.getElementById('demoUrl')?.addEventListener('keydown', e => { if (e.key === 'Enter') liveFetch(); });
+
+/* ──────────────────────────────────────────────────────────
+   7) TYPEWRITER Hello World
+   ────────────────────────────────────────────────────────── */
+const HELLO_CODE = `const http = require('http');
+
+const hostname = '127.0.0.1';
+const port = 3000;
+
+const server = http.createServer((req, res) => {
+  res.statusCode = 200;
+  res.setHeader('Content-Type', 'text/plain');
+  res.end('Hello World DDS!!!');
+});
+
+server.listen(port, hostname, () => {
+  console.log(\`Server running at http://\${hostname}:\${port}/\`);
+});`;
+
+let twTimer = null;
+function highlightHelloLine(line) {
+  // tokens muy básicos para el ejemplo
+  return line
+    .replace(/(const|require|listen|setHeader|createServer)/g, '<span class="k">$1</span>')
+    .replace(/('[^']*')/g, '<span class="v">$1</span>')
+    .replace(/(`[^`]*`)/g, '<span class="v">$1</span>')
+    .replace(/(\b\d+\b)/g, '<span class="v">$1</span>')
+    .replace(/(http|hostname|port|server|res|req|console)/g, '<span class="g">$1</span>');
+}
+function typewriter() {
+  const pre = document.getElementById('twPre');
+  if (!pre) return;
+  if (twTimer) { clearTimeout(twTimer); twTimer = null; }
+  pre.classList.add('tw-cursor');
+  let idx = 0;
+  function tick() {
+    idx++;
+    const partial = HELLO_CODE.slice(0, idx);
+    // Aplicar highlight muy simple por línea
+    const lines = partial.split('\n').map(highlightHelloLine).join('\n');
+    pre.innerHTML = lines;
+    if (idx < HELLO_CODE.length) {
+      twTimer = setTimeout(tick, 18);
+    } else {
+      pre.classList.remove('tw-cursor');
+    }
+  }
+  tick();
+}
+document.getElementById('twBtn')?.addEventListener('click', typewriter);
+
+/* ──────────────────────────────────────────────────────────
+   8) Triggers por slide (cuando se entra)
+   ────────────────────────────────────────────────────────── */
+function onSlideEnter(n) {
+  // Slide 10 (0-indexed 9) → counter año
+  const slide = slides[n];
+  if (slide.querySelector('#yearCounter')) {
+    setTimeout(animateYear, 300);
+  }
+  // Slide 18 → spin slot (auto al entrar)
+  if (slide.querySelector('#slotCode')) {
+    setTimeout(spinSlot, 400);
+  }
+  // Slide 24 → reset typewriter target con código completo plano (por si volvió)
+  if (slide.querySelector('#twPre')) {
+    const pre = document.getElementById('twPre');
+    pre.innerHTML = HELLO_CODE.split('\n').map(highlightHelloLine).join('\n');
+    pre.classList.remove('tw-cursor');
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · Clase 12/13 — Arquitectura Backend & Express</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d18; --surf:#0f1829; --surf2:#172035; --bd:rgba(255,255,255,.07);
+  --acc:#3b82f6; --acc2:#22d3ee; --acc3:#f59e0b;
+  --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --txt:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --c-tag:#7ee787; --c-attr:#79c0ff; --c-val:#ffa657;
+  --c-cmt:#8b949e; --c-str:#a5d6ff; --c-kw:#ff7b72;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden;height:100vh}
+
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .4s ease;z-index:100}
+
+#deck{width:100vw;height:100vh;position:relative;overflow:hidden}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;
+  padding:46px 66px;
+  opacity:0;transform:translateX(56px);
+  transition:opacity .48s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;
+}
+.slide > *{width:100%;max-width:900px}
+.slide.cover > *{max-width:none;width:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-56px)}
+
+#nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(15,24,41,.85);backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:50px;padding:10px 20px;z-index:50}
+#nav button{background:none;border:none;color:var(--txt);font-size:1.1rem;cursor:pointer;padding:4px 10px;border-radius:20px;transition:background .2s}
+#nav button:hover{background:var(--surf2)}
+#snum{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:54px;text-align:center}
+
+/* COVER */
+.cover{background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(59,130,246,.12) 0%,transparent 70%)}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(59,130,246,.12) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+.cover-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc2);margin-bottom:24px}
+.cover-h1{font-size:clamp(3rem,7vw,5rem);font-weight:800;background:linear-gradient(135deg,#e2e8f0,#93c5fd,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.05;margin-bottom:20px}
+.cover-sub{font-size:1.1rem;color:var(--muted);margin-bottom:32px;max-width:600px;line-height:1.6}
+.cover-meta{font-family:var(--mono);font-size:10px;color:#334155;text-transform:uppercase;letter-spacing:2px}
+.cover-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+
+/* TYPOGRAPHY */
+.eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc);margin-bottom:14px}
+.stitle{font-size:clamp(1.6rem,3vw,2.5rem);font-weight:800;margin-bottom:28px;position:relative;padding-bottom:14px}
+.stitle::after{content:'';position:absolute;bottom:0;left:0;width:44px;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+
+/* CARDS */
+.grid{display:grid;gap:16px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.ci{font-size:1.6rem;margin-bottom:10px}
+.ct{font-size:.9rem;font-weight:700;margin-bottom:6px;color:var(--txt)}
+.cd{font-family:var(--sans);font-size:.78rem;color:var(--muted);line-height:1.55}
+
+/* PILLS */
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.3)}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+
+/* CODE */
+.code-file{font-family:var(--mono);font-size:.7rem;color:var(--muted);background:var(--surf2);border:1px solid var(--bd);border-bottom:none;padding:6px 14px;border-radius:8px 8px 0 0;display:inline-block}
+pre.cb{background:#0d1117;border:1px solid var(--bd);border-radius:0 8px 8px 8px;padding:18px;font-family:var(--mono);font-size:.78rem;line-height:1.85;color:#c9d1d9;overflow:auto;tab-size:2}
+pre.cb .k{color:var(--c-kw)} pre.cb .s{color:var(--c-str)} pre.cb .c{color:var(--c-cmt)}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .fn{color:#d2a8ff} pre.cb .hl{background:rgba(59,130,246,.12);display:block;margin:0 -18px;padding:0 18px}
+
+/* LAYOUT */
+.two-col{display:flex;gap:32px;width:100%;align-items:flex-start}
+.col{flex:1} .col-sm{width:280px;flex-shrink:0} .col-md{width:340px;flex-shrink:0}
+
+/* AGENDA */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.agenda-list li{display:flex;align-items:center;gap:14px;font-size:1rem;color:var(--txt);padding:12px 16px;background:var(--surf);border:1px solid var(--bd);border-radius:10px}
+.anum{font-family:var(--mono);font-size:.75rem;color:var(--acc);font-weight:700;min-width:24px}
+
+/* COMPARISON TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.comp-table th{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--bd);text-align:left}
+.comp-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+.comp-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* HTTP TABLE */
+.http-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.http-table th{background:var(--surf2);font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:9px 14px;text-align:left}
+.http-table td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04)}
+.http-table .mget{color:#6ee7b7} .http-table .mpost{color:#93c5fd}
+.http-table .mput{color:#fcd34d} .http-table .mpatch{color:var(--c-val)}
+.http-table .mdel{color:#fca5a5}
+
+/* STATUS CODES */
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sc-card{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:12px 14px}
+.sc-code{font-family:var(--mono);font-size:1.1rem;font-weight:700;margin-bottom:4px}
+.sc-200{color:var(--green)} .sc-201{color:#34d399} .sc-400{color:var(--pa)} 
+.sc-401{color:var(--c-val)} .sc-404{color:var(--acc3)} .sc-500{color:var(--red)}
+.sc-desc{font-size:.75rem;color:var(--muted)}
+
+/* REQUEST/RESPONSE DIAGRAM */
+.req-diagram{display:flex;align-items:center;justify-content:center;gap:0;width:100%;padding:16px 0}
+.rd-box{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:16px 20px;text-align:center;min-width:130px}
+.rd-label{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:6px}
+.rd-icon{font-size:2rem;margin-bottom:4px}
+.rd-name{font-weight:700;font-size:.85rem}
+.rd-arrow{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0 8px}
+.rd-line{height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:100%;position:relative}
+.rd-line-rev{background:linear-gradient(90deg,var(--acc2),var(--acc))}
+.rd-line-label{font-family:var(--mono);font-size:.62rem;color:var(--acc2)}
+.pkt{position:relative;width:10px;height:10px;background:var(--acc2);border-radius:50%;animation:pktRight 2.2s ease-in-out infinite}
+.pkt-l{background:var(--acc);animation:pktLeft 2.2s ease-in-out infinite .4s}
+
+/* ARCHITECTURE DIAGRAM */
+.arch-boxes{display:flex;gap:12px;align-items:stretch;width:100%}
+.arch-box{flex:1;background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:14px 16px}
+.arch-box-title{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:10px}
+.arch-vs{display:flex;align-items:center;justify-content:center;padding:0 8px}
+.arch-vs span{font-family:var(--mono);font-size:.7rem;color:var(--muted);background:var(--surf2);border:1px solid var(--bd);border-radius:20px;padding:6px 10px}
+.arch-item{font-size:.78rem;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04);display:flex;align-items:center;gap:6px}
+.arch-item:last-child{border-bottom:none}
+.arch-item .dot{width:6px;height:6px;border-radius:50%;background:var(--acc);flex-shrink:0}
+.dot-green{background:var(--green) !important}
+
+/* URL ANATOMY */
+.url-anatomy{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:20px 24px;font-family:var(--mono);font-size:.88rem;position:relative}
+.url-part{position:relative;cursor:default}
+.url-part:hover .url-tooltip{opacity:1;transform:translateY(-4px)}
+.url-tooltip{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:var(--surf2);border:1px solid var(--bd);border-radius:6px;padding:4px 8px;font-size:.65rem;white-space:nowrap;opacity:0;transition:.2s;pointer-events:none;z-index:10}
+.u-scheme{color:var(--c-kw)} .u-host{color:var(--c-str)} .u-port{color:var(--acc3)}
+.u-path{color:var(--c-tag)} .u-qs{color:var(--c-attr)} .u-frag{color:var(--c-val)}
+
+/* REST PRINCIPLES */
+.rest-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%}
+.rest-card{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:12px;text-align:center}
+.rest-icon{font-size:1.4rem;margin-bottom:6px}
+.rest-title{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:1px;color:var(--acc2);margin-bottom:4px}
+.rest-desc{font-size:.7rem;color:var(--muted);line-height:1.4}
+
+/* EXPRESS STACK */
+.stack-layers{display:flex;flex-direction:column;gap:8px;width:100%}
+.stack-layer{border-radius:10px;padding:12px 18px;display:flex;align-items:center;gap:14px}
+.sl-front{background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.2)}
+.sl-express{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2)}
+.sl-orm{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.2)}
+.sl-db{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2)}
+.sl-icon{font-size:1.4rem;min-width:32px;text-align:center}
+.sl-name{font-weight:700;font-size:.9rem;min-width:120px}
+.sl-desc{font-size:.78rem;color:var(--muted)}
+
+/* SEM GRID */
+.sem-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+pre.cb.sem-bad{border-left:3px solid var(--red)}
+pre.cb.sem-ok{border-left:3px solid var(--green)}
+.sem-label{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:4px}
+.sem-label.bad{color:var(--red)} .sem-label.ok{color:var(--green)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes pktRight{0%{left:-5%;opacity:0}8%{opacity:1}92%{opacity:1}100%{left:105%;opacity:0}}
+@keyframes pktLeft{0%{right:-5%;opacity:0}8%{opacity:1}92%{opacity:1}100%{right:105%;opacity:0}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.slide.active .eyebrow{animation:fadeUp .30s ease both}
+.slide.active .stitle{animation:fadeUp .36s ease both .06s}
+.slide.active .card{animation:fadeUp .38s ease both}
+.slide.active .card:nth-child(2){animation-delay:.09s}
+.slide.active .card:nth-child(3){animation-delay:.17s}
+.slide.active .card:nth-child(4){animation-delay:.25s}
+.slide.active pre.cb{animation:fadeIn .5s ease both .12s}
+.slide.active .ani-1{animation:fadeUp .38s ease both .05s}
+.slide.active .ani-2{animation:fadeUp .38s ease both .14s}
+.slide.active .ani-3{animation:fadeUp .38s ease both .23s}
+.slide.active .ani-4{animation:fadeUp .38s ease both .32s}
+.slide.active .ani-5{animation:fadeUp .38s ease both .41s}
+.slide.active .rest-card{animation:fadeUp .38s ease both}
+.slide.active .rest-card:nth-child(2){animation-delay:.07s}
+.slide.active .rest-card:nth-child(3){animation-delay:.14s}
+.slide.active .rest-card:nth-child(4){animation-delay:.21s}
+.slide.active .rest-card:nth-child(5){animation-delay:.28s}
+.slide.active .stack-layer{animation:fadeUp .38s ease both}
+.slide.active .stack-layer:nth-child(2){animation-delay:.1s}
+.slide.active .stack-layer:nth-child(3){animation-delay:.2s}
+.slide.active .stack-layer:nth-child(4){animation-delay:.3s}
+
+.tag-pg{color:var(--green)} .tag-pa{color:#fcd34d} .tag-pc{color:#67e8f9}
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+
+<div id="deck">
+
+<!-- ══════════════════════════════════ SLIDE 0 — PORTADA ══════════════════════════════════ -->
+<div class="slide cover" data-i="0">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · Clases 12 &amp; 13</div>
+  <h1 class="cover-h1">Arquitectura Backend<br>&amp; Express</h1>
+  <p class="cover-sub">APIs REST · Microservicios · Node.js + Express · Nuestro primer servidor web</p>
+  <div class="cover-pills">
+    <span class="pill pb">HTTP</span>
+    <span class="pill pc">REST</span>
+    <span class="pill pg">Express</span>
+    <span class="pill pp">Swagger</span>
+    <span class="pill pa">Node.js</span>
+  </div>
+  <div class="cover-meta">UTN FRC · DDS · 2025 · Javier</div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 1 — AGENDA ══════════════════════════════════ -->
+<div class="slide" data-i="1">
+  <div class="eyebrow">00 · Agenda</div>
+  <h2 class="stitle">¿Qué vemos hoy?</h2>
+  <ul class="agenda-list" style="max-width:640px">
+    <li><span class="anum">01</span> Arquitecturas: monolítica vs microservicios</li>
+    <li><span class="anum">02</span> ¿Qué es una API? REST y sus principios</li>
+    <li><span class="anum">03</span> HTTP: verbos, URLs, request &amp; response</li>
+    <li><span class="anum">04</span> Códigos de estado y buenas prácticas</li>
+    <li><span class="anum">05</span> Swagger / OpenAPI: documentar APIs</li>
+    <li><span class="anum">06</span> Express: nuestro primer servidor en Node.js</li>
+    <li><span class="anum">07</span> Demo: API REST de clientes con Express + Sequelize</li>
+  </ul>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 2 — ARQUITECTURA ══════════════════════════════════ -->
+<div class="slide" data-i="2">
+  <div class="eyebrow">01 · Arquitecturas</div>
+  <h2 class="stitle">¿Cómo organizamos el software?</h2>
+  <div class="arch-boxes ani-1">
+    <div class="arch-box">
+      <div class="arch-box-title" style="color:var(--acc)">🧱 Monolítica</div>
+      <div class="arch-item"><span class="dot"></span>Todo en un único despliegue</div>
+      <div class="arch-item"><span class="dot"></span>Componentes fuertemente acoplados</div>
+      <div class="arch-item"><span class="dot dot-green"></span>Fácil de desarrollar al inicio</div>
+      <div class="arch-item"><span class="dot dot-green"></span>Despliegue muy sencillo</div>
+      <div class="arch-item"><span class="dot dot-green"></span>Costo de desarrollo bajo</div>
+      <div style="margin-top:10px">
+        <span class="pill pb">nuestro foco ahora</span>
+      </div>
+    </div>
+    <div class="arch-vs"><span>VS</span></div>
+    <div class="arch-box">
+      <div class="arch-box-title" style="color:var(--acc2)">⚡ Microservicios</div>
+      <div class="arch-item"><span class="dot" style="background:var(--acc2)"></span>Servicios independientes y autónomos</div>
+      <div class="arch-item"><span class="dot" style="background:var(--acc2)"></span>Cada uno con su propia API HTTP</div>
+      <div class="arch-item"><span class="dot dot-green"></span>Agilidad: cada servicio se despliega solo</div>
+      <div class="arch-item"><span class="dot dot-green"></span>Diversidad: podés mezclar lenguajes</div>
+      <div class="arch-item"><span class="dot dot-green"></span>Escalabilidad independiente</div>
+    </div>
+  </div>
+  <p style="font-size:.78rem;color:var(--muted);margin-top:16px;font-family:var(--mono)">💡 Una buena arquitectura es como los cimientos de un edificio: si fallan, todo falla.</p>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 3 — QUÉ ES UNA API ══════════════════════════════════ -->
+<div class="slide" data-i="3">
+  <div class="eyebrow">02 · APIs</div>
+  <h2 class="stitle">¿Qué es una API?</h2>
+  <div class="two-col">
+    <div class="col">
+      <p style="margin-bottom:16px;line-height:1.7;font-size:.9rem">
+        <strong>API</strong> = Application Programming Interface.<br>
+        Es la <strong style="color:var(--acc2)">interfaz pública</strong> de un componente que permite comunicarse con él. En el contexto web, expone funcionalidad a través del protocolo <strong>HTTP</strong>.
+      </p>
+      <div class="grid g2" style="margin-bottom:16px">
+        <div class="card ani-1">
+          <div class="ci">🔌</div>
+          <div class="ct">Consumidor</div>
+          <div class="cd">Ve solo endpoints (URLs). El idioma es HTTP.</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ci">🏭</div>
+          <div class="ct">Proveedor</div>
+          <div class="cd">Controla la implementación interna. Puede cambiarse sin avisar.</div>
+        </div>
+      </div>
+      <p style="font-size:.8rem;color:var(--muted)">Propósito: <strong style="color:var(--txt)">intercambiar datos</strong> entre sistemas distintos.</p>
+    </div>
+    <div class="col-sm">
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Ejemplos cotidianos</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card" style="padding:10px 14px"><span style="font-size:.82rem">🗺️ Google Maps en otra app</span></div>
+        <div class="card" style="padding:10px 14px"><span style="font-size:.82rem">▶️ Videos de YouTube embebidos</span></div>
+        <div class="card" style="padding:10px 14px"><span style="font-size:.82rem">🔑 Login con Google/GitHub</span></div>
+        <div class="card" style="padding:10px 14px"><span style="font-size:.82rem">⛅ Clima en buscadores</span></div>
+        <div class="card" style="padding:10px 14px"><span style="font-size:.82rem">🤖 Chatbots automáticos 24hs</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 4 — REST ══════════════════════════════════ -->
+<div class="slide" data-i="4">
+  <div class="eyebrow">02 · APIs</div>
+  <h2 class="stitle">REST: el estilo arquitectónico</h2>
+  <p style="font-size:.85rem;color:var(--muted);margin-bottom:22px">Roy Fielding, año 2000 — estilo basado en HTTP que impone condiciones sobre cómo debe funcionar una API.</p>
+  <div class="rest-grid ani-1">
+    <div class="rest-card">
+      <div class="rest-icon">⬅️➡️</div>
+      <div class="rest-title">Cliente / Servidor</div>
+      <div class="rest-desc">Responsabilidades separadas. El cliente no sabe cómo funciona el servidor.</div>
+    </div>
+    <div class="rest-card">
+      <div class="rest-icon">🧩</div>
+      <div class="rest-title">Sin Estado</div>
+      <div class="rest-desc">Cada petición es independiente. El servidor no recuerda la anterior.</div>
+    </div>
+    <div class="rest-card">
+      <div class="rest-icon">⚡</div>
+      <div class="rest-title">Caché</div>
+      <div class="rest-desc">Las respuestas pueden cachearse para reducir carga y mejorar performance.</div>
+    </div>
+    <div class="rest-card">
+      <div class="rest-icon">🏛️</div>
+      <div class="rest-title">Capas</div>
+      <div class="rest-desc">Varias capas en el servidor: seguridad, lógica, base de datos...</div>
+    </div>
+    <div class="rest-card">
+      <div class="rest-icon">🔗</div>
+      <div class="rest-title">Interfaz Uniforme</div>
+      <div class="rest-desc">Cada recurso tiene una única dirección (URI).</div>
+    </div>
+  </div>
+  <div style="margin-top:18px;display:flex;gap:12px;flex-wrap:wrap">
+    <span class="pill pg">Escalabilidad</span>
+    <span class="pill pb">Flexibilidad</span>
+    <span class="pill pc">Independencia tecnológica</span>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 5 — HTTP + URL ══════════════════════════════════ -->
+<div class="slide" data-i="5">
+  <div class="eyebrow">03 · HTTP</div>
+  <h2 class="stitle">Anatomía de una URL</h2>
+  <div class="url-anatomy ani-1">
+    <span class="url-part u-scheme">https<span class="url-tooltip">Esquema / protocolo</span></span><!--
+    -->://<!--
+    --><span class="url-part u-host">localhost<span class="url-tooltip">Host (IP o nombre)</span></span><!--
+    -->:<span class="url-part u-port">3000<span class="url-tooltip">Puerto (80 por defecto)</span></span><!--
+    --><span class="url-part u-path">/api/clientes<span class="url-tooltip">Path (recurso)</span></span><!--
+    -->?<span class="url-part u-qs">ciudad=Cordoba&amp;activo=true<span class="url-tooltip">Query String (filtros)</span></span>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;margin-bottom:20px" class="ani-2">
+    <span class="pill" style="background:rgba(255,123,114,.12);color:var(--c-kw);border:1px solid rgba(255,123,114,.3)">https:// → Esquema</span>
+    <span class="pill" style="background:rgba(165,214,255,.1);color:var(--c-str);border:1px solid rgba(165,214,255,.2)">localhost → Host</span>
+    <span class="pill pa">:3000 → Puerto</span>
+    <span class="pill" style="background:rgba(126,231,135,.1);color:var(--c-tag);border:1px solid rgba(126,231,135,.2)">/api/clientes → Path</span>
+    <span class="pill" style="background:rgba(121,192,255,.1);color:var(--c-attr);border:1px solid rgba(121,192,255,.2)">?ciudad=... → Query</span>
+  </div>
+
+  <!-- Req/Res diagram -->
+  <div class="req-diagram ani-3">
+    <div class="rd-box">
+      <div class="rd-icon">💻</div>
+      <div class="rd-label">Cliente</div>
+      <div class="rd-name">Browser / Postman</div>
+    </div>
+    <div class="rd-arrow">
+      <div style="font-size:.65rem;font-family:var(--mono);color:var(--acc2);margin-bottom:2px">REQUEST →</div>
+      <div style="height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:100%;border-radius:2px;position:relative;overflow:hidden">
+        <span style="position:absolute;top:-4px;left:0;width:10px;height:10px;background:var(--acc2);border-radius:50%;animation:pktRight 2s ease-in-out infinite"></span>
+      </div>
+      <div style="height:2px;background:linear-gradient(90deg,var(--acc2),var(--acc));width:100%;border-radius:2px;margin-top:8px;position:relative;overflow:hidden">
+        <span style="position:absolute;top:-4px;right:0;width:10px;height:10px;background:var(--acc);border-radius:50%;animation:pktLeft 2s ease-in-out infinite .5s"></span>
+      </div>
+      <div style="font-size:.65rem;font-family:var(--mono);color:var(--acc);margin-top:2px">← RESPONSE</div>
+    </div>
+    <div class="rd-box" style="border-color:rgba(59,130,246,.3)">
+      <div class="rd-icon">🖥️</div>
+      <div class="rd-label">Servidor</div>
+      <div class="rd-name">Express / Node.js</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 6 — VERBOS HTTP ══════════════════════════════════ -->
+<div class="slide" data-i="6">
+  <div class="eyebrow">03 · HTTP</div>
+  <h2 class="stitle">Verbos HTTP y buenas prácticas REST</h2>
+  <div class="two-col">
+    <div class="col ani-1">
+      <table class="http-table" style="border-radius:10px;overflow:hidden;border:1px solid var(--bd)">
+        <tr><th>Verbo</th><th>CRUD</th><th>Ejemplo</th></tr>
+        <tr><td class="mget">GET</td><td>Leer</td><td style="font-family:var(--mono);font-size:.72rem">/api/clientes</td></tr>
+        <tr><td class="mpost">POST</td><td>Crear</td><td style="font-family:var(--mono);font-size:.72rem">/api/clientes</td></tr>
+        <tr><td class="mput">PUT</td><td>Reemplazar</td><td style="font-family:var(--mono);font-size:.72rem">/api/clientes/5</td></tr>
+        <tr><td class="mpatch">PATCH</td><td>Actualizar parcial</td><td style="font-family:var(--mono);font-size:.72rem">/api/clientes/5</td></tr>
+        <tr><td class="mdel">DELETE</td><td>Eliminar</td><td style="font-family:var(--mono);font-size:.72rem">/api/clientes/5</td></tr>
+      </table>
+    </div>
+    <div class="col ani-2">
+      <p style="font-size:.8rem;font-weight:700;margin-bottom:10px;color:var(--acc2)">✅ Reglas de oro REST</p>
+      <div style="display:flex;flex-direction:column;gap:7px;font-size:.8rem">
+        <div class="card" style="padding:9px 13px">🏷️ <strong>Sustantivos, no verbos</strong> → <code style="font-family:var(--mono);color:var(--green)">/clientes</code> no <code style="font-family:var(--mono);color:var(--red)">/getClientes</code></div>
+        <div class="card" style="padding:9px 13px">📝 <strong>Plurales</strong> → <code style="font-family:var(--mono);color:var(--green)">/clientes</code> no <code style="font-family:var(--mono);color:var(--red)">/cliente</code></div>
+        <div class="card" style="padding:9px 13px">🔡 <strong>spinal-case</strong> → <code style="font-family:var(--mono);color:var(--green)">/business-units</code></div>
+        <div class="card" style="padding:9px 13px">📄 <strong>JSON</strong> como formato de respuesta</div>
+        <div class="card" style="padding:9px 13px">📦 <strong>Paginación</strong> → <code style="font-family:var(--mono);font-size:.72rem;color:var(--acc)">/clientes?limit=25&amp;offset=0</code></div>
+        <div class="card" style="padding:9px 13px">🔢 <strong>Versiones</strong> → <code style="font-family:var(--mono);color:var(--acc2)">/v1/clientes</code></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 7 — CÓDIGOS HTTP ══════════════════════════════════ -->
+<div class="slide" data-i="7">
+  <div class="eyebrow">03 · HTTP</div>
+  <h2 class="stitle">Códigos de estado HTTP</h2>
+  <p style="font-size:.82rem;color:var(--muted);margin-bottom:20px">Comunican el <strong style="color:var(--txt)">resultado</strong> de cada operación. Usá el código correcto, no siempre 200.</p>
+  <div class="status-grid ani-1">
+    <div class="sc-card">
+      <div class="sc-code sc-200">200 OK</div>
+      <div class="sc-desc">Operación exitosa (GET, PUT, PATCH)</div>
+    </div>
+    <div class="sc-card ani-2">
+      <div class="sc-code sc-201">201 Created</div>
+      <div class="sc-desc">Recurso creado (POST)</div>
+    </div>
+    <div class="sc-card ani-3">
+      <div class="sc-code sc-400" style="color:var(--acc3)">204 No Content</div>
+      <div class="sc-desc">Éxito sin cuerpo en respuesta (DELETE)</div>
+    </div>
+    <div class="sc-card ani-4">
+      <div class="sc-code sc-400">400 Bad Request</div>
+      <div class="sc-desc">Error de validación del cliente</div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-code sc-401">401 Unauthorized</div>
+      <div class="sc-desc">No autenticado</div>
+    </div>
+    <div class="sc-card">
+      <div class="sc-code sc-404">404 Not Found</div>
+      <div class="sc-desc">Recurso no existe</div>
+    </div>
+  </div>
+  <div style="margin-top:14px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;padding:10px 16px;font-size:.8rem">
+    ⚠️ <strong style="color:var(--red)">500 Internal Server Error</strong> — nunca lanzar explícitamente; ocurre si el sistema falla inesperadamente
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 8 — SWAGGER ══════════════════════════════════ -->
+<div class="slide" data-i="8">
+  <div class="eyebrow">04 · Documentación</div>
+  <h2 class="stitle">Swagger / OpenAPI</h2>
+  <div class="two-col">
+    <div class="col">
+      <p style="font-size:.88rem;line-height:1.7;margin-bottom:18px">
+        Especificación abierta para <strong style="color:var(--acc2)">definir, describir y documentar</strong> APIs REST. 
+        Hoy conocida como <strong>OpenAPI Specification</strong>, mantenida por la Linux Foundation.
+      </p>
+      <div class="grid g2">
+        <div class="card ani-1">
+          <div class="ci">👔</div>
+          <div class="ct">Tomadores de decisión</div>
+          <div class="cd">Evalúan si la API resuelve su necesidad de negocio (PO, CTO)</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ci">👩‍💻</div>
+          <div class="ct">Usuarios / Devs</div>
+          <div class="cd">Integran la API. Necesitan documentación clara y ejemplos listos</div>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">
+        <span class="pill pb">swagger.io/tools/swagger-editor</span>
+        <span class="pill pc">petstore.swagger.io</span>
+      </div>
+    </div>
+    <div class="col-sm ani-3">
+      <div class="code-file">📄 swagger.yaml (fragmento)</div>
+      <pre class="cb"><span class="c"># OpenAPI 3.0</span>
+<span class="a">openapi</span>: <span class="s">"3.0.0"</span>
+<span class="a">info</span>:
+  <span class="a">title</span>: <span class="s">API Clientes DDS</span>
+  <span class="a">version</span>: <span class="s">"1.0"</span>
+<span class="a">paths</span>:
+  <span class="t">/api/clientes</span>:
+    <span class="k">get</span>:
+      <span class="a">summary</span>: <span class="s">Listar clientes</span>
+      <span class="a">responses</span>:
+        <span class="v">'200'</span>:
+          <span class="a">description</span>: <span class="s">OK</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 9 — QUÉ ES EXPRESS ══════════════════════════════════ -->
+<div class="slide" data-i="9">
+  <div class="eyebrow">05 · Express</div>
+  <h2 class="stitle">Express: nuestro framework web</h2>
+  <div class="two-col">
+    <div class="col">
+      <p style="font-size:.88rem;line-height:1.7;margin-bottom:18px">
+        Framework <strong style="color:var(--acc2)">minimalista y flexible</strong> para Node.js. 
+        Nos permite crear servidores web y APIs de forma rápida y sencilla.<br>
+        <strong style="color:var(--acc3)">Unopinionated</strong>: no nos impone arquitectura, nosotros decidimos.
+      </p>
+      <div class="grid g2">
+        <div class="card ani-1">
+          <div class="ci">🛣️</div>
+          <div class="ct">Enrutamiento</div>
+          <div class="cd">API flexible para definir rutas y responder a solicitudes HTTP</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ci">🔧</div>
+          <div class="ct">Middleware</div>
+          <div class="cd">Funciones que procesan request/response en cadena</div>
+        </div>
+        <div class="card ani-3">
+          <div class="ci">🗄️</div>
+          <div class="ct">Integración DB</div>
+          <div class="cd">Compatible con Sequelize, MongoDB y cualquier ORM/ODM</div>
+        </div>
+        <div class="card ani-4">
+          <div class="ci">📦</div>
+          <div class="ct">Ecosistema npm</div>
+          <div class="cd">Miles de paquetes complementarios disponibles</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm ani-1" style="margin-top:0">
+      <div class="code-file">📄 instalar</div>
+      <pre class="cb"><span class="c"># instalación local</span>
+<span class="k">npm</span> install <span class="s">express</span></pre>
+      <div style="margin-top:14px">
+      <div class="code-file">📄 index.js</div>
+      <pre class="cb"><span class="k">import</span> express <span class="k">from</span> <span class="s">'express'</span>;
+<span class="k">const</span> app = <span class="fn">express</span>();
+<span class="k">const</span> port = <span class="v">3000</span>;
+
+app.<span class="fn">get</span>(<span class="s">'/'</span>, (req, res) => {
+  res.<span class="fn">send</span>(<span class="s">'Hola DDS!'</span>);
+});
+
+app.<span class="fn">listen</span>(port, () => {
+  console.<span class="fn">log</span>(<span class="s">`Puerto ${port}`</span>);
+});</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 10 — ENRUTAMIENTO ══════════════════════════════════ -->
+<div class="slide" data-i="10">
+  <div class="eyebrow">05 · Express</div>
+  <h2 class="stitle">Enrutamiento: la sintaxis clave</h2>
+  <div class="two-col">
+    <div class="col ani-1">
+      <div style="background:var(--surf2);border:1px solid var(--bd);border-radius:10px;padding:16px;margin-bottom:14px">
+        <p style="font-family:var(--mono);font-size:.8rem;color:var(--acc2);margin-bottom:8px">Sintaxis general</p>
+        <code style="font-family:var(--mono);font-size:.9rem">app.<span style="color:var(--c-kw)">METHOD</span>(<span style="color:var(--c-str)">PATH</span>, <span style="color:var(--c-val)">HANDLER</span>)</code>
+      </div>
+      <div class="code-file">📄 clientes.routes.js</div>
+      <pre class="cb"><span class="c">// GET  → listar todos</span>
+app.<span class="fn">get</span>(<span class="s">'/api/clientes'</span>, (req, res) => {
+  res.<span class="fn">json</span>(clientes);
+});
+
+<span class="c">// GET  → obtener uno por ID</span>
+app.<span class="fn">get</span>(<span class="s">'/api/clientes/:id'</span>, (req, res) => {
+  <span class="k">const</span> id = req.params.<span class="a">id</span>;
+  res.<span class="fn">json</span>({ id });
+});
+
+<span class="c">// POST → crear nuevo</span>
+app.<span class="fn">post</span>(<span class="s">'/api/clientes'</span>, (req, res) => {
+  <span class="k">const</span> data = req.<span class="a">body</span>;
+  res.<span class="fn">status</span>(<span class="v">201</span>).<span class="fn">json</span>(data);
+});
+
+<span class="c">// DELETE → eliminar</span>
+app.<span class="fn">delete</span>(<span class="s">'/api/clientes/:id'</span>, (req, res) => {
+  res.<span class="fn">status</span>(<span class="v">204</span>).<span class="fn">send</span>();
+});</pre>
+    </div>
+    <div class="col-sm ani-2">
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Parámetros del request</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card" style="padding:11px 14px">
+          <div style="font-family:var(--mono);font-size:.75rem;color:var(--acc2);margin-bottom:3px">req.params</div>
+          <div style="font-size:.75rem;color:var(--muted)">/clientes/<strong style="color:var(--c-val)">:id</strong> → <code style="font-family:var(--mono)">req.params.id</code></div>
+        </div>
+        <div class="card" style="padding:11px 14px">
+          <div style="font-family:var(--mono);font-size:.75rem;color:var(--acc2);margin-bottom:3px">req.query</div>
+          <div style="font-size:.75rem;color:var(--muted)">/clientes?ciudad=<strong style="color:var(--c-str)">Cordoba</strong> → <code style="font-family:var(--mono)">req.query.ciudad</code></div>
+        </div>
+        <div class="card" style="padding:11px 14px">
+          <div style="font-family:var(--mono);font-size:.75rem;color:var(--acc2);margin-bottom:3px">req.body</div>
+          <div style="font-size:.75rem;color:var(--muted)">JSON del cuerpo del POST/PUT</div>
+        </div>
+        <div class="card" style="padding:11px 14px">
+          <div style="font-family:var(--mono);font-size:.75rem;color:var(--acc2);margin-bottom:3px">req.headers</div>
+          <div style="font-size:.75rem;color:var(--muted)">Authorization, Content-Type...</div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px;background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:8px;font-size:.75rem">
+        💡 <code style="font-family:var(--mono)">app.use()</code> responde a <strong>todos</strong> los verbos
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 11 — RESPUESTAS ══════════════════════════════════ -->
+<div class="slide" data-i="11">
+  <div class="eyebrow">05 · Express</div>
+  <h2 class="stitle">Respondiendo las peticiones</h2>
+  <div class="two-col">
+    <div class="col ani-1">
+      <div class="code-file">📄 Métodos del objeto response</div>
+      <pre class="cb"><span class="c">// Enviar texto o HTML</span>
+res.<span class="fn">send</span>(<span class="s">'&lt;p&gt;hola&lt;/p&gt;'</span>);
+
+<span class="c">// Enviar JSON (Content-Type correcto)</span>
+res.<span class="fn">json</span>({ nombre: <span class="s">'Ana'</span> });
+
+<span class="c">// Status + JSON encadenado</span>
+res.<span class="fn">status</span>(<span class="v">201</span>).<span class="fn">json</span>({ <span class="a">id</span>: <span class="v">5</span>, nombre: <span class="s">'Ana'</span> });
+
+<span class="c">// Solo código de estado</span>
+res.<span class="fn">sendStatus</span>(<span class="v">404</span>); <span class="c">// "Not Found"</span>
+
+<span class="c">// Redirigir</span>
+res.<span class="fn">redirect</span>(<span class="s">'/nueva-ruta'</span>);
+
+<span class="c">// 204 No Content (delete exitoso)</span>
+res.<span class="fn">status</span>(<span class="v">204</span>).<span class="fn">send</span>();</pre>
+    </div>
+    <div class="col-sm ani-2">
+      <p style="font-size:.78rem;font-weight:700;margin-bottom:12px;color:var(--acc2)">Patrón habitual en una Web API</p>
+      <div class="code-file">📄 patron</div>
+      <pre class="cb" style="font-size:.72rem"><span class="k">try</span> {
+  <span class="k">const</span> clientes = <span class="k">await</span>
+    Cliente.<span class="fn">findAll</span>();
+
+  res.<span class="fn">status</span>(<span class="v">200</span>)
+    .<span class="fn">json</span>(clientes);
+
+} <span class="k">catch</span> (err) {
+  res.<span class="fn">status</span>(<span class="v">500</span>).<span class="fn">json</span>({
+    <span class="a">error</span>: err.message
+  });
+}</pre>
+      <div style="margin-top:12px;padding:10px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;font-size:.75rem">
+        ✅ <strong>Siempre</strong> usar try/catch y retornar el código de estado correcto
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 12 — STACK COMPLETO ══════════════════════════════════ -->
+<div class="slide" data-i="12">
+  <div class="eyebrow">06 · Integración</div>
+  <h2 class="stitle">Nuestro stack fullstack hoy</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="stack-layers">
+        <div class="stack-layer sl-front">
+          <div class="sl-icon">🌐</div>
+          <div class="sl-name" style="color:#67e8f9">Frontend</div>
+          <div class="sl-desc">HTML + CSS + JavaScript · fetch() · DOM</div>
+        </div>
+        <div class="stack-layer sl-express">
+          <div class="sl-icon">⚡</div>
+          <div class="sl-name" style="color:#93c5fd">Express (Web API)</div>
+          <div class="sl-desc">Rutas REST · Middleware · req/res</div>
+        </div>
+        <div class="stack-layer sl-orm">
+          <div class="sl-icon">🔷</div>
+          <div class="sl-name" style="color:#c4b5fd">Sequelize (ORM)</div>
+          <div class="sl-desc">Modelos · findAll · create · update</div>
+        </div>
+        <div class="stack-layer sl-db">
+          <div class="sl-icon">🗄️</div>
+          <div class="sl-name" style="color:#6ee7b7">SQLite</div>
+          <div class="sl-desc">Base de datos relacional · archivo local</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-sm ani-1">
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Flujo de un GET /api/clientes</p>
+      <div style="display:flex;flex-direction:column;gap:6px;font-size:.78rem">
+        <div style="padding:8px 12px;background:rgba(34,211,238,.08);border-left:3px solid var(--acc2);border-radius:0 6px 6px 0">1️⃣ Browser hace <code style="font-family:var(--mono)">fetch('/api/clientes')</code></div>
+        <div style="padding:8px 12px;background:rgba(59,130,246,.08);border-left:3px solid var(--acc);border-radius:0 6px 6px 0">2️⃣ Express recibe la petición GET</div>
+        <div style="padding:8px 12px;background:rgba(59,130,246,.08);border-left:3px solid var(--acc);border-radius:0 6px 6px 0">3️⃣ Handler llama <code style="font-family:var(--mono)">Cliente.findAll()</code></div>
+        <div style="padding:8px 12px;background:rgba(167,139,250,.08);border-left:3px solid var(--purple);border-radius:0 6px 6px 0">4️⃣ Sequelize ejecuta SQL en SQLite</div>
+        <div style="padding:8px 12px;background:rgba(16,185,129,.08);border-left:3px solid var(--green);border-radius:0 6px 6px 0">5️⃣ Datos vuelven como JSON al browser</div>
+      </div>
+      <div style="margin-top:14px;font-size:.72rem;color:var(--muted);font-family:var(--mono)">→ Demo en vivo a continuación 🚀</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 13 — DEMO PREVIEW ══════════════════════════════════ -->
+<div class="slide" data-i="13">
+  <div class="eyebrow">07 · Demo</div>
+  <h2 class="stitle">Demo: API de Clientes</h2>
+  <div class="two-col">
+    <div class="col ani-1">
+      <p style="font-size:.85rem;color:var(--muted);margin-bottom:16px">Vamos a construir una Web API REST con Express + Sequelize + SQLite y un frontend HTML que la consuma.</p>
+      <div class="code-file">📄 estructura del proyecto</div>
+      <pre class="cb" style="font-size:.75rem">proyecto-clientes/
+├── <span class="t">server/</span>
+│   ├── <span class="a">db.js</span>          <span class="c"># Sequelize + SQLite</span>
+│   ├── <span class="a">models/</span>
+│   │   └── <span class="a">Cliente.js</span>  <span class="c"># Modelo ORM</span>
+│   ├── <span class="a">routes/</span>
+│   │   └── <span class="a">clientes.js</span> <span class="c"># GET /api/clientes</span>
+│   └── <span class="a">index.js</span>       <span class="c"># Express app</span>
+└── <span class="t">client/</span>
+    └── <span class="a">index.html</span>     <span class="c"># Tabla + fetch()</span></pre>
+    </div>
+    <div class="col-sm ani-2">
+      <p style="font-size:.75rem;color:var(--muted);margin-bottom:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:1px">Endpoints que construimos</p>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="card" style="padding:10px 14px;border-left:3px solid var(--green)">
+          <span class="pill pg" style="font-size:.65rem">GET</span>
+          <code style="font-family:var(--mono);font-size:.78rem;margin-left:8px">/api/clientes</code>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Listar todos</div>
+        </div>
+        <div class="card" style="padding:10px 14px;border-left:3px solid var(--green)">
+          <span class="pill pg" style="font-size:.65rem">GET</span>
+          <code style="font-family:var(--mono);font-size:.78rem;margin-left:8px">/api/clientes/:id</code>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Obtener uno</div>
+        </div>
+        <div class="card" style="padding:10px 14px;border-left:3px solid var(--acc)">
+          <span class="pill pb" style="font-size:.65rem">POST</span>
+          <code style="font-family:var(--mono);font-size:.78rem;margin-left:8px">/api/clientes</code>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Crear cliente</div>
+        </div>
+        <div class="card" style="padding:10px 14px;border-left:3px solid var(--red)">
+          <span class="pill pr" style="font-size:.65rem">DELETE</span>
+          <code style="font-family:var(--mono);font-size:.78rem;margin-left:8px">/api/clientes/:id</code>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:3px">Eliminar</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════ SLIDE 14 — CIERRE ══════════════════════════════════ -->
+<div class="slide cover" data-i="14">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">Recursos &amp; Próxima clase</div>
+  <h1 class="cover-h1" style="font-size:3.5rem">¿Preguntas?</h1>
+  <div class="cover-pills">
+    <span class="pill pb">expressjs.com/es</span>
+    <span class="pill pc">swagger.io/tools/swagger-editor</span>
+    <span class="pill pg">petstore.swagger.io</span>
+    <span class="pill pa">jsonplaceholder.typicode.com</span>
+  </div>
+  <p class="cover-sub">Próxima clase: <strong>CRUD completo + Postman + estructura MVC</strong></p>
+  <div class="cover-meta">Demo y ejercicio disponibles en el repositorio · UTN FRC · DDS · 2025</div>
+</div>
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <button id="bp">←</button>
+  <span id="snum">1 / 15</span>
+  <button id="bn">→</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+const bar = document.getElementById('progress');
+const num = document.getElementById('snum');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  num.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+}
+
+document.getElementById('bn').onclick = () => goto(cur + 1);
+document.getElementById('bp').onclick = () => goto(cur - 1);
+document.addEventListener('keydown', e => {
+  if (['ArrowRight','ArrowDown',' '].includes(e.key)) { e.preventDefault(); goto(cur + 1); }
+  if (['ArrowLeft','ArrowUp'].includes(e.key))         { e.preventDefault(); goto(cur - 1); }
+});
+let tx = 0;
+document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+document.addEventListener('touchend',   e => {
+  const d = tx - e.changedTouches[0].clientX;
+  if (Math.abs(d) > 50) goto(d > 0 ? cur + 1 : cur - 1);
+});
+goto(0);
+</script>
+</body>
+</html>
