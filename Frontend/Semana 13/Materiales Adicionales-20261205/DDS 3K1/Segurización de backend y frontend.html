@@ -1,0 +1,616 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Segurización Frontend + Backend con Tokens</title>
+  <style>
+    :root{
+      --bg:#0b1020; --panel:#121a33; --ink:#f7f9ff; --muted:#b7c0d8;
+      --accent:#50d1ff; --accent2:#9b7cff; --ok:#52d273; --warn:#ffd166; --bad:#ff6b6b;
+      --line:rgba(255,255,255,.14);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:linear-gradient(135deg,#070b16,#111936 55%,#1a1040);color:var(--ink);overflow:hidden}
+    .deck{height:100vh;width:100vw;position:relative}
+    .slide{position:absolute;inset:0;padding:58px 72px 70px;display:none;overflow:hidden}
+    .slide.active{display:flex;flex-direction:column;justify-content:center;gap:24px}
+    h1{font-size:58px;line-height:1.02;margin:0;letter-spacing:-1.8px}
+    h2{font-size:42px;line-height:1.08;margin:0 0 10px;letter-spacing:-.8px}
+    h3{font-size:26px;margin:0 0 8px;color:var(--accent)}
+    p,li{font-size:22px;line-height:1.38;color:var(--muted)}
+    ul{margin:0;padding-left:28px}
+    .eyebrow{font-size:17px;text-transform:uppercase;letter-spacing:2px;color:var(--accent);font-weight:800}
+    .subtitle{font-size:28px;color:var(--muted);max-width:980px}
+    .grid{display:grid;gap:22px}
+    .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+    .card{background:rgba(18,26,51,.78);border:1px solid var(--line);border-radius:24px;padding:26px;box-shadow:0 18px 45px rgba(0,0,0,.22)}
+    .card strong{color:var(--ink)}
+    .pill{display:inline-block;border:1px solid var(--line);padding:8px 13px;border-radius:999px;color:var(--ink);background:rgba(255,255,255,.07);font-size:16px;margin:5px 6px 0 0}
+    .flow{display:flex;align-items:center;gap:14px;justify-content:center;margin-top:10px}
+    .node{min-width:170px;text-align:center;border-radius:20px;border:1px solid var(--line);padding:20px;background:rgba(255,255,255,.08);font-size:21px}
+    .arrow{font-size:36px;color:var(--accent)}
+    .code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#071021;border:1px solid var(--line);border-radius:18px;padding:20px;font-size:18px;line-height:1.42;color:#d9e9ff;white-space:pre-wrap}
+    .check li::marker{color:var(--ok)}
+    .warn{color:var(--warn)} .bad{color:var(--bad)} .ok{color:var(--ok)}
+    table{width:100%;border-collapse:collapse;font-size:19px;background:rgba(255,255,255,.04);border-radius:18px;overflow:hidden}
+    th,td{padding:15px 16px;border-bottom:1px solid var(--line);text-align:left;color:var(--muted)}
+    th{color:var(--ink);background:rgba(255,255,255,.08)}
+    .footer{position:absolute;bottom:22px;left:72px;right:72px;display:flex;justify-content:space-between;color:#8792b2;font-size:14px}
+    .progress{position:absolute;left:0;right:0;bottom:0;height:5px;background:rgba(255,255,255,.08)}
+    .bar{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+    .big-number{font-size:54px;font-weight:900;color:var(--ink)}
+    .small{font-size:17px}.center{text-align:center}.max{max-width:1100px}
+    .kbd{font-family:monospace;border:1px solid var(--line);padding:2px 7px;border-radius:6px;background:rgba(255,255,255,.08)}
+    @media print{body{overflow:auto}.slide{display:flex!important;position:relative;height:100vh;page-break-after:always}.footer,.progress{display:none}}
+  </style>
+</head>
+<body>
+<div class="deck" id="deck">
+
+<section class="slide active">
+  <div class="eyebrow">Desarrollo de Software · Clase práctica</div>
+  <h1>Segurización del Frontend y Backend con Tokens</h1>
+  <p class="subtitle">Autenticación con OpenID Connect / OAuth 2.0, autorización con JWT y roles, protección de rutas, CORS, Keycloak e integración segura entre React y Express.</p>
+  <div><span class="pill">Frontend</span><span class="pill">Backend</span><span class="pill">Keycloak</span><span class="pill">JWT</span><span class="pill">Roles</span></div>
+</section>
+
+<section class="slide">
+  <h2>Objetivo de la clase</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Resultado esperado</h3>
+      <p>Diseñar e implementar una integración segura entre frontend y backend, usando un proveedor de identidad, tokens y control de acceso por roles.</p>
+    </div>
+    <div class="card">
+      <h3>Lo llevamos a la práctica</h3>
+      <ul>
+        <li>Backend + frontend desde GitLab</li>
+        <li>Identity Provider con Keycloak en Docker</li>
+        <li>Protección de rutas y recursos</li>
+        <li>Pruebas con usuarios admin y read_only</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Diagnóstico: integrar no es solo “conectar”</h2>
+  <div class="grid g3">
+    <div class="card"><h3>UX y formularios</h3><p>Login, envío de datos, feedback de errores y transacciones seguras.</p></div>
+    <div class="card"><h3>Comunicación segura</h3><p>Tokens, CORS controlado, HTTPS, validación de origen y control de permisos.</p></div>
+    <div class="card"><h3>Operación</h3><p>Escalabilidad horizontal/vertical, balanceadores, monitoreo, auditoría y normativas.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Autenticación vs autorización</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Autenticación</h3>
+      <p>Verifica <strong>quién sos</strong>. Responde a la pregunta: “¿la identidad del usuario es válida?”.</p>
+      <p class="pill">Login</p><p class="pill">OIDC</p><p class="pill">Identity Provider</p>
+    </div>
+    <div class="card">
+      <h3>Autorización</h3>
+      <p>Verifica <strong>qué podés hacer</strong>. Responde a la pregunta: “¿este usuario puede acceder a este recurso?”.</p>
+      <p class="pill">Roles</p><p class="pill">Scopes</p><p class="pill">Permisos</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Arquitectura objetivo</h2>
+  <div class="flow">
+    <div class="node">Usuario</div><div class="arrow">→</div>
+    <div class="node">React Frontend</div><div class="arrow">→</div>
+    <div class="node">Keycloak</div><div class="arrow">→</div>
+    <div class="node">Express API</div><div class="arrow">→</div>
+    <div class="node">Recursos</div>
+  </div>
+  <div class="grid g3">
+    <div class="card"><h3>Frontend</h3><p>Inicia login, conserva sesión y envía el access token al backend.</p></div>
+    <div class="card"><h3>IdP</h3><p>Centraliza usuarios, clientes, roles y emisión de tokens.</p></div>
+    <div class="card"><h3>Backend</h3><p>Valida token, extrae roles y protege endpoints.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Flujo OIDC/OAuth recomendado</h2>
+  <div class="card">
+    <ol>
+      <li>El usuario accede a una ruta protegida.</li>
+      <li>El frontend redirige al login del proveedor de identidad.</li>
+      <li>Keycloak autentica al usuario y emite tokens.</li>
+      <li>El frontend llama a la API con <strong>Authorization: Bearer &lt;access_token&gt;</strong>.</li>
+      <li>El backend valida firma, expiración, issuer, audience y roles.</li>
+      <li>La API responde solo si el permiso corresponde.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Tokens: qué usar y para qué</h2>
+  <table>
+    <tr><th>Token</th><th>Uso</th><th>Recomendación</th></tr>
+    <tr><td>ID Token</td><td>Identidad del usuario autenticado</td><td>No usarlo para autorizar APIs.</td></tr>
+    <tr><td>Access Token</td><td>Acceso a recursos protegidos</td><td>Enviarlo al backend como Bearer token.</td></tr>
+    <tr><td>Refresh Token</td><td>Renovar sesión</td><td>Evitar exponerlo innecesariamente en el browser.</td></tr>
+    <tr><td>JWT</td><td>Token firmado con claims</td><td>Validar firma, expiración, issuer, audience y roles.</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Endpoint <em>well-known configuration</em> del IdP</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>¿Qué es?</h3>
+      <p>Es un endpoint estándar de OpenID Connect que publica la configuración del proveedor de identidad. Permite que el frontend y el backend descubran automáticamente cómo autenticarse, validar tokens y ubicar las claves públicas.</p>
+    </div>
+    <div class="card">
+      <h3>En Keycloak</h3>
+      <div class="code">http://localhost:8080/realms/&lt;realm&gt;/.well-known/openid-configuration</div>
+      <p class="small">En ambientes productivos debe exponerse por HTTPS y con el hostname oficial del IdP.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>¿Qué información expone?</h2>
+  <table>
+    <tr><th>Campo</th><th>Para qué sirve</th></tr>
+    <tr><td>issuer</td><td>Identifica al emisor del token. El backend debe validarlo.</td></tr>
+    <tr><td>authorization_endpoint</td><td>URL donde el frontend inicia el login.</td></tr>
+    <tr><td>token_endpoint</td><td>URL donde se intercambian códigos o credenciales por tokens.</td></tr>
+    <tr><td>userinfo_endpoint</td><td>URL para consultar datos del usuario autenticado.</td></tr>
+    <tr><td>jwks_uri</td><td>URL de claves públicas para validar la firma de JWT.</td></tr>
+    <tr><td>end_session_endpoint</td><td>URL usada para cerrar sesión en el IdP.</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Uso seguro del <em>well-known</em></h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Frontend</h3>
+      <ul class="check">
+        <li>Descubre endpoints de login y logout.</li>
+        <li>Obtiene metadatos del proveedor OIDC.</li>
+        <li>No valida por sí solo la autorización final.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Backend</h3>
+      <ul class="check">
+        <li>Valida que el issuer coincida con el esperado.</li>
+        <li>Usa jwks_uri para obtener claves públicas.</li>
+        <li>Valida firma, expiración, audience y roles.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>JWT de ejemplo: estructura</h2>
+  <div class="card">
+    <p>Un JWT tiene tres partes separadas por punto:</p>
+    <div class="code">HEADER.PAYLOAD.SIGNATURE</div>
+    <p class="small">El header y el payload están codificados en Base64URL. La firma permite verificar que el contenido no fue alterado, pero solo puede validarse con la clave correspondiente.</p>
+  </div>
+  <div class="code">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.
+eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiYWRtaW4iOnRydWUsImlhdCI6MTUxNjIzOTAyMn0.
+KMUFsIDTnFmyG3nMiGM6H9FNFUROf3wh7SmqJp-QV30</div>
+</section>
+
+<section class="slide">
+  <h2>JWT de ejemplo: contenido decodificado</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Header</h3>
+      <div class="code">{
+  "alg": "HS256",
+  "typ": "JWT"
+}</div>
+      <p class="small">Indica el algoritmo de firma y el tipo de token.</p>
+    </div>
+    <div class="card">
+      <h3>Payload</h3>
+      <div class="code">{
+  "sub": "1234567890",
+  "name": "John Doe",
+  "admin": true,
+  "iat": 1516239022
+}</div>
+      <p class="small">Contiene claims: identificador del sujeto, nombre, atributo admin y fecha de emisión.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Lectura de claims del token</h2>
+  <table>
+    <tr><th>Claim</th><th>Significado</th><th>Uso esperado</th></tr>
+    <tr><td>sub</td><td>Identificador único del usuario o sujeto.</td><td>Trazabilidad y asociación con la identidad.</td></tr>
+    <tr><td>name</td><td>Nombre descriptivo del usuario.</td><td>Mostrar información no sensible en UI.</td></tr>
+    <tr><td>admin</td><td>Atributo booleano del ejemplo.</td><td>No asumirlo válido sin verificar firma y reglas del backend.</td></tr>
+    <tr><td>iat</td><td>Issued at: fecha de emisión en formato Unix timestamp.</td><td>Control de antigüedad del token.</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Advertencias sobre este token</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 class="warn">Es un ejemplo</h3>
+      <p>El payload puede leerse sin clave secreta. Por eso nunca debe incluir contraseñas, PIN, secretos ni datos sensibles innecesarios.</p>
+    </div>
+    <div class="card">
+      <h3 class="warn">La firma no fue validada</h3>
+      <p>Sin la clave de firma no se puede confirmar que el token sea auténtico ni que no haya sido modificado.</p>
+    </div>
+    <div class="card">
+      <h3>HS256</h3>
+      <p>Usa una clave simétrica compartida. Quien firma y quien valida deben conocer el mismo secreto.</p>
+    </div>
+    <div class="card">
+      <h3>Keycloak típico</h3>
+      <p>En integraciones OIDC suele usarse firma asimétrica, por ejemplo RS256, validando contra las claves publicadas en jwks_uri.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Token por intención</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Idea</h3>
+      <p>Un token asociado a una acción puntual: vincular cuenta, cambiar PIN, confirmar operación o completar registro.</p>
+    </div>
+    <div class="card">
+      <h3>Buenas prácticas</h3>
+      <ul class="check">
+        <li>Vida útil corta.</li>
+        <li>Un solo uso cuando aplique.</li>
+        <li>Atado a usuario, intención, canal y contexto.</li>
+        <li>No reutilizable para otras operaciones.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Frontend: dependencias y responsabilidades</h2>
+  <div class="grid g3">
+    <div class="card"><h3>React</h3><p>Componentes, estado y ciclo de vida.</p></div>
+    <div class="card"><h3>React Hook Form</h3><p>Formularios, validación y control de errores.</p></div>
+    <div class="card"><h3>Axios</h3><p>Cliente HTTP para comunicarse con la API.</p></div>
+    <div class="card"><h3>React Bootstrap</h3><p>UI para formularios, botones y contenedores.</p></div>
+    <div class="card"><h3>React Keycloak/Web</h3><p>Estado de autenticación, token y roles.</p></div>
+    <div class="card"><h3>React Router DOM</h3><p>Navegación y rutas protegidas.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Frontend: rutas protegidas</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Rutas típicas</h3>
+      <ul>
+        <li>Pública</li>
+        <li>/login</li>
+        <li>/productos</li>
+        <li>/productos/nuevo</li>
+        <li>/productos/editar/:id</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Regla clave</h3>
+      <p>El frontend puede mejorar la experiencia ocultando pantallas, pero <strong>la seguridad real siempre debe estar en el backend</strong>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Frontend: manejo seguro del token</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Recomendado</h3>
+      <ul class="check">
+        <li>Usar Authorization Bearer en llamadas a la API.</li>
+        <li>Renovar tokens antes de expirar.</li>
+        <li>Centralizar interceptores HTTP.</li>
+        <li>Mostrar errores 401/403 claramente.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Evitar</h3>
+      <ul>
+        <li>Guardar tokens sensibles en localStorage si hay riesgo XSS.</li>
+        <li>Loguear tokens en consola.</li>
+        <li>Confiar permisos solo por lógica visual.</li>
+        <li>Enviar tokens por query string.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Ejemplo: llamada segura con Axios</h2>
+  <div class="code">axios.interceptors.request.use(async (config) => {
+  await keycloak.updateToken(30);
+  config.headers.Authorization = `Bearer ${keycloak.token}`;
+  return config;
+});</div>
+  <p class="small">La llamada al backend debe ir siempre con access token vigente. El backend decide si corresponde responder.</p>
+</section>
+
+<section class="slide">
+  <h2>Backend: responsabilidades de seguridad</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Validar token</h3><p>Firma, expiración, issuer, audience y algoritmo permitido.</p></div>
+    <div class="card"><h3>Autorizar por rol</h3><p>GET para read_only/admin; POST, PUT y DELETE solo para admin.</p></div>
+    <div class="card"><h3>Registrar eventos</h3><p>Auditar accesos, rechazos 401/403 y cambios sensibles.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Backend: protección de rutas</h2>
+  <table>
+    <tr><th>Método</th><th>Ruta ejemplo</th><th>Rol requerido</th><th>Resultado esperado</th></tr>
+    <tr><td>GET</td><td>/productos</td><td>read_only o admin</td><td>Consulta autorizada.</td></tr>
+    <tr><td>POST</td><td>/productos</td><td>admin</td><td>Alta autorizada.</td></tr>
+    <tr><td>PUT</td><td>/productos/:id</td><td>admin</td><td>Modificación autorizada.</td></tr>
+    <tr><td>DELETE</td><td>/productos/:id</td><td>admin</td><td>Baja autorizada.</td></tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>CORS: configuración segura</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 class="bad">Riesgo</h3>
+      <p>Permitir solicitudes desde todos los orígenes simplifica la demo, pero no es recomendable para producción.</p>
+    </div>
+    <div class="card">
+      <h3 class="ok">Recomendación</h3>
+      <ul class="check">
+        <li>Permitir solo dominios conocidos.</li>
+        <li>Restringir métodos y headers.</li>
+        <li>No mezclar credenciales con orígenes abiertos.</li>
+        <li>Diferenciar configuración por ambiente.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Errores comunes</h2>
+  <div class="grid g2">
+    <div class="card"><h3>401 Unauthorized</h3><p>Token ausente, inválido, vencido o mal enviado.</p></div>
+    <div class="card"><h3>403 Forbidden</h3><p>Usuario autenticado, pero sin el rol requerido.</p></div>
+    <div class="card"><h3>CORS bloqueado</h3><p>Origen, método o header no permitido por la API.</p></div>
+    <div class="card"><h3>Roles mal mapeados</h3><p>El token no contiene los roles esperados o el backend lee otra claim.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Ejemplos cotidianos: 401 vs 403 en redes sociales</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>401 Unauthorized</h3>
+      <p>La plataforma no puede confirmar quién sos o tu sesión ya no es válida.</p>
+      <ul>
+        <li>Intentás entrar a Instagram/X/Facebook y la sesión expiró.</li>
+        <li>La app te pide volver a iniciar sesión.</li>
+        <li>El token de acceso venció o fue revocado.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>403 Forbidden</h3>
+      <p>La plataforma sabe quién sos, pero no tenés permiso para esa acción o contenido.</p>
+      <ul>
+        <li>Intentás ver un perfil privado que no seguís.</li>
+        <li>Querés administrar una página o cuenta sin rol de admin.</li>
+        <li>Querés borrar una publicación que no te pertenece.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Casos de API: redes sociales</h2>
+  <table>
+    <tr><th>Situación</th><th>Código</th><th>Motivo</th><th>Qué debería hacer la app</th></tr>
+    <tr>
+      <td>Token vencido al cargar el feed</td>
+      <td>401</td>
+      <td>No se puede autenticar la sesión actual.</td>
+      <td>Renovar token o pedir login nuevamente.</td>
+    </tr>
+    <tr>
+      <td>Token inválido al consultar mensajes privados</td>
+      <td>401</td>
+      <td>La credencial no es válida o fue manipulada.</td>
+      <td>Cerrar sesión local y redirigir al login.</td>
+    </tr>
+    <tr>
+      <td>Usuario intenta ver una cuenta privada sin autorización</td>
+      <td>403</td>
+      <td>Está autenticado, pero no tiene permiso sobre ese recurso.</td>
+      <td>Mostrar mensaje de acceso restringido.</td>
+    </tr>
+    <tr>
+      <td>Usuario intenta publicar como administrador de una página</td>
+      <td>403</td>
+      <td>Está autenticado, pero no tiene rol suficiente.</td>
+      <td>Informar que requiere permisos de administrador.</td>
+    </tr>
+  </table>
+</section>
+
+<section class="slide">
+  <h2>Ejemplo de respuesta 401</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Request</h3>
+      <div class="code">GET /api/feed
+Authorization: Bearer token_vencido</div>
+    </div>
+    <div class="card">
+      <h3>Response</h3>
+      <div class="code">HTTP/1.1 401 Unauthorized
+{
+  "error": "unauthorized",
+  "message": "Token expirado o inválido"
+}</div>
+    </div>
+  </div>
+  <p class="small">En este caso el problema es de autenticación: la API no acepta la identidad presentada por el cliente.</p>
+</section>
+
+<section class="slide">
+  <h2>Ejemplo de respuesta 403</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Request</h3>
+      <div class="code">DELETE /api/posts/987
+Authorization: Bearer token_valido_usuario_lector</div>
+    </div>
+    <div class="card">
+      <h3>Response</h3>
+      <div class="code">HTTP/1.1 403 Forbidden
+{
+  "error": "forbidden",
+  "message": "No tenés permisos para eliminar esta publicación"
+}</div>
+    </div>
+  </div>
+  <p class="small">En este caso el usuario está autenticado, pero la API bloquea la acción por falta de autorización.</p>
+</section>
+
+<section class="slide">
+  <h2>Regla práctica para recordar</h2>
+  <div class="grid g2">
+    <div class="card center">
+      <div class="big-number">401</div>
+      <h3>¿Quién sos?</h3>
+      <p>Falta login, el token está vencido, es inválido o no se pudo validar.</p>
+    </div>
+    <div class="card center">
+      <div class="big-number">403</div>
+      <h3>¿Podés hacer esto?</h3>
+      <p>El usuario está identificado, pero no tiene permiso, rol o alcance suficiente.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Monitoreo, auditoría y normativas</h2>
+  <div class="grid g3">
+    <div class="card"><h3>Logs útiles</h3><p>login, logout, refresh, rechazos, cambios de rol y operaciones críticas.</p></div>
+    <div class="card"><h3>Métricas</h3><p>latencia, 401/403, errores CORS, expiraciones y disponibilidad del IdP.</p></div>
+    <div class="card"><h3>Privacidad</h3><p>No loguear tokens, secretos, PIN, contraseñas ni datos personales innecesarios.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Checklist de implementación</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Frontend</h3>
+      <ul class="check">
+        <li>Login OIDC integrado.</li>
+        <li>Rutas protegidas por autenticación y rol.</li>
+        <li>Interceptor Axios con Bearer token.</li>
+        <li>Manejo claro de 401/403.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Backend</h3>
+      <ul class="check">
+        <li>Middleware de validación de JWT.</li>
+        <li>Roles aplicados por método y recurso.</li>
+        <li>CORS restringido por ambiente.</li>
+        <li>Logs de auditoría sin datos sensibles.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Recomendaciones para producción</h2>
+  <div class="grid g2">
+    <div class="card">
+      <ul class="check">
+        <li>Usar HTTPS extremo a extremo.</li>
+        <li>Tokens de vida corta y refresh controlado.</li>
+        <li>Rotación de claves y secretos.</li>
+        <li>Principio de menor privilegio.</li>
+        <li>Separar roles técnicos de roles funcionales.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <ul class="check">
+        <li>No confiar en el frontend como frontera de seguridad.</li>
+        <li>Validar entrada de datos en backend.</li>
+        <li>Configurar CSP y mitigaciones XSS.</li>
+        <li>Versionar y revisar políticas CORS.</li>
+        <li>Probar escenarios negativos.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Plan de demo sugerido</h2>
+  <div class="card">
+    <ol>
+      <li>Levantar Keycloak en Docker.</li>
+      <li>Configurar realm, client, roles y usuarios.</li>
+      <li>Ejecutar frontend y backend.</li>
+      <li>Login como administrador: probar GET, POST, PUT, DELETE.</li>
+      <li>Login como lector: probar GET y verificar bloqueo en escritura.</li>
+      <li>Mostrar token decodificado y claims de roles.</li>
+      <li>Forzar errores 401, 403 y CORS para explicar diagnóstico.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="slide">
+  <h2>Cierre</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Qué integramos</h3>
+      <p>Frontend, backend e IdP con autenticación, autorización, tokens, roles, CORS y rutas protegidas.</p>
+    </div>
+    <div class="card">
+      <h3>Idea central</h3>
+      <p>El frontend guía la experiencia; el backend garantiza la seguridad. El token transporta identidad y permisos, pero siempre debe validarse.</p>
+    </div>
+  </div>
+  <p class="center">Usá <span class="kbd">←</span> <span class="kbd">→</span> para navegar · <span class="kbd">P</span> para imprimir/exportar a PDF</p>
+</section>
+
+<div class="footer"><span>Segurización Backend + Frontend</span><span id="count"></span></div>
+<div class="progress"><div class="bar" id="bar"></div></div>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let i=0;
+function show(n){
+  i=Math.max(0,Math.min(slides.length-1,n));
+  slides.forEach((s,idx)=>s.classList.toggle('active',idx===i));
+  document.getElementById('count').textContent=`${i+1} / ${slides.length}`;
+  document.getElementById('bar').style.width=`${((i+1)/slides.length)*100}%`;
+}
+document.addEventListener('keydown',e=>{
+  if(['ArrowRight','PageDown',' '].includes(e.key)) show(i+1);
+  if(['ArrowLeft','PageUp','Backspace'].includes(e.key)) show(i-1);
+  if(e.key.toLowerCase()==='p') window.print();
+});
+document.addEventListener('click',()=>show(i+1));
+show(0);
+</script>
+</body>
+</html>
