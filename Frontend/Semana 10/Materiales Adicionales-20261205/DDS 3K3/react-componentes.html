@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · React · Componentes, Props, Estado y Hooks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d18; --surf:#0f1829; --surf2:#172035; --bd:rgba(255,255,255,.07);
+  --acc:#3b82f6; --acc2:#22d3ee; --acc3:#f59e0b;
+  --green:#10b981; --red:#ef4444; --purple:#a78bfa;
+  --txt:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --c-tag:#7ee787; --c-attr:#79c0ff; --c-val:#ffa657;
+  --c-cmt:#8b949e; --c-str:#a5d6ff; --c-kw:#ff7b72;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden}
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .4s ease;z-index:100}
+#deck{width:100vw;height:100vh;position:relative;overflow:hidden}
+
+/* === SLIDE === Scroll vertical interno + centrado adaptativo === */
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;
+  padding:40px 60px 92px;
+  overflow-y:auto;
+  overflow-x:hidden;
+  opacity:0;transform:translateX(56px);
+  transition:opacity .48s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;
+  scroll-behavior:smooth;
+}
+.slide::before,.slide::after{content:'';flex:1 0 0;min-height:0}
+.slide > *{width:100%;max-width:900px;flex-shrink:0}
+.slide.cover > *{max-width:none;width:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-56px)}
+
+.slide::-webkit-scrollbar{width:8px}
+.slide::-webkit-scrollbar-track{background:transparent}
+.slide::-webkit-scrollbar-thumb{background:rgba(59,130,246,.25);border-radius:4px}
+.slide::-webkit-scrollbar-thumb:hover{background:rgba(59,130,246,.45)}
+.slide{scrollbar-width:thin;scrollbar-color:rgba(59,130,246,.3) transparent}
+
+#deck::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:80px;
+  background:linear-gradient(180deg,transparent,var(--bg) 75%);
+  pointer-events:none;z-index:40;
+}
+
+/* === RESPONSIVE para monitores 14" === */
+@media (max-height:900px), (max-width:1400px){
+  .slide{padding:28px 44px 84px}
+  .stitle{font-size:clamp(1.3rem,2.4vw,1.9rem);margin-bottom:18px;padding-bottom:10px}
+  .lead{font-size:.82rem;line-height:1.6;margin-bottom:14px}
+  .cover-h1{font-size:clamp(2.2rem,5vw,3.6rem);margin-bottom:16px}
+  .cover-sub{font-size:.95rem;margin-bottom:24px}
+  pre.cb{font-size:.7rem;line-height:1.7;padding:12px 14px}
+  .card{padding:12px 14px}
+  .ct{font-size:.82rem}
+  .cd{font-size:.72rem;line-height:1.5}
+  .ci{font-size:1.3rem;margin-bottom:6px}
+  .two-col{gap:20px}
+  .col-md{width:300px}
+  .grid{gap:11px}
+  .comp-table{font-size:.74rem}
+  .comp-table th{padding:6px 10px}
+  .comp-table td{padding:7px 10px}
+  .tree-box{font-size:.7rem;line-height:1.75;padding:12px 16px}
+  .agenda-list li{font-size:.86rem;padding:9px 14px}
+  .flow-box{padding:8px 11px;min-width:96px}
+  .flow-icon{font-size:1.05rem}
+  .flow-name{font-size:.68rem}
+  .quote{font-size:.76rem;padding:9px 12px}
+}
+@media (max-height:760px){
+  .slide{padding:22px 38px 80px}
+  .stitle{font-size:1.4rem;margin-bottom:14px}
+  pre.cb{font-size:.66rem;line-height:1.65}
+}
+
+#nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(15,24,41,.85);backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:50px;padding:10px 20px;z-index:50}
+#nav button{background:none;border:none;color:var(--txt);font-size:1.1rem;cursor:pointer;padding:4px 10px;border-radius:20px;transition:background .2s}
+#nav button:hover{background:var(--surf2)}
+#snum{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:54px;text-align:center}
+
+/* COVER */
+.cover{background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(34,211,238,.12) 0%,transparent 70%)}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(34,211,238,.12) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+.cover-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc2);margin-bottom:24px}
+.cover-h1{font-size:clamp(2.8rem,6vw,4.6rem);font-weight:800;background:linear-gradient(135deg,#e2e8f0,#93c5fd,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.05;margin-bottom:20px}
+.cover-sub{font-size:1.05rem;color:var(--muted);margin-bottom:32px;max-width:620px;line-height:1.6}
+.cover-meta{font-family:var(--mono);font-size:10px;color:#334155;text-transform:uppercase;letter-spacing:2px}
+.cover-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px}
+
+/* TYPOGRAPHY */
+.eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc);margin-bottom:14px}
+.stitle{font-size:clamp(1.5rem,2.8vw,2.3rem);font-weight:800;margin-bottom:24px;position:relative;padding-bottom:14px}
+.stitle::after{content:'';position:absolute;bottom:0;left:0;width:44px;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.lead{font-size:.88rem;color:var(--muted);line-height:1.7;margin-bottom:18px}
+
+/* PILLS */
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.3)}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+
+/* CARDS */
+.grid{display:grid;gap:14px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.card.err{border-color:rgba(239,68,68,.3)}
+.card.ok{border-color:rgba(16,185,129,.3)}
+.ci{font-size:1.5rem;margin-bottom:8px}
+.ct{font-size:.88rem;font-weight:700;margin-bottom:5px;color:var(--txt)}
+.cd{font-size:.76rem;color:var(--muted);line-height:1.55}
+code{font-family:var(--mono)}
+
+/* CODE */
+.code-file{font-family:var(--mono);font-size:.68rem;color:var(--muted);background:var(--surf2);border:1px solid var(--bd);border-bottom:none;padding:6px 14px;border-radius:8px 8px 0 0;display:inline-block}
+pre.cb{background:#0d1117;border:1px solid var(--bd);border-radius:0 8px 8px 8px;padding:16px 18px;font-family:var(--mono);font-size:.76rem;line-height:1.85;color:#c9d1d9;overflow:auto;tab-size:2;width:100%}
+pre.cb .k{color:var(--c-kw)} pre.cb .s{color:var(--c-str)} pre.cb .c{color:var(--c-cmt)}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .fn{color:#d2a8ff} pre.cb .hl{background:rgba(59,130,246,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--acc)}
+pre.cb .bad{background:rgba(239,68,68,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--red)}
+pre.cb .good{background:rgba(16,185,129,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--green)}
+
+/* LAYOUT */
+.two-col{display:flex;gap:28px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0} .col-sm{width:260px;flex-shrink:0} .col-md{width:340px;flex-shrink:0}
+
+/* AGENDA */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.agenda-list li{display:flex;align-items:center;gap:14px;font-size:.93rem;color:var(--txt);padding:11px 16px;background:var(--surf);border:1px solid var(--bd);border-radius:10px}
+.anum{font-family:var(--mono);font-size:.72rem;color:var(--acc);font-weight:700;min-width:24px}
+
+/* FLOW DIAGRAM (reutilizado para data-flow) */
+.flow-chain{display:flex;align-items:center;gap:0;width:100%;overflow-x:auto;padding:8px 0}
+.flow-box{background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:10px 14px;text-align:center;flex-shrink:0;min-width:110px}
+.flow-box.parent{background:rgba(167,139,250,.12);border-color:rgba(167,139,250,.3)}
+.flow-box.child{background:rgba(59,130,246,.12);border-color:rgba(59,130,246,.3)}
+.flow-box.state{background:rgba(16,185,129,.12);border-color:rgba(16,185,129,.3)}
+.flow-icon{font-size:1.2rem;margin-bottom:4px}
+.flow-label{font-family:var(--mono);font-size:.6rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:2px}
+.flow-name{font-size:.72rem;font-weight:700}
+.flow-arrow{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;min-width:34px}
+.flow-line{height:2px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:100%}
+.flow-tip{font-family:var(--mono);font-size:.55rem;color:var(--muted)}
+
+/* ORDER / LIST ROWS */
+.order-row{display:flex;gap:12px;margin-bottom:10px;align-items:flex-start}
+.order-badge{font-family:var(--mono);font-size:.7rem;font-weight:700;padding:4px 10px;border-radius:6px;flex-shrink:0;min-width:100px;text-align:center}
+.ob-pre{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.ob-during{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.ob-post{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.order-content{font-size:.8rem;color:var(--txt);line-height:1.5;padding-top:4px}
+.order-examples{font-size:.73rem;color:var(--muted);margin-top:3px}
+
+/* TREE */
+.tree-box{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:16px 20px;font-family:var(--mono);font-size:.76rem;line-height:2;white-space:pre}
+.tree-dir{color:var(--c-tag)} .tree-file{color:var(--c-str)} .tree-cmt{color:var(--c-cmt)}
+
+/* QUOTE */
+.quote{border-left:3px solid var(--acc2);padding:10px 14px;background:rgba(34,211,238,.05);border-radius:0 8px 8px 0;font-size:.82rem;color:var(--muted);line-height:1.6;margin-top:14px}
+.quote.warn{border-left-color:var(--red);background:rgba(239,68,68,.05)}
+
+/* COMP TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:.8rem}
+.comp-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--bd);text-align:left}
+.comp-table td{padding:9px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top;line-height:1.5}
+.comp-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.slide.active .eyebrow{animation:fadeUp .30s ease both}
+.slide.active .stitle{animation:fadeUp .36s ease both .06s}
+.slide.active .card{animation:fadeUp .38s ease both}
+.slide.active .card:nth-child(2){animation-delay:.09s}
+.slide.active .card:nth-child(3){animation-delay:.17s}
+.slide.active .card:nth-child(4){animation-delay:.25s}
+.slide.active pre.cb{animation:fadeIn .5s ease both .1s}
+.slide.active .ani-1{animation:fadeUp .38s ease both .05s}
+.slide.active .ani-2{animation:fadeUp .38s ease both .14s}
+.slide.active .ani-3{animation:fadeUp .38s ease both .23s}
+.slide.active .ani-4{animation:fadeUp .38s ease both .32s}
+.slide.active .flow-box{animation:fadeUp .38s ease both}
+.slide.active .flow-box:nth-child(2){animation-delay:.08s}
+.slide.active .flow-box:nth-child(4){animation-delay:.16s}
+.slide.active .flow-box:nth-child(6){animation-delay:.24s}
+.slide.active .order-row{animation:fadeUp .36s ease both}
+.slide.active .order-row:nth-child(2){animation-delay:.1s}
+.slide.active .order-row:nth-child(3){animation-delay:.2s}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ═══ SLIDE 0 — PORTADA ═══ -->
+<div class="slide cover" data-i="0">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · React · Apunte 20 · Continuación Frontend</div>
+  <h1 class="cover-h1">Componentes,<br>Props, Estado &amp; Hooks</h1>
+  <p class="cover-sub">Los conceptos que separan a quien copia código de quien entiende React. Cortita y al pie.</p>
+  <div class="cover-pills">
+    <span class="pill pb">Componentes</span>
+    <span class="pill pc">Props</span>
+    <span class="pill pg">useState</span>
+    <span class="pill pa">useEffect</span>
+    <span class="pill pp">Context</span>
+    <span class="pill pc">React Router</span>
+    <span class="pill pr">Errores frecuentes</span>
+  </div>
+  <div class="cover-meta">UTN FRC · Desarrollo de Software · 2025</div>
+</div>
+
+<!-- ═══ SLIDE 1 — AGENDA ═══ -->
+<div class="slide" data-i="1">
+  <div class="eyebrow">00 · Agenda</div>
+  <h2 class="stitle">¿Qué vemos hoy? (~2 hs)</h2>
+  <ul class="agenda-list" style="max-width:640px">
+    <li><span class="anum">01</span> Repaso: un componente es una función que retorna UI</li>
+    <li><span class="anum">02</span> JSX y la regla del único elemento padre · Fragment</li>
+    <li><span class="anum">03</span> Props: pasar datos de padre a hijo (read-only)</li>
+    <li><span class="anum">04</span> Estado con <code>useState</code> y las reglas de los Hooks</li>
+    <li><span class="anum">05</span> Los 3 errores mortales del estado</li>
+    <li><span class="anum">06</span> <code>useEffect</code>: ciclo de vida y dependencias</li>
+    <li><span class="anum">07</span> Comunicación hijo → padre · flujo unidireccional</li>
+    <li><span class="anum">08</span> Renderizado condicional y listas con <code>key</code></li>
+    <li><span class="anum">09</span> Context y <em>Lifting State Up</em></li>
+    <li><span class="anum">10</span> React Router: ruteo del lado del cliente</li>
+    <li><span class="anum">11</span> Rutas, <code>Link</code>, parámetros y rutas anidadas</li>
+    <li><span class="anum">12</span> Navegación programática y rutas protegidas</li>
+  </ul>
+  <div class="quote">🎯 Ya pisaron la cancha con la intro. Hoy trabajamos los FUNDAMENTOS: cómo se mueve la pelota (los datos) entre los jugadores (los componentes). No es memorizar sintaxis — es entender el juego.</div>
+</div>
+
+<!-- ═══ SLIDE 2 — QUÉ ES UN COMPONENTE ═══ -->
+<div class="slide" data-i="2">
+  <div class="eyebrow">01 · Componentes</div>
+  <h2 class="stitle">Un componente es una función que retorna UI</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">En el backend, una <strong style="color:var(--acc2)">función</strong> recibe parámetros y retorna un valor. Un componente es lo mismo: recibe <code>props</code> y retorna <strong style="color:var(--acc2)">qué se ve en pantalla</strong>. Pensalo como un jugador — lo fichás una vez y lo mandás a la cancha las veces que quieras.</p>
+      <div class="grid g2">
+        <div class="card ani-1">
+          <div class="ci">🧩</div>
+          <div class="ct">Reutilizable</div>
+          <div class="cd">Lo escribís una vez y lo usás N veces, como un módulo que exportás.</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ci">🔤</div>
+          <div class="ct">Empieza con Mayúscula</div>
+          <div class="cd">React distingue <code>&lt;Usuario/&gt;</code> (componente) de <code>&lt;usuario/&gt;</code> (etiqueta HTML). NO es opcional.</div>
+        </div>
+        <div class="card ani-3">
+          <div class="ci">📦</div>
+          <div class="ct">Encapsula</div>
+          <div class="cd">Junta su marcado, su estado y su lógica en un solo lugar.</div>
+        </div>
+        <div class="card ani-4">
+          <div class="ci">🌳</div>
+          <div class="ct">Se componen</div>
+          <div class="cd">Una UI es un árbol de componentes: <code>App</code> contiene hijos, que contienen hijos.</div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md">
+      <span class="code-file">Usuario.jsx</span>
+      <pre class="cb"><span class="c">// Recibe props · retorna UI</span>
+<span class="k">function</span> <span class="fn">Usuario</span>(props) {
+  <span class="k">return</span> &lt;<span class="t">h1</span>&gt;Hola, {props.nombre}&lt;/<span class="t">h1</span>&gt;;
+}
+
+<span class="k">function</span> <span class="fn">App</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span>&gt;
+      &lt;<span class="t">Usuario</span> <span class="a">nombre</span>=<span class="s">"Sara"</span> /&gt;
+      &lt;<span class="t">Usuario</span> <span class="a">nombre</span>=<span class="s">"Tomás"</span> /&gt;
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+      <div class="quote">⚽ Un componente es un jugador: lo fichás bien una vez y lo ponés en la cancha las veces que necesites, cada uno con su camiseta (las props).</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 3 — JSX Y REGLA DEL ÚNICO PADRE ═══ -->
+<div class="slide" data-i="3">
+  <div class="eyebrow">02 · JSX</div>
+  <h2 class="stitle">JSX: no es HTML, es JavaScript disfrazado</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">JSX es azúcar sintáctico: ese <code>&lt;div&gt;</code> se transforma en llamadas a funciones de JavaScript. Por eso JSX tiene <strong style="color:var(--acc2)">reglas propias</strong> que no son las del HTML.</p>
+      <table class="comp-table ani-1">
+        <thead><tr><th>En HTML</th><th>En JSX</th></tr></thead>
+        <tbody>
+          <tr><td><code>class</code></td><td><code style="color:#6ee7b7">className</code></td></tr>
+          <tr><td><code>for</code></td><td><code style="color:#6ee7b7">htmlFor</code></td></tr>
+          <tr><td><code>onclick</code></td><td><code style="color:#6ee7b7">onClick</code> (camelCase)</td></tr>
+          <tr><td>atributo = texto</td><td><code>{ }</code> = expresión JS</td></tr>
+          <tr><td>etiquetas sin cerrar</td><td>SIEMPRE se cierran <code>&lt;br/&gt;</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col">
+      <div class="card err ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Error frecuente: dos elementos sueltos</div>
+        <div class="cd">Un componente solo puede retornar <strong>UN</strong> elemento raíz. Esto NO compila:</div>
+      </div>
+      <pre class="cb"><span class="k">return</span> (
+  <span class="bad">  &lt;<span class="t">h1</span>&gt;Título&lt;/<span class="t">h1</span>&gt;</span>
+  <span class="bad">  &lt;<span class="t">p</span>&gt;Texto&lt;/<span class="t">p</span>&gt;  <span class="c">// 💥 dos raíces</span></span>
+);</pre>
+      <div class="quote warn">¿Por qué? Una función de JS retorna UN solo valor. Dos elementos hermanos = dos returns imposibles. La solución es la próxima diapositiva.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 4 — FRAGMENT ═══ -->
+<div class="slide" data-i="4">
+  <div class="eyebrow">02 · JSX</div>
+  <h2 class="stitle">Fragment: agrupar sin ensuciar el DOM</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">La solución obvia es envolver todo en un <code>&lt;div&gt;</code>. Funciona, pero agrega un nodo extra al DOM que muchas veces no querés (rompe estilos, layouts flex/grid, tablas).</p>
+      <span class="code-file">Con div extra — funciona pero ensucia</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">MiComponente</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span>&gt;  <span class="c">// ← nodo innecesario en el DOM</span>
+      &lt;<span class="t">h1</span>&gt;Título&lt;/<span class="t">h1</span>&gt;
+      &lt;<span class="t">p</span>&gt;Contenido&lt;/<span class="t">p</span>&gt;
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <p class="lead">El <strong style="color:var(--acc2)">Fragment</strong> agrupa los hijos sin generar ningún nodo HTML. Sintaxis larga <code>&lt;React.Fragment&gt;</code> o la abreviada <code>&lt;&gt;</code>.</p>
+      <span class="code-file">Con Fragment — DOM limpio</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">MiComponente</span>() {
+  <span class="k">return</span> (
+    <span class="good">    &lt;&gt;  <span class="c">// ← no genera ningún nodo</span></span>
+      &lt;<span class="t">h1</span>&gt;Título&lt;/<span class="t">h1</span>&gt;
+      &lt;<span class="t">p</span>&gt;Contenido&lt;/<span class="t">p</span>&gt;
+    <span class="good">    &lt;/&gt;</span>
+  );
+}</pre>
+      <div class="card ani-3" style="margin-top:12px">
+        <div class="ct" style="color:var(--acc2)">¿Cuándo importa?</div>
+        <div class="cd">En listas, tablas (<code>&lt;tr&gt;</code> no admite un <code>&lt;div&gt;</code> en el medio) y layouts donde un wrapper rompería el CSS.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 5 — PROPS ═══ -->
+<div class="slide" data-i="5">
+  <div class="eyebrow">03 · Props</div>
+  <h2 class="stitle">Props: los parámetros de tu componente</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><strong style="color:var(--acc2)">Props = el pase.</strong> El padre tiene la pelota y se la pasa al hijo. El hijo la recibe y la usa, pero <strong>NO la modifica</strong>: las props son de solo lectura.</p>
+      <span class="code-file">props como argumentos</span>
+      <pre class="cb"><span class="c">// Recibe el objeto props completo</span>
+<span class="k">function</span> <span class="fn">Usuario</span>(props) {
+  <span class="k">return</span> &lt;<span class="t">h1</span>&gt;Hola, {props.nombre}&lt;/<span class="t">h1</span>&gt;;
+}
+
+<span class="c">// O desestructurado (más limpio)</span>
+<span class="k">function</span> <span class="fn">Usuario</span>({ nombre, edad }) {
+  <span class="k">return</span> &lt;<span class="t">h1</span>&gt;{nombre}, {edad}&lt;/<span class="t">h1</span>&gt;;
+}</pre>
+      <div class="quote">🔁 La pelota baja SIEMPRE del padre al hijo. Nunca al revés. Eso es el flujo unidireccional.</div>
+    </div>
+    <div class="col">
+      <div class="card err ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Error 1: mutar las props</div>
+        <div class="cd">Las props son <strong>read-only</strong>. Hacer <code>props.nombre = "otro"</code> es un pecado capital en React. Si necesitás cambiar un dato, eso es <strong>estado</strong>, no props.</div>
+      </div>
+      <div class="card err ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Error 2: ejecutar en vez de pasar</div>
+        <div class="cd"><code>onClick={saludar()}</code> ejecuta la función al renderizar. Lo correcto es pasar la <strong>referencia</strong>: <code style="color:#6ee7b7">onClick={saludar}</code>.</div>
+      </div>
+      <div class="card ok ani-3">
+        <div class="ct" style="color:var(--green)">✅ children: la prop especial</div>
+        <div class="cd">Lo que pongas entre las etiquetas de apertura y cierre llega como <code>props.children</code>. Útil para componentes contenedores (Card, Modal).</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 6 — useState ═══ -->
+<div class="slide" data-i="6">
+  <div class="eyebrow">04 · Estado</div>
+  <h2 class="stitle">useState: darle memoria a un componente</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">El <strong style="color:var(--acc2)">estado</strong> es lo que el componente recuerda. Como el marcador de un partido: cuando cambia, la pantalla se actualiza al instante (eso es el <strong>re-render</strong>). Si las props eran el pase, el estado es la memoria del jugador.</p>
+      <span class="code-file">el contador clásico</span>
+      <pre class="cb"><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> <span class="fn">Contador</span>() {
+  <span class="c">// [ valor actual , función que lo cambia ]</span>
+  <span class="k">const</span> [count, setCount] = <span class="fn">useState</span>(<span class="v">0</span>);
+
+  <span class="k">return</span> (
+    &lt;<span class="t">button</span> <span class="a">onClick</span>={() =&gt; <span class="fn">setCount</span>(count + <span class="v">1</span>)}&gt;
+      Clickeado {count} veces
+    &lt;/<span class="t">button</span>&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)">Eso de los corchetes es desestructuración</div>
+        <div class="cd"><code>useState</code> devuelve un <strong>array de 2</strong>: el valor y su setter. Los nombres los elegís vos — la convención es <code>x</code> / <code>setX</code>.</div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:12px">
+        <div class="ct">El argumento = valor inicial</div>
+        <div class="cd"><code>useState(0)</code> arranca en 0. Puede ser número, string, booleano, array u objeto. Solo se usa en el <strong>primer</strong> render.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct" style="color:var(--purple)">Cada instancia tiene su propio estado</div>
+        <div class="cd">Si ponés dos <code>&lt;Contador/&gt;</code>, cada uno cuenta por su lado. El estado es <strong>local</strong> y privado del componente.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 7 — REGLAS DE LOS HOOKS ═══ -->
+<div class="slide" data-i="7">
+  <div class="eyebrow">04 · Hooks</div>
+  <h2 class="stitle">Las reglas de los Hooks (no son negociables)</h2>
+  <p class="lead">Un <strong style="color:var(--acc2)">Hook</strong> es una función que "engancha" características de React (estado, ciclo de vida) en componentes de función. <code>useState</code>, <code>useEffect</code>, <code>useContext</code>... todos empiezan con <code>use</code>. Y tienen 2 reglas que React necesita para funcionar.</p>
+  <div class="two-col">
+    <div class="col ani-1">
+      <div class="card ok" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--green)">✅ Regla 1: solo en el nivel superior</div>
+        <div class="cd">Nunca dentro de <code>if</code>, <code>for</code>, ni funciones anidadas. React identifica cada hook por su <strong>orden de llamada</strong>. Si el orden cambia entre renders, se rompe.</div>
+      </div>
+      <div class="card ok">
+        <div class="ct" style="color:var(--green)">✅ Regla 2: solo desde React</div>
+        <div class="cd">Llamalos solo desde componentes de función o desde otros hooks. Nunca desde funciones JS comunes.</div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="code-file">⚠️ Error frecuente: hook condicional</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">Perfil</span>({ logueado }) {
+  <span class="bad">  <span class="k">if</span> (logueado) {</span>
+  <span class="bad">    <span class="k">const</span> [n, setN] = <span class="fn">useState</span>(<span class="v">0</span>); <span class="c">// 💥</span></span>
+  <span class="bad">  }</span>
+  <span class="c">// El orden de los hooks cambió → React</span>
+  <span class="c">// pierde la pista del estado</span>
+}
+
+<span class="c">// ✅ Correcto: hook arriba, condición adentro</span>
+<span class="k">function</span> <span class="fn">Perfil</span>({ logueado }) {
+  <span class="good">  <span class="k">const</span> [n, setN] = <span class="fn">useState</span>(<span class="v">0</span>);</span>
+  <span class="k">if</span> (logueado) { <span class="c">/* usar n acá */</span> }
+}</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 8 — LOS 3 ERRORES DEL ESTADO ═══ -->
+<div class="slide" data-i="8">
+  <div class="eyebrow">05 · Estado</div>
+  <h2 class="stitle">Los 3 errores mortales del estado</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">⚠️ Error 1 — mutar el estado directo</span>
+      <pre class="cb"><span class="bad">count++;            <span class="c">// 💥 no re-renderiza</span></span>
+<span class="bad">items.<span class="fn">push</span>(nuevo); <span class="c">// 💥 muta el array</span></span>
+
+<span class="c">// ✅ Siempre con el setter, valor nuevo</span>
+<span class="good"><span class="fn">setCount</span>(count + <span class="v">1</span>);</span>
+<span class="good"><span class="fn">setItems</span>([...items, nuevo]); <span class="c">// copia</span></span></pre>
+      <div class="card err" style="margin-top:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Error 2 — el estado no es síncrono</div>
+        <div class="cd">Después de <code>setCount(5)</code>, en la línea de abajo <code>count</code> SIGUE valiendo lo viejo. React agenda el cambio para el próximo render, no lo aplica al instante.</div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="code-file">⚠️ Error 3 — depender del valor "viejo"</span>
+      <pre class="cb"><span class="c">// Esto NO suma 3, suma 1:</span>
+<span class="bad"><span class="fn">setCount</span>(count + <span class="v">1</span>);</span>
+<span class="bad"><span class="fn">setCount</span>(count + <span class="v">1</span>);  <span class="c">// count sigue viejo</span></span>
+<span class="bad"><span class="fn">setCount</span>(count + <span class="v">1</span>);</span>
+
+<span class="c">// ✅ Usar la función updater (prev)</span>
+<span class="good"><span class="fn">setCount</span>(prev =&gt; prev + <span class="v">1</span>);</span>
+<span class="good"><span class="fn">setCount</span>(prev =&gt; prev + <span class="v">1</span>);  <span class="c">// ahora sí</span></span>
+<span class="good"><span class="fn">setCount</span>(prev =&gt; prev + <span class="v">1</span>);  <span class="c">// suma 3 ✓</span></span></pre>
+      <div class="quote warn">🔑 Regla de oro: si el nuevo estado depende del anterior, usá SIEMPRE la forma <code>setX(prev =&gt; ...)</code>. Es exactamente lo que muestra el apunte con <code>setCantidadClick</code>.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 9 — useEffect ═══ -->
+<div class="slide" data-i="9">
+  <div class="eyebrow">06 · useEffect</div>
+  <h2 class="stitle">useEffect: efectos secundarios y ciclo de vida</h2>
+  <p class="lead"><code>useEffect</code> ejecuta código <strong style="color:var(--acc2)">después</strong> del render. Como el VAR: la jugada (el render) ya ocurrió, y recién entonces se revisa y se actúa — pedir datos a tu API, timers, suscripciones. El <strong>array de dependencias</strong> decide CUÁNDO se vuelve a ejecutar.</p>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">los 3 casos según el array</span>
+      <pre class="cb"><span class="k">import</span> { useEffect } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. Solo al montar (array vacío)</span>
+<span class="fn">useEffect</span>(() =&gt; {
+  <span class="fn">getClientes</span>(); <span class="c">// fetch a tu API Express</span>
+}, []);
+
+<span class="c">// 2. Cuando cambia 'empresa'</span>
+<span class="fn">useEffect</span>(() =&gt; {
+  <span class="fn">getResumen</span>(empresa);
+}, [empresa]);
+
+<span class="c">// 3. Cleanup (al desmontar)</span>
+<span class="fn">useEffect</span>(() =&gt; {
+  <span class="k">const</span> id = <span class="fn">setInterval</span>(tick, <span class="v">1000</span>);
+  <span class="k">return</span> () =&gt; <span class="fn">clearInterval</span>(id);
+}, []);</pre>
+    </div>
+    <div class="col">
+      <div class="ani-1">
+        <div class="order-row">
+          <span class="order-badge ob-pre">[ ] vacío</span>
+          <div><div class="order-content">Se ejecuta UNA vez, al montar el componente. Equivale a <code>componentDidMount</code>.</div></div>
+        </div>
+        <div class="order-row">
+          <span class="order-badge ob-during">[dep]</span>
+          <div><div class="order-content">Se re-ejecuta cada vez que cambia alguna dependencia del array.</div></div>
+        </div>
+        <div class="order-row">
+          <span class="order-badge ob-post">return</span>
+          <div><div class="order-content">La función que retornás es la <strong>limpieza</strong>: corre antes del próximo efecto y al desmontar.</div></div>
+        </div>
+      </div>
+      <div class="card err" style="margin-top:6px">
+        <div class="ct" style="color:var(--red)">⚠️ Sin array → corre en CADA render</div>
+        <div class="cd">Y si adentro hacés <code>setState</code>, ese setState dispara otro render, que dispara otro efecto... <strong>loop infinito</strong>. El error nº 1 con useEffect.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 10 — ERRORES useEffect ═══ -->
+<div class="slide" data-i="10">
+  <div class="eyebrow">06 · useEffect</div>
+  <h2 class="stitle">useEffect: los pozos donde todos se caen</h2>
+  <div class="grid g3">
+    <div class="card err ani-1">
+      <div class="ci">♾️</div>
+      <div class="ct" style="color:var(--red)">Loop infinito</div>
+      <div class="cd">Olvidar el array de dependencias, o poner en él un objeto/array que se recrea en cada render. React lo ve "nuevo" siempre y nunca para.</div>
+    </div>
+    <div class="card err ani-2">
+      <div class="ci">🕳️</div>
+      <div class="ct" style="color:var(--red)">Dependencias faltantes</div>
+      <div class="cd">Usás una variable adentro del efecto pero no la ponés en el array. El efecto trabaja con valores <strong>viejos</strong> (stale). Hacé caso al warning del linter.</div>
+    </div>
+    <div class="card err ani-3">
+      <div class="ci">🧹</div>
+      <div class="ct" style="color:var(--red)">No limpiar</div>
+      <div class="cd">Timers, listeners o suscripciones sin <code>return</code> de limpieza → memory leaks y warnings de "setState en componente desmontado".</div>
+    </div>
+    <div class="card err ani-1">
+      <div class="ci">🔄</div>
+      <div class="ct" style="color:var(--red)">async directo</div>
+      <div class="cd">La función del effect NO puede ser <code>async</code> (devolvería una promesa, no una limpieza). Definí una función async adentro y llamala.</div>
+    </div>
+    <div class="card err ani-2">
+      <div class="ci">📡</div>
+      <div class="ct" style="color:var(--red)">Fetch sin estado de carga</div>
+      <div class="cd">Pedir datos a la API sin manejar <code>loading</code> y <code>error</code>. La UI parpadea o tira <code>undefined.map is not a function</code>.</div>
+    </div>
+    <div class="card ok ani-3">
+      <div class="ci">✅</div>
+      <div class="ct" style="color:var(--green)">El patrón correcto</div>
+      <div class="cd"><code>useEffect(() =&gt; { async function load(){...} load(); }, [dep])</code> con try/catch y estados loading/error.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 11 — HIJO A PADRE ═══ -->
+<div class="slide" data-i="11">
+  <div class="eyebrow">07 · Comunicación</div>
+  <h2 class="stitle">De hijo a padre: callbacks por props</h2>
+  <p class="lead">Los datos bajan por props. Pero, ¿cómo le avisa el hijo al padre? Con una <strong style="color:var(--acc2)">pared</strong>: el padre le presta una función, y el hijo se la devuelve ejecutándola. Es exactamente un callback, como en Node.</p>
+  <div class="flow-chain ani-1" style="margin:14px 0 20px">
+    <div class="flow-box parent"><div class="flow-icon">👨‍👦</div><div class="flow-label">padre</div><div class="flow-name" style="color:#c4b5fd">App</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">pasa fn ↓</div></div>
+    <div class="flow-box child"><div class="flow-icon">📝</div><div class="flow-label">hijo</div><div class="flow-name" style="color:#93c5fd">Input</div></div>
+    <div class="flow-arrow"><div class="flow-line" style="background:linear-gradient(90deg,var(--green),var(--green))"></div><div class="flow-tip">ejecuta fn ↑</div></div>
+    <div class="flow-box parent"><div class="flow-icon">📬</div><div class="flow-label">padre recibe</div><div class="flow-name" style="color:#6ee7b7">handler</div></div>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">Componente padre — define el handler</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">App</span>() {
+  <span class="k">const</span> <span class="fn">onCambioEnHijo</span> = (e) =&gt; {
+    console.<span class="fn">log</span>(<span class="s">"Valor:"</span>, e.target.value);
+  };
+  <span class="k">return</span> (
+    <span class="c">// pasa la función como prop ↓</span>
+    &lt;<span class="t">Nombre</span> <span class="a">onCambios</span>={onCambioEnHijo} /&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <span class="code-file">Componente hijo — la ejecuta</span>
+      <pre class="cb"><span class="k">const</span> <span class="fn">Nombre</span> = (props) =&gt; {
+  <span class="k">return</span> (
+    &lt;<span class="t">input</span>
+      <span class="a">name</span>=<span class="s">"firstName"</span>
+      <span class="c">// dispara el callback del padre ↑</span>
+      <span class="a">onChange</span>={props.onCambios} /&gt;
+  );
+};</pre>
+      <div class="quote">🔑 El estado vive donde se necesita compartir. Si el padre necesita el dato, el handler (y muchas veces el estado) van en el padre.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 12 — RENDERIZADO CONDICIONAL ═══ -->
+<div class="slide" data-i="12">
+  <div class="eyebrow">08 · Condicional</div>
+  <h2 class="stitle">Renderizado condicional: mostrar según el estado</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Mostrar u ocultar según el estado es JavaScript puro dentro del JSX. Tres herramientas según el caso:</p>
+      <span class="code-file">if / && / ternario / null</span>
+      <pre class="cb"><span class="c">// 1. if con variable de elemento</span>
+<span class="k">let</span> boton;
+<span class="k">if</span> (logueado) boton = &lt;<span class="t">Logout</span>/&gt;;
+<span class="k">else</span> boton = &lt;<span class="t">Login</span>/&gt;;
+
+<span class="c">// 2. && para mostrar u ocultar</span>
+{mensajes.length &gt; <span class="v">0</span> &amp;&amp; (
+  &lt;<span class="t">h2</span>&gt;Tenés {mensajes.length} mensajes&lt;/<span class="t">h2</span>&gt;
+)}
+
+<span class="c">// 3. ternario para elegir A o B</span>
+{logueado ? &lt;<span class="t">Salir</span>/&gt; : &lt;<span class="t">Entrar</span>/&gt;}
+
+<span class="c">// 4. return null para no renderizar nada</span>
+<span class="k">if</span> (!props.warn) <span class="k">return</span> <span class="k">null</span>;</pre>
+    </div>
+    <div class="col">
+      <div class="card err ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ La trampa del &amp;&amp; con números</div>
+        <div class="cd">Si <code>mensajes.length</code> es <strong>0</strong>, <code>{mensajes.length &amp;&amp; ...}</code> NO oculta nada: ¡imprime un <strong>0</strong> en pantalla! Porque <code>0</code> es falsy pero React renderiza el 0.</div>
+      </div>
+      <pre class="cb"><span class="c">// 💥 imprime "0" si está vacío</span>
+<span class="bad">{items.length &amp;&amp; &lt;<span class="t">Lista</span>/&gt;}</span>
+
+<span class="c">// ✅ forzá un booleano de verdad</span>
+<span class="good">{items.length &gt; <span class="v">0</span> &amp;&amp; &lt;<span class="t">Lista</span>/&gt;}</span></pre>
+      <div class="quote">💡 Regla práctica: con <code>&amp;&amp;</code> asegurate de que la izquierda sea un booleano real (<code>&gt; 0</code>, <code>!!valor</code>), no un número.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 13 — LISTAS Y KEY ═══ -->
+<div class="slide" data-i="13">
+  <div class="eyebrow">08 · Listas</div>
+  <h2 class="stitle">Listas con map() y la prop key</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Para renderizar listas se usa <code>.map()</code> de JavaScript: transformás un array de datos en un array de elementos JSX.</p>
+      <span class="code-file">map de datos a elementos</span>
+      <pre class="cb"><span class="k">const</span> productos = [
+  { id: <span class="v">1</span>, title: <span class="s">'Cabbage'</span> },
+  { id: <span class="v">2</span>, title: <span class="s">'Garlic'</span> },
+];
+
+<span class="k">function</span> <span class="fn">Lista</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="t">ul</span>&gt;
+      {productos.<span class="fn">map</span>(p =&gt; (
+        <span class="good">&lt;<span class="t">li</span> <span class="a">key</span>={p.id}&gt;{p.title}&lt;/<span class="t">li</span>&gt;</span>
+      ))}
+    &lt;/<span class="t">ul</span>&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card err ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Error: olvidar la key</div>
+        <div class="cd">Cada elemento de una lista necesita una <code>key</code> única y <strong>estable</strong>. React la usa para saber qué cambió, se agregó o se borró. Sin key → warning y bugs raros al reordenar.</div>
+      </div>
+      <div class="card err ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ Error: usar el index como key</div>
+        <div class="cd"><code>map((item, i) =&gt; ...key={i})</code> parece funcionar, pero si la lista se reordena o filtra, React confunde los elementos. Usá un <strong>ID real</strong> (el de tu BD SQLite).</div>
+      </div>
+      <div class="quote">🗝️ La key es como el número en la camiseta: identifica a cada jugador. Viene de tus datos (un id), es única entre hermanos y no cambia entre renders.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 14 — CONTEXT ═══ -->
+<div class="slide" data-i="14">
+  <div class="eyebrow">09 · Context</div>
+  <h2 class="stitle">Context: datos globales sin "prop drilling"</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Cuando un dato (usuario logueado, tema, idioma) lo necesitan muchos componentes en distintos niveles, pasarlo por props escalón por escalón se vuelve tedioso: el <strong style="color:var(--red)">prop drilling</strong>. <strong style="color:var(--acc2)">Context</strong> es como el director técnico que da la indicación a toda la cancha de una vez, sin ir jugador por jugador.</p>
+      <span class="code-file">crear · proveer · consumir</span>
+      <pre class="cb"><span class="k">import</span> { createContext, useContext } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="c">// 1. Crear el contexto</span>
+<span class="k">const</span> TemaContext = <span class="fn">createContext</span>(<span class="s">'light'</span>);
+
+<span class="c">// 2. Proveer un valor (padre)</span>
+<span class="k">function</span> <span class="fn">App</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="t">TemaContext.Provider</span> <span class="a">value</span>=<span class="s">"dark"</span>&gt;
+      &lt;<span class="t">Boton</span> /&gt;
+    &lt;/<span class="t">TemaContext.Provider</span>&gt;
+  );
+}
+
+<span class="c">// 3. Consumir (cualquier descendiente)</span>
+<span class="k">function</span> <span class="fn">Boton</span>() {
+  <span class="k">const</span> tema = <span class="fn">useContext</span>(TemaContext);
+  <span class="k">return</span> &lt;<span class="t">button</span>&gt;Tema: {tema}&lt;/<span class="t">button</span>&gt;;
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)">¿Cuándo SÍ?</div>
+        <div class="cd">Datos verdaderamente "globales": usuario autenticado (¡su JWT!), tema, idioma. Cosas que muchos componentes necesitan leer.</div>
+      </div>
+      <div class="card err" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--red)">⚠️ No abuses</div>
+        <div class="cd">El apunte lo dice claro: <strong>usar con moderación</strong>. Mete todo en Context y tus componentes dejan de ser reutilizables — quedan atados a ese contexto.</div>
+      </div>
+      <div class="card ani-3">
+        <div class="ct">🔁 Re-render automático</div>
+        <div class="cd">Cuando cambia el <code>value</code> del Provider, todos los consumidores se vuelven a renderizar solos. No hace falta pasar props.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 15 — LIFTING STATE UP ═══ -->
+<div class="slide" data-i="15">
+  <div class="eyebrow">09 · Lifting State Up</div>
+  <h2 class="stitle">Lifting State Up: una sola fuente de verdad</h2>
+  <p class="lead">Dos componentes hermanos que deben mostrar el <strong>mismo</strong> dato, coordinados. Si cada uno tiene su propio estado, se desincronizan. La solución: <strong style="color:var(--acc2)">subir el estado al padre común</strong> — el capitán que ordena al equipo — y bajarlo por props. Una única fuente de verdad, como una sola tabla en la base de datos.</p>
+  <div class="flow-chain ani-1" style="margin:14px 0 18px">
+    <div class="flow-box state"><div class="flow-icon">🎯</div><div class="flow-label">estado AQUÍ</div><div class="flow-name" style="color:#6ee7b7">App (padre)</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">count + onClick ↓</div></div>
+    <div class="flow-box child"><div class="flow-icon">🔘</div><div class="flow-label">hijo</div><div class="flow-name" style="color:#93c5fd">Button A</div></div>
+    <div class="flow-arrow"><div class="flow-line"></div><div class="flow-tip">count + onClick ↓</div></div>
+    <div class="flow-box child"><div class="flow-icon">🔘</div><div class="flow-label">hijo</div><div class="flow-name" style="color:#93c5fd">Button B</div></div>
+  </div>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">El estado y el handler viven en el padre</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">App</span>() {
+  <span class="hl">  <span class="k">const</span> [count, setCount] = <span class="fn">useState</span>(<span class="v">0</span>);</span>
+  <span class="k">const</span> <span class="fn">handleClick</span> = () =&gt;
+    <span class="fn">setCount</span>(prev =&gt; prev + <span class="v">1</span>);
+
+  <span class="k">return</span> (
+    &lt;&gt;
+      &lt;<span class="t">Button</span> <span class="a">count</span>={count} <span class="a">onClick</span>={handleClick} /&gt;
+      &lt;<span class="t">Button</span> <span class="a">count</span>={count} <span class="a">onClick</span>={handleClick} /&gt;
+    &lt;/&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <span class="code-file">El hijo solo recibe props (tonto)</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">Button</span>({ count, onClick }) {
+  <span class="k">return</span> (
+    &lt;<span class="t">button</span> <span class="a">onClick</span>={onClick}&gt;
+      Clickeado {count} veces
+    &lt;/<span class="t">button</span>&gt;
+  );
+}</pre>
+      <div class="quote">⬆️ Levantar el estado = ponerlo en el ancestro común más cercano, el capitán del equipo. Ahora ambos botones muestran el mismo número y se actualizan juntos.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 16 — RUTEO DEL LADO DEL CLIENTE ═══ -->
+<div class="slide" data-i="16">
+  <div class="eyebrow">10 · React Router</div>
+  <h2 class="stitle">React Router: ruteo del lado del cliente</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">En sus apps de Express, cada URL la resuelve el <strong>servidor</strong> y devuelve una página nueva. En una SPA con React, el <strong style="color:var(--acc2)">ruteo es del lado del cliente</strong>: el navegador cambia la URL y renderiza el componente <strong>sin pedirle nada al servidor</strong>. No hay recarga.</p>
+      <div class="grid g2">
+        <div class="card ani-1">
+          <div class="ci">⚡</div>
+          <div class="ct">Más rápido</div>
+          <div class="cd">No se descarga un documento nuevo en cada navegación; solo cambia lo que hace falta.</div>
+        </div>
+        <div class="card ani-2">
+          <div class="ci">🎬</div>
+          <div class="ct">Más dinámico</div>
+          <div class="cd">Permite transiciones y animaciones entre vistas.</div>
+        </div>
+      </div>
+      <div class="quote">⚽ El servidor ya no te pasa la pelota en cada jugada. El equipo (la app) la mueve solo en su propia cancha (el navegador).</div>
+    </div>
+    <div class="col-md">
+      <span class="code-file">instalar la librería</span>
+      <pre class="cb">npm install react-router-dom</pre>
+      <span class="code-file" style="margin-top:12px;display:inline-block">lo que vamos a importar</span>
+      <pre class="cb"><span class="k">import</span> {
+  BrowserRouter,
+  Routes, Route,
+  Link, NavLink,
+  Outlet,
+  useParams,
+  useNavigate,
+  useLocation,
+  Navigate
+} <span class="k">from</span> <span class="s">"react-router-dom"</span>;</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 17 — BROWSERROUTER + ROUTES + ROUTE ═══ -->
+<div class="slide" data-i="17">
+  <div class="eyebrow">10 · React Router</div>
+  <h2 class="stitle">Las 3 piezas: BrowserRouter, Routes y Route</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">App.jsx — el esqueleto del ruteo</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">App</span>() {
+  <span class="k">return</span> (
+    <span class="hl">&lt;<span class="t">BrowserRouter</span>&gt;  <span class="c">// envuelve TODA la app</span></span>
+      &lt;<span class="t">Routes</span>&gt;  <span class="c">// renderiza SOLO la 1ra que coincida</span>
+        &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"/"</span> <span class="a">element</span>={&lt;<span class="t">Inicio</span> /&gt;} /&gt;
+        &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"/acerca"</span> <span class="a">element</span>={&lt;<span class="t">Acerca</span> /&gt;} /&gt;
+        &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"/detalle/:id"</span> <span class="a">element</span>={&lt;<span class="t">Detalle</span> /&gt;} /&gt;
+        <span class="c">// catch-all: cualquier ruta no definida</span>
+        &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"*"</span> <span class="a">element</span>={&lt;<span class="t">Error404</span> /&gt;} /&gt;
+      &lt;/<span class="t">Routes</span>&gt;
+    &lt;/<span class="t">BrowserRouter</span>&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card ani-1" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)">BrowserRouter</div>
+        <div class="cd">Envuelve la app y habilita el ruteo del lado del cliente. Va una sola vez, lo más arriba posible.</div>
+      </div>
+      <div class="card ani-2" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc)">Routes</div>
+        <div class="cd">Recorre las rutas en orden y renderiza <strong>solo la primera</strong> que coincide con la URL actual.</div>
+      </div>
+      <div class="card ani-3" style="margin-bottom:12px">
+        <div class="ct" style="color:#c4b5fd">Route</div>
+        <div class="cd"><code>path</code> = la URL que activa la ruta. <code>element</code> = el componente a mostrar (ojo: es JSX, <code>{'{<Inicio/>}'}</code>, no <code>{'{Inicio}'}</code>).</div>
+      </div>
+      <div class="card ok ani-4">
+        <div class="ct" style="color:var(--green)">📍 path="*" = el 404</div>
+        <div class="cd">El asterisco matchea cualquier ruta no definida. Va siempre al final, como red de seguridad.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 18 — LINK + PARAMS ═══ -->
+<div class="slide" data-i="18">
+  <div class="eyebrow">11 · Rutas</div>
+  <h2 class="stitle">Navegar con Link y leer parámetros con useParams</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Para movernos entre rutas <strong>NO</strong> usamos <code>&lt;a href&gt;</code> (recarga toda la página). Usamos <code style="color:var(--c-tag)">&lt;Link&gt;</code>: cambia la URL sin recargar.</p>
+      <span class="code-file">menú de navegación</span>
+      <pre class="cb">&lt;<span class="t">nav</span>&gt;
+  <span class="good">&lt;<span class="t">Link</span> <span class="a">to</span>=<span class="s">"/"</span>&gt;Inicio&lt;/<span class="t">Link</span>&gt;</span>
+  &lt;<span class="t">Link</span> <span class="a">to</span>=<span class="s">"/acerca"</span>&gt;Acerca&lt;/<span class="t">Link</span>&gt;
+  <span class="c">// ruta dinámica: le paso un id</span>
+  &lt;<span class="t">Link</span> <span class="a">to</span>=<span class="s">"/detalle/42"</span>&gt;Ver 42&lt;/<span class="t">Link</span>&gt;
+&lt;/<span class="t">nav</span>&gt;
+
+<span class="c">// NavLink agrega clase "active" sola</span>
+&lt;<span class="t">NavLink</span> <span class="a">to</span>=<span class="s">"/acerca"</span>&gt;Acerca&lt;/<span class="t">NavLink</span>&gt;</pre>
+    </div>
+    <div class="col">
+      <p class="lead">El componente destino lee el parámetro <code>:id</code> de la URL con el hook <code style="color:var(--c-tag)">useParams</code>.</p>
+      <span class="code-file">Detalle.jsx — ruta /detalle/:id</span>
+      <pre class="cb"><span class="k">import</span> { useParams } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> <span class="fn">Detalle</span>() {
+  <span class="hl">  <span class="k">const</span> { id } = <span class="fn">useParams</span>();</span>
+  <span class="c">// si la URL es /detalle/42 → id = "42"</span>
+  <span class="k">return</span> &lt;<span class="t">h2</span>&gt;Detalle del ID: {id}&lt;/<span class="t">h2</span>&gt;;
+}</pre>
+      <div class="quote">🔑 La ruta <code>/detalle/:id</code> es un molde. <code>:id</code> es un hueco que se llena con lo que venga en la URL — el id real de tu BD SQLite.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 19 — RUTAS ANIDADAS + OUTLET ═══ -->
+<div class="slide" data-i="19">
+  <div class="eyebrow">11 · Rutas</div>
+  <h2 class="stitle">Rutas anidadas y &lt;Outlet/&gt;: layouts reutilizables</h2>
+  <p class="lead">Cuando varias vistas comparten un mismo marco (un panel de admin con su menú lateral), se usan <strong style="color:var(--acc2)">rutas anidadas</strong>. El componente padre pone un <code style="color:var(--c-tag)">&lt;Outlet/&gt;</code>: el "hueco" donde se renderiza la ruta hija.</p>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">App.jsx — rutas hijas dentro de /admin</span>
+      <pre class="cb">&lt;<span class="t">Routes</span>&gt;
+  &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"/admin"</span> <span class="a">element</span>={&lt;<span class="t">Admin</span> /&gt;}&gt;
+    <span class="c">// estas se renderizan DENTRO del Outlet</span>
+    &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"usuarios"</span> <span class="a">element</span>={&lt;<span class="t">Usuarios</span> /&gt;} /&gt;
+    &lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"config"</span> <span class="a">element</span>={&lt;<span class="t">Config</span> /&gt;} /&gt;
+  &lt;/<span class="t">Route</span>&gt;
+&lt;/<span class="t">Routes</span>&gt;</pre>
+      <span class="code-file" style="margin-top:12px;display:inline-block">Admin.jsx — el layout con su Outlet</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">Admin</span>() {
+  <span class="k">return</span> (
+    &lt;<span class="t">div</span>&gt;
+      &lt;<span class="t">h2</span>&gt;Panel de administración&lt;/<span class="t">h2</span>&gt;
+      &lt;<span class="t">nav</span>&gt;
+        &lt;<span class="t">Link</span> <span class="a">to</span>=<span class="s">"usuarios"</span>&gt;Usuarios&lt;/<span class="t">Link</span>&gt;
+        &lt;<span class="t">Link</span> <span class="a">to</span>=<span class="s">"config"</span>&gt;Config&lt;/<span class="t">Link</span>&gt;
+      &lt;/<span class="t">nav</span>&gt;
+      <span class="hl">    &lt;<span class="t">Outlet</span> /&gt;  <span class="c">// ← acá entra la ruta hija</span></span>
+    &lt;/<span class="t">div</span>&gt;
+  );
+}</pre>
+    </div>
+    <div class="col-sm">
+      <p style="font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:10px">Árbol de rutas</p>
+      <div class="tree-box"><span class="tree-dir">/admin</span>          <span class="tree-cmt">← layout</span>
+├── <span class="tree-file">usuarios</span>   <span class="tree-cmt">/admin/usuarios</span>
+└── <span class="tree-file">config</span>     <span class="tree-cmt">/admin/config</span></div>
+      <div class="quote" style="margin-top:14px">🏟️ El layout es la cancha; el <code>&lt;Outlet/&gt;</code> es el campo de juego donde entra el equipo que toque (la ruta hija). El marco se reutiliza.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 20 — NAVEGACIÓN PROGRAMÁTICA + RUTA PROTEGIDA ═══ -->
+<div class="slide" data-i="20">
+  <div class="eyebrow">12 · Navegación</div>
+  <h2 class="stitle">Navegar desde el código y proteger rutas</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">A veces navegás sin que el usuario haga click: después de un login, al guardar un formulario. Para eso está el hook <code style="color:var(--c-tag)">useNavigate</code>.</p>
+      <span class="code-file">useNavigate — navegación programática</span>
+      <pre class="cb"><span class="k">import</span> { useNavigate } <span class="k">from</span> <span class="s">"react-router-dom"</span>;
+
+<span class="k">function</span> <span class="fn">Login</span>() {
+  <span class="k">const</span> navigate = <span class="fn">useNavigate</span>();
+
+  <span class="k">const</span> <span class="fn">entrar</span> = () =&gt; {
+    <span class="c">// ... valido credenciales ...</span>
+    <span class="hl">    <span class="fn">navigate</span>(<span class="s">"/perfil"</span>);  <span class="c">// te lleva a /perfil</span></span>
+  };
+  <span class="k">return</span> &lt;<span class="t">button</span> <span class="a">onClick</span>={entrar}&gt;Ingresar&lt;/<span class="t">button</span>&gt;;
+}
+
+<span class="c">// useLocation: saber DÓNDE estás parado</span>
+<span class="k">const</span> location = <span class="fn">useLocation</span>();
+console.<span class="fn">log</span>(location.pathname);</pre>
+    </div>
+    <div class="col">
+      <p class="lead">Y acá se cruza con su backend: una <strong style="color:var(--acc2)">ruta protegida</strong>. Si no hay usuario logueado (sin JWT válido), redirige al login con el componente <code style="color:var(--c-tag)">&lt;Navigate/&gt;</code>.</p>
+      <span class="code-file">RutaProtegida.jsx</span>
+      <pre class="cb"><span class="k">function</span> <span class="fn">RutaProtegida</span>({ usuario, children }) {
+  <span class="hl">  <span class="k">if</span> (!usuario)
+    <span class="k">return</span> &lt;<span class="t">Navigate</span> <span class="a">to</span>=<span class="s">"/login"</span> replace /&gt;;</span>
+  <span class="k">return</span> children;
+}
+
+<span class="c">// uso en App: envuelve la ruta sensible</span>
+&lt;<span class="t">Route</span> <span class="a">path</span>=<span class="s">"/perfil"</span> <span class="a">element</span>={
+  &lt;<span class="t">RutaProtegida</span> <span class="a">usuario</span>={usuario}&gt;
+    &lt;<span class="t">Perfil</span> /&gt;
+  &lt;/<span class="t">RutaProtegida</span>&gt;
+} /&gt;</pre>
+      <div class="card err ani-2" style="margin-top:6px">
+        <div class="ct" style="color:var(--red)">⚠️ Errores frecuentes de Router</div>
+        <div class="cd">Usar <code>&lt;a href&gt;</code> en vez de <code>&lt;Link&gt;</code> (recarga toda la app) · olvidar envolver en <code>BrowserRouter</code> · poner el catch-all <code>*</code> arriba (tapa todo) · pasar <code>element={'{Inicio}'}</code> en vez de <code>element={'{<Inicio/>}'}</code>.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 21 — RESUMEN ERRORES ═══ -->
+<div class="slide" data-i="21">
+  <div class="eyebrow">Síntesis</div>
+  <h2 class="stitle">Errores frecuentes: la chuleta para la entrega</h2>
+  <table class="comp-table ani-1">
+    <thead><tr><th>Error</th><th>Síntoma</th><th>Solución</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><span class="pill pr">Múltiples raíces</span></td>
+        <td>No compila / "Adjacent JSX elements"</td>
+        <td>Envolver en <code>&lt;&gt;...&lt;/&gt;</code> (Fragment)</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Mutar estado</span></td>
+        <td>La UI no se actualiza</td>
+        <td>Usar el setter con un valor/array nuevo</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Estado stale</span></td>
+        <td>Suma 1 cuando esperabas 3</td>
+        <td><code>setX(prev =&gt; prev + 1)</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">Hook condicional</span></td>
+        <td>"Rendered more hooks than..."</td>
+        <td>Hooks SIEMPRE en el nivel superior</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">useEffect sin deps</span></td>
+        <td>Loop infinito, app congelada</td>
+        <td>Poner el array de dependencias</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">&amp;&amp; con número</span></td>
+        <td>Aparece un "0" suelto</td>
+        <td><code>length &gt; 0 &amp;&amp; ...</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">key con index</span></td>
+        <td>Bugs al reordenar/filtrar</td>
+        <td><code>key</code> = id real de la BD</td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">onClick={fn()}</span></td>
+        <td>Se ejecuta solo al renderizar</td>
+        <td>Pasar referencia <code>onClick={fn}</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">&lt;a&gt; en vez de Link</span></td>
+        <td>Recarga toda la página (pierde el estado)</td>
+        <td>Usar <code>&lt;Link to="..."&gt;</code></td>
+      </tr>
+      <tr>
+        <td><span class="pill pr">catch-all * arriba</span></td>
+        <td>El 404 tapa todas las rutas</td>
+        <td><code>path="*"</code> siempre al final</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="quote warn" style="margin-top:14px">⚡ El 80% de los bugs de un principiante en React están en esta tabla. Tenela al lado cuando hagas la entrega.</div>
+</div>
+
+<!-- ═══ SLIDE 22 — CIERRE ═══ -->
+<div class="slide cover" data-i="22">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · React · Apuntes 20 &amp; 21</div>
+  <h1 class="cover-h1" style="font-size:clamp(2rem,4.5vw,3.5rem)">¿Qué nos llevamos hoy?</h1>
+  <div class="grid g2" style="max-width:840px;margin:20px 0">
+    <div class="card"><div class="ci">🧩</div><div class="ct">Componente = función → UI</div><div class="cd">Recibe props (read-only), retorna un único árbol JSX. Fragment para no ensuciar el DOM.</div></div>
+    <div class="card"><div class="ci">🧠</div><div class="ct">Estado con useState</div><div class="cd">Nunca lo mutes. Si depende del anterior, <code>setX(prev =&gt; ...)</code>. Hooks siempre arriba.</div></div>
+    <div class="card"><div class="ci">⚡</div><div class="ct">useEffect con dependencias</div><div class="cd">El array decide cuándo corre. Sin array = loop. Limpiá con el return.</div></div>
+    <div class="card"><div class="ci">⬆️</div><div class="ct">Flujo unidireccional</div><div class="cd">Props bajan, callbacks suben. Estado compartido → Lifting State Up. Globales → Context con moderación.</div></div>
+    <div class="card"><div class="ci">🧭</div><div class="ct">React Router</div><div class="cd">BrowserRouter + Routes + Route. <code>&lt;Link&gt;</code> para navegar sin recargar, <code>:id</code> + useParams, Outlet para layouts, rutas protegidas con el usuario/JWT.</div></div>
+  </div>
+  <p class="cover-sub" style="max-width:700px">Próxima clase: <strong>consumir tu API Express desde React con fetch + useEffect — el front y el back, por fin juntos</strong></p>
+  <div class="cover-pills">
+    <span class="pill pb">react.dev/learn</span>
+    <span class="pill pc">reactrouter.com</span>
+    <span class="pill pg">react.dev/reference/react/useEffect</span>
+  </div>
+  <div class="cover-meta">UTN FRC · DDS · 2025 · Demo y ejercicio en el repositorio</div>
+</div>
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <button id="bp">←</button>
+  <span id="snum">1 / 23</span>
+  <button id="bn">→</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+const bar = document.getElementById('progress');
+const num = document.getElementById('snum');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  slides[cur].scrollTop = 0;
+  num.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+}
+
+document.getElementById('bn').onclick = () => goto(cur + 1);
+document.getElementById('bp').onclick = () => goto(cur - 1);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goto(cur + 1); return; }
+  if (e.key === 'ArrowLeft')                   { e.preventDefault(); goto(cur - 1); return; }
+
+  const s = slides[cur];
+  const atTop    = s.scrollTop <= 0;
+  const atBottom = s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
+  if (e.key === 'ArrowDown') {
+    if (atBottom) { e.preventDefault(); goto(cur + 1); }
+  }
+  if (e.key === 'ArrowUp') {
+    if (atTop) { e.preventDefault(); goto(cur - 1); }
+  }
+  if (e.key === 'PageDown') { e.preventDefault(); goto(cur + 1); }
+  if (e.key === 'PageUp')   { e.preventDefault(); goto(cur - 1); }
+  if (e.key === 'Home')     { e.preventDefault(); goto(0); }
+  if (e.key === 'End')      { e.preventDefault(); goto(total - 1); }
+});
+
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX;
+  ty = e.touches[0].clientY;
+});
+document.addEventListener('touchend', e => {
+  const dx = tx - e.changedTouches[0].clientX;
+  const dy = ty - e.changedTouches[0].clientY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    goto(dx > 0 ? cur + 1 : cur - 1);
+  }
+});
+goto(0);
+</script>
+</body>
+</html>

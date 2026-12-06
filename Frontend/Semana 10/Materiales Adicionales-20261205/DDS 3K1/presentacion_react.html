@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · React + API REST · Artículos</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.09);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --coral:#ff9f7a;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:46px 62px 76px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .35s ease, transform .35s ease;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{
+  position:relative; font-size:clamp(2.7rem, 7vw, 5rem); line-height:.98;
+  font-weight:900; margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.08rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.2rem; line-height:1.14; margin-bottom:22px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1050px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;
+}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}
+.card .cd{font-size:.88rem; color:var(--muted); line-height:1.55}
+.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}
+.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px;
+  padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.78rem; line-height:1.55; max-height:54vh;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}.r{color:#fca5a5}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:4px 10px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 6px 0 0; border:1px solid var(--line); color:var(--muted)}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.compare .box{border-radius:16px; padding:18px; border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.86rem}
+.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 4px}
+.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:10px 12px}
+.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.timeline{display:flex; flex-direction:column; gap:12px}
+.timeline .row{display:grid; grid-template-columns:90px 1fr; gap:14px; align-items:start}
+.timeline .yr{font-family:var(--mono); background:var(--surf2); color:var(--blue); padding:6px 10px; border-radius:999px; text-align:center; font-size:12px; border:1px solid var(--line)}
+.timeline .desc{background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px 16px; line-height:1.5}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.82rem}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)} .accent-pink{color:var(--pink)} .accent-coral{color:var(--coral)}
+
+.flow{display:grid; grid-template-columns:1fr 34px 1.1fr 34px 1fr; gap:12px; align-items:center}
+.flow .lane{background:var(--surf); border:1px solid var(--line); border-radius:16px; padding:18px; min-height:270px}
+.flow .lane h3{font-size:1rem; margin-bottom:12px}
+.flow .arrow{text-align:center; color:var(--cyan); font-family:var(--mono); font-size:1.5rem}
+.layer{background:#0b1120;border:1px solid var(--line);border-radius:12px;padding:12px;margin:9px 0;font-family:var(--mono);font-size:.8rem;line-height:1.45}
+.layer small{display:block;color:var(--muted);font-family:var(--sans);font-size:.76rem;margin-top:4px}
+.http-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.http-card{border:1px solid var(--line);border-radius:16px;padding:16px;background:var(--surf)}
+.http-card .method{font-family:var(--mono);font-weight:800;font-size:1.25rem;margin-bottom:8px}
+.http-card.post .method{color:var(--green)} .http-card.get .method{color:var(--blue)} .http-card.put .method{color:var(--amber)} .http-card.delete .method{color:var(--coral)}
+.status-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.status{background:var(--surf);border:1px solid var(--line);border-radius:16px;padding:16px}
+.status .num{font-family:var(--mono);font-size:1.65rem;font-weight:900;display:block;margin-bottom:4px}
+.status.ok .num{color:var(--green)} .status.warn .num{color:var(--amber)} .status.err .num{color:var(--red)}
+.filetree{font-family:var(--mono);background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px;line-height:1.65;font-size:.88rem}
+.filetree .dir{color:var(--green)} .filetree .key{color:var(--blue)} .filetree .note{color:var(--muted);font-family:var(--sans)}
+#nav{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;
+}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--cyan)}
+#num{font-family:var(--mono); color:var(--muted); min-width:52px; text-align:center; font-size:11px}
+
+/* Demo */
+.demo-shell{display:grid;grid-template-columns:360px 1fr;gap:18px;align-items:start}
+.demo-panel{background:#0b1120;border:1px solid var(--line);border-radius:16px;padding:18px}
+.demo-panel h3{margin-bottom:12px}
+.demo-panel label{display:block;color:var(--muted);font-size:.78rem;margin:10px 0 5px}
+.demo-panel input{width:100%;background:var(--surf2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--txt)}
+.demo-panel button{margin-top:12px;border:none;border-radius:10px;padding:10px 12px;background:var(--blue);color:#06101e;font-weight:800;cursor:pointer}
+.demo-panel button.secondary{background:transparent;color:var(--muted);border:1px solid var(--line);margin-left:8px}
+.demo-log{font-family:var(--mono);font-size:.76rem;line-height:1.55;max-height:170px;overflow:auto;background:#060a13;border:1px solid var(--line);border-radius:12px;padding:12px;color:#cfe7ff}
+.demo-table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:.82rem}
+.demo-table td,.demo-table th{padding:10px 10px;background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.demo-table th{color:var(--muted);font-family:var(--mono);font-size:.72rem;text-transform:uppercase;text-align:left}
+.demo-table td:first-child,.demo-table th:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.demo-table td:last-child,.demo-table th:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.row-actions button{background:transparent;border:1px solid var(--line);border-radius:8px;color:var(--txt);padding:6px 8px;cursor:pointer;margin-right:4px}
+.row-actions button:hover{border-color:var(--cyan)}
+.badge-status{font-family:var(--mono);padding:3px 8px;border-radius:999px;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.35);color:var(--green);font-size:.72rem}
+
+@media (max-width: 1100px){
+  .g4,.g3,.g2,.compare,.http-grid,.status-grid,.demo-shell{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  .flow{grid-template-columns:1fr}.flow .arrow{transform:rotate(90deg)}
+  h2.stitle{font-size:1.8rem}
+  .slide{padding:34px 28px 80px; overflow:auto}
+  html,body{overflow:auto}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<section class="slide cover active" data-i="1">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">React +<br>API REST</div>
+  <p>Consumo de una API de Artículos desde una interfaz web</p>
+  <div class="meta">Continuidad con la clase anterior: demo, workflow e instructivo paso a paso</div>
+</section>
+
+<section class="slide" data-i="2">
+  <div class="eyebrow">Objetivo</div>
+  <h2 class="stitle">De una pantalla React a una API REST real</h2>
+  <p class="lead">La idea de esta clase es conectar dos mundos: el componente que ve el usuario y el backend que resuelve las operaciones de negocio.</p>
+  <div class="grid g2">
+    <div class="card"><div class="icon">⚛️</div><div class="ct">Frontend React</div><div class="cd">Componentes funcionales, estado con <code>useState</code>, efectos con <code>useEffect</code>, eventos y renderizado de listas.</div></div>
+    <div class="card"><div class="icon">🌐</div><div class="ct">API REST</div><div class="cd">Endpoints HTTP para alta, consulta, modificación y baja de artículos.</div></div>
+    <div class="card"><div class="icon">🔁</div><div class="ct">Flujo request/response</div><div class="cd">El navegador envía una petición; Express resuelve; la base persiste; el servidor responde JSON + status.</div></div>
+    <div class="card"><div class="icon">🧪</div><div class="ct">Continuidad con Testing</div><div class="cd">Lo que antes probábamos con Postman/Supertest ahora lo consumimos desde una UI.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Pregunta guía: <strong>¿qué línea de código cambia en cada capa cuando hacemos POST, GET, PUT o DELETE?</strong></div>
+</section>
+
+<section class="slide" data-i="3">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta de la clase</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">1. Panorama REST</div><div class="cd">Cliente, servidor, servicio, ORM y base de datos.</div></div>
+    <div class="card"><div class="ct">2. Equivalencias CRUD</div><div class="cd">Alta = POST, Consulta = GET, Modificación = PUT, Baja = DELETE.</div></div>
+    <div class="card"><div class="ct">3. Anatomía de cada operación</div><div class="cd">Qué viaja en URL, body, headers, status y JSON de respuesta.</div></div>
+    <div class="card"><div class="ct">4. Demo funcionando</div><div class="cd">Mini aplicación de Artículos: listar, crear, editar y eliminar.</div></div>
+    <div class="card"><div class="ct">5. Implementación con React</div><div class="cd">Servicios de API con dominio hardcodeado, estado, formularios y listas.</div></div>
+    <div class="card"><div class="ct">6. CORS y otro ejemplo</div><div class="cd">Cómo habilitar CORS en Express y replicar el patrón con otro recurso.</div></div>
+  </div>
+
+</section>
+
+<section class="slide" data-i="4">
+  <div class="eyebrow">React · conceptos base</div>
+  <h2 class="stitle">Antes de consumir la API: ¿qué aporta React?</h2>
+  <p class="lead">React permite construir interfaces declarativas a partir de componentes. En vez de manipular el DOM manualmente con <code>document.createElement</code>, describimos cómo debe verse la pantalla para cada estado y React actualiza lo necesario.</p>
+  <div class="grid g2">
+    <div class="card"><div class="icon">🧩</div><div class="ct">Componentes</div><div class="cd">Piezas autocontenidas de UI. Una pantalla se arma combinando componentes pequeños como formulario, tabla, fila o botón.</div></div>
+    <div class="card"><div class="icon">📝</div><div class="ct">JSX</div><div class="cd">Sintaxis que permite escribir marcado dentro de JavaScript. Se parece a HTML, pero usa reglas propias como <code>className</code> y etiquetas cerradas.</div></div>
+    <div class="card"><div class="icon">⚡</div><div class="ct">Virtual DOM</div><div class="cd">React genera una representación en memoria, compara cambios y actualiza el DOM real de forma localizada.</div></div>
+    <div class="card"><div class="icon">🚀</div><div class="ct">Vite</div><div class="cd">Entorno moderno para crear y ejecutar proyectos React con recarga rápida y soporte JSX sin configuración manual.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Idea clave del material de React: React nos permite enfocarnos en <strong>la interfaz como composición de componentes</strong>, no en manipular nodos del DOM uno por uno.</div>
+</section>
+
+<section class="slide" data-i="5">
+  <div class="eyebrow">JSX + componentes</div>
+  <h2 class="stitle">La UI del CRUD se divide en componentes</h2>
+  <p class="lead">Los componentes funcionales son funciones JavaScript que devuelven JSX. En este ejemplo, <code>App</code> coordina el estado y delega partes visuales en <code>ArticuloForm</code> y <code>ArticulosTable</code>.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">componente funcional</div>
+<pre><span class="k">function</span> ArticuloResumen({ articulo }) {
+  <span class="k">return</span> (
+    &lt;article className=<span class="s">"card"</span>&gt;
+      &lt;h3&gt;{articulo.nombre}&lt;/h3&gt;
+      &lt;p&gt;Precio: ${'{'}articulo.precio{'}'}&lt;/p&gt;
+    &lt;/article&gt;
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">Nombre con mayúscula</div><div class="cd"><code>ArticuloResumen</code> empieza con mayúscula porque es un componente React, no una etiqueta HTML.</div></div>
+        <div class="card"><div class="ct accent-green">Props</div><div class="cd"><code>{ articulo }</code> llega desde el componente padre. Las props permiten pasar datos hacia abajo.</div></div>
+        <div class="card"><div class="ct accent-amber">JSX + llaves</div><div class="cd">Las llaves permiten insertar expresiones JavaScript dentro del marcado.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="6">
+  <div class="eyebrow">Estado y eventos</div>
+  <h2 class="stitle">useState: la pantalla cambia cuando cambia el estado</h2>
+  <p class="lead">En React no modificamos la tabla directamente. Modificamos el estado con <code>setArticulos</code>, <code>setForm</code> o <code>setEditandoId</code>, y React vuelve a renderizar la interfaz.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">estado principal del CRUD</div>
+<pre><span class="k">const</span> [articulos, setArticulos] = useState([]);
+<span class="k">const</span> [form, setForm] = useState(formInicial);
+<span class="k">const</span> [editandoId, setEditandoId] = useState(null);
+<span class="k">const</span> [error, setError] = useState(<span class="s">''</span>);
+
+<span class="k">function</span> handleChange(event) {
+  <span class="k">const</span> { name, value } = event.target;
+  setForm(prev =&gt; ({ ...prev, [name]: value }));
+}</pre>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">Estado local</div><div class="cd">Cada variable representa información que puede cambiar durante la interacción del usuario.</div></div>
+        <div class="card"><div class="ct accent-green">Formulario controlado</div><div class="cd">Los inputs leen de <code>form</code> y escriben con <code>setForm</code>. El estado es la fuente de verdad.</div></div>
+        <div class="card"><div class="ct accent-violet">Callback de actualización</div><div class="cd"><code>prev =&gt; ...</code> usa el estado anterior para construir el nuevo sin mutarlo.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="7">
+  <div class="eyebrow">Efectos</div>
+  <h2 class="stitle">useEffect: cargar datos cuando aparece la pantalla</h2>
+  <p class="lead">El hook <code>useEffect</code> permite ejecutar efectos secundarios, como llamar a una API. Con arreglo de dependencias vacío, se ejecuta una vez cuando el componente se monta.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">carga inicial</div>
+<pre><span class="k">async function</span> cargarArticulos() {
+  setCargando(true);
+  setError(<span class="s">''</span>);
+  <span class="k">try</span> {
+    <span class="k">const</span> data = <span class="k">await</span> obtenerArticulos();
+    setArticulos(data);
+  } <span class="k">catch</span> (err) {
+    setError(err.message);
+  } <span class="k">finally</span> {
+    setCargando(false);
+  }
+}
+
+useEffect(() =&gt; {
+  cargarArticulos();
+}, []);</pre>
+    </div>
+    <div class="col">
+      <div class="quote">Idea clave del material de componentes: los hooks se llaman en el nivel superior del componente, no dentro de ciclos, condicionales ni funciones anidadas.</div>
+      <div class="grid g1" style="margin-top:14px">
+        <div class="card"><div class="ct accent-green">Efecto secundario</div><div class="cd">La llamada HTTP ocurre fuera del render directo del JSX.</div></div>
+        <div class="card"><div class="ct accent-amber">Re-render</div><div class="cd">Cuando llega la respuesta, <code>setArticulos</code> actualiza el estado y React refresca la tabla.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<section class="slide" data-i="8">
+  <div class="eyebrow">Ejemplo guiado · hooks</div>
+  <h2 class="stitle">useState + useEffect en un componente real</h2>
+  <p class="lead">Estos dos hooks aparecen juntos en casi cualquier pantalla que consuma una API: <code>useState</code> guarda datos que cambian y <code>useEffect</code> ejecuta la carga inicial cuando el componente se muestra por primera vez.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">Ejemplo 1 · useState para interacción local</div>
+<pre><span class="k">import</span> { useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">function</span> ContadorSimple() {
+  <span class="k">const</span> [cantidad, setCantidad] = useState(<span class="m">0</span>);
+
+  <span class="k">return</span> (
+    &lt;section&gt;
+      &lt;p&gt;Clicks realizados: {'{'}cantidad{'}'}&lt;/p&gt;
+      &lt;button onClick={'{'}() =&gt; setCantidad(cantidad + <span class="m">1</span>){'}'}&gt;
+        Incrementar
+      &lt;/button&gt;
+    &lt;/section&gt;
+  );
+}</pre>
+      <div class="footer-note">Cada click invoca <code>setCantidad</code>; React vuelve a ejecutar el componente y actualiza solo lo necesario en pantalla.</div>
+    </div>
+    <div class="col">
+      <div class="code-tab">Ejemplo 2 · useEffect para cargar la API</div>
+<pre><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+
+<span class="k">const</span> API_URL = <span class="s">'http://localhost:3000/api/articulos'</span>;
+
+<span class="k">function</span> ArticulosPage() {
+  <span class="k">const</span> [articulos, setArticulos] = useState([]);
+  <span class="k">const</span> [cargando, setCargando] = useState(<span class="k">true</span>);
+
+  useEffect(() =&gt; {
+    fetch(API_URL)
+      .then(resp =&gt; resp.json())
+      .then(data =&gt; setArticulos(data))
+      .finally(() =&gt; setCargando(<span class="k">false</span>));
+  }, []);
+
+  <span class="k">if</span> (cargando) <span class="k">return</span> &lt;p&gt;Cargando artículos...&lt;/p&gt;;
+  <span class="k">return</span> &lt;ul&gt;{'{'}articulos.map(a =&gt; &lt;li key={'{'}a.id{'}'}&gt;{'{'}a.nombre{'}'}&lt;/li&gt;){'}'}&lt;/ul&gt;;
+}</pre>
+      <div class="footer-note">El arreglo vacío <code>[]</code> indica que el efecto se ejecuta una sola vez al montar el componente.</div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="9">
+  <div class="eyebrow">Listas y condicionales</div>
+  <h2 class="stitle">Renderizar una respuesta JSON</h2>
+  <p class="lead">Una API REST suele devolver arrays de objetos. React los transforma en elementos visuales con <code>map</code>. Cada elemento de lista necesita una <code>key</code> estable, normalmente el <code>id</code> de base de datos.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">tabla de artículos</div>
+<pre>{'{'}cargando && &lt;div&gt;Cargando...&lt;/div&gt;{'}'}
+{'{'}error && &lt;div className=<span class="s">"error"</span>&gt;{ '{' }error{ '}' }&lt;/div&gt;{'}'}
+
+&lt;tbody&gt;
+  {'{'}articulos.map(articulo =&gt; (
+    &lt;tr key={ '{' }articulo.id{ '}' }&gt;
+      &lt;td&gt;{ '{' }articulo.nombre{ '}' }&lt;/td&gt;
+      &lt;td&gt;{ '{' }articulo.precio{ '}' }&lt;/td&gt;
+      &lt;td&gt;{ '{' }articulo.stock{ '}' }&lt;/td&gt;
+    &lt;/tr&gt;
+  )){'}'}
+&lt;/tbody&gt;</pre>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">Renderizado condicional</div><div class="cd"><code>cargando && ...</code> muestra un bloque solo cuando la condición es verdadera.</div></div>
+        <div class="card"><div class="ct accent-green">Iteración con map</div><div class="cd">Transforma cada artículo del array en una fila de tabla.</div></div>
+        <div class="card"><div class="ct accent-amber">key</div><div class="cd">Ayuda a React a identificar qué fila cambió, se agregó o se eliminó.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="10">
+
+  <div class="eyebrow">Mapa mental</div>
+  <h2 class="stitle">El mismo CRUD visto en tres capas</h2>
+  <div class="flow">
+    <div class="lane">
+      <h3 class="accent-blue">Cliente · React</h3>
+      <div class="layer">fetch('http://localhost:3000/api/articulos')<small>dominio backend explícito</small></div>
+      <div class="layer">useState / useEffect<small>guarda datos y re-renderiza la pantalla</small></div>
+      <div class="layer">map(articulo =&gt; ...)<small>renderiza la tabla/lista</small></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="lane">
+      <h3 class="accent-violet">Servidor · Express</h3>
+      <div class="layer">articulosRouter.get/post/put/delete<small>matchea método + URL</small></div>
+      <div class="layer">articulosService.alta/consulta/modifica/baja<small>aplica reglas y validaciones</small></div>
+      <div class="layer">articulosModel.create/find/update/destroy<small>traduce a operaciones de persistencia</small></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="lane">
+      <h3 class="accent-green">Base · SQLite</h3>
+      <div class="layer">INSERT / SELECT / UPDATE / DELETE<small>operaciones SQL sobre la tabla artículos</small></div>
+      <div class="layer">id, nombre, email, ciudad<small>campos del recurso de ejemplo</small></div>
+      <div class="layer">filas afectadas / resultset<small>lo que vuelve hacia el servidor</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="11">
+  <div class="eyebrow">CRUD + HTTP</div>
+  <h2 class="stitle">Equivalencias principales</h2>
+  <div class="http-grid">
+    <div class="http-card post">
+      <div class="method">POST</div>
+      <div class="ct">Alta</div>
+      <div class="cd">Crea un nuevo artículo. Lleva body JSON. Devuelve <strong>201 Created</strong> y el recurso con id.</div>
+      <span class="pill">INSERT</span>
+    </div>
+    <div class="http-card get">
+      <div class="method">GET</div>
+      <div class="ct">Consulta</div>
+      <div class="cd">Lee uno o varios artículos. No lleva body. Devuelve <strong>200 OK</strong>.</div>
+      <span class="pill">SELECT</span>
+    </div>
+    <div class="http-card put">
+      <div class="method">PUT</div>
+      <div class="ct">Modificación</div>
+      <div class="cd">Actualiza un artículo por id. Lleva body JSON. Devuelve <strong>200 OK</strong>.</div>
+      <span class="pill">UPDATE</span>
+    </div>
+    <div class="http-card delete">
+      <div class="method">DELETE</div>
+      <div class="ct">Baja</div>
+      <div class="cd">Elimina un artículo por id. No lleva body. Devuelve <strong>204 No Content</strong>.</div>
+      <span class="pill">DELETE</span>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="12">
+  <div class="eyebrow">POST</div>
+  <h2 class="stitle">Alta de artículo: del formulario al INSERT</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">frontend · crearArticulo</div>
+<pre><span class="k">async function</span> <span class="g">crearArticulo</span>(datos) {
+  <span class="k">const</span> resp = <span class="k">await</span> fetch(<span class="s">'http://localhost:3000/api/articulos'</span>, {
+    method: <span class="s">'POST'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: JSON.stringify(datos)
+  });
+
+  <span class="k">if</span> (!resp.ok) <span class="k">throw new</span> Error(<span class="s">'No se pudo crear'</span>);
+  <span class="k">return</span> resp.json();
+}</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">backend · Express + service + SQL</div>
+<pre>articulosRouter.<span class="g">post</span>(<span class="s">'/api/articulos'</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> nuevo = <span class="k">await</span> articulosService.alta(req.body);
+  res.status(<span class="m">201</span>).json(nuevo);
+});
+
+<span class="c">// service</span>
+<span class="k">if</span> (!datos.email) <span class="k">throw new</span> Error(<span class="s">'email requerido'</span>);
+<span class="k">return</span> articulosModel.create(datos);
+
+<span class="c">// SQL equivalente</span>
+INSERT INTO articulos (nombre,email,ciudad) VALUES (?,?,?)</pre>
+    </div>
+  </div>
+  <div class="footer-note">Claves: body JSON + header <code>Content-Type</code> + status <code>201</code>.</div>
+</section>
+
+<section class="slide" data-i="13">
+  <div class="eyebrow">GET</div>
+  <h2 class="stitle">Consulta: el id viaja en la URL</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">frontend · listar / obtener por id</div>
+<pre><span class="k">async function</span> <span class="g">listarArticulos</span>() {
+  <span class="k">const</span> resp = <span class="k">await</span> fetch(<span class="s">'http://localhost:3000/api/articulos'</span>);
+  <span class="k">return</span> resp.json();
+}
+
+<span class="k">async function</span> <span class="g">obtenerArticulo</span>(id) {
+  <span class="k">const</span> resp = <span class="k">await</span> fetch(<span class="s">`${API_BASE_URL}/api/articulos/${id}`</span>);
+  <span class="k">if</span> (resp.status === <span class="m">404</span>) <span class="k">return null</span>;
+  <span class="k">return</span> resp.json();
+}</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">backend · ruta con parámetro</div>
+<pre>articulosRouter.<span class="g">get</span>(<span class="s">'/api/articulos/:id'</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> articulo = <span class="k">await</span> articulosService.consulta(req.params.id);
+
+  <span class="k">if</span> (!articulo) {
+    <span class="k">return</span> res.status(<span class="m">404</span>).json({ error: <span class="s">'no encontrado'</span> });
+  }
+
+  res.json(articulo); <span class="c">// 200 OK por defecto</span>
+});
+
+SELECT * FROM articulos WHERE id = ? LIMIT 1</pre>
+    </div>
+  </div>
+  <div class="footer-note">Claves: GET no lleva body; <code>req.params.id</code> suele llegar como string.</div>
+</section>
+
+<section class="slide" data-i="14">
+  <div class="eyebrow">PUT</div>
+  <h2 class="stitle">Modificación: id en URL + datos en body</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">frontend · actualizarArticulo</div>
+<pre><span class="k">async function</span> <span class="g">actualizarArticulo</span>(id, datos) {
+  <span class="k">const</span> resp = <span class="k">await</span> fetch(<span class="s">`${API_BASE_URL}/api/articulos/${id}`</span>, {
+    method: <span class="s">'PUT'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: JSON.stringify(datos)
+  });
+
+  <span class="k">if</span> (resp.status === <span class="m">404</span>) <span class="k">return null</span>;
+  <span class="k">return</span> resp.json();
+}</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">backend · update</div>
+<pre>articulosRouter.<span class="g">put</span>(<span class="s">'/api/articulos/:id'</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> actualizado = <span class="k">await</span> articulosService.modifica(
+    req.params.id,
+    req.body
+  );
+
+  <span class="k">if</span> (!actualizado) <span class="k">return</span> res.status(<span class="m">404</span>).json({ error: <span class="s">'no encontrado'</span> });
+  res.json(actualizado);
+});
+
+UPDATE articulos SET nombre=?, email=?, ciudad=? WHERE id=?</pre>
+    </div>
+  </div>
+  <div class="footer-note">Clave conceptual: PUT es idempotente; repetir la misma request deja el mismo estado final.</div>
+</section>
+
+<section class="slide" data-i="15">
+  <div class="eyebrow">DELETE</div>
+  <h2 class="stitle">Baja: respuesta exitosa sin cuerpo</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">frontend · eliminarArticulo</div>
+<pre><span class="k">async function</span> <span class="g">eliminarArticulo</span>(id) {
+  <span class="k">const</span> resp = <span class="k">await</span> fetch(<span class="s">`${API_BASE_URL}/api/articulos/${id}`</span>, {
+    method: <span class="s">'DELETE'</span>
+  });
+
+  <span class="k">if</span> (resp.status === <span class="m">204</span>) <span class="k">return true</span>;
+  <span class="k">if</span> (resp.status === <span class="m">404</span>) <span class="k">return false</span>;
+
+  <span class="k">throw new</span> Error(<span class="s">'Error al eliminar'</span>);
+}</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">backend · destroy</div>
+<pre>articulosRouter.<span class="g">delete</span>(<span class="s">'/api/articulos/:id'</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">const</span> filas = <span class="k">await</span> articulosService.baja(req.params.id);
+
+  <span class="k">if</span> (filas === <span class="m">0</span>) {
+    <span class="k">return</span> res.status(<span class="m">404</span>).json({ error: <span class="s">'no encontrado'</span> });
+  }
+
+  res.status(<span class="m">204</span>).end(); <span class="c">// sin body</span>
+});
+
+DELETE FROM articulos WHERE id=?</pre>
+    </div>
+  </div>
+  <div class="footer-note">No llamar a <code>resp.json()</code> si el backend responde <code>204 No Content</code>.</div>
+</section>
+
+<section class="slide" data-i="16">
+  <div class="eyebrow">Status HTTP</div>
+  <h2 class="stitle">Qué debe interpretar React de la respuesta</h2>
+  <div class="status-grid">
+    <div class="status ok"><span class="num">201</span><strong>Created</strong><div class="cd">Alta exitosa. El body trae el recurso creado con su nuevo id.</div></div>
+    <div class="status ok"><span class="num">200</span><strong>OK</strong><div class="cd">Consulta o modificación exitosa. Hay JSON para leer.</div></div>
+    <div class="status ok"><span class="num">204</span><strong>No Content</strong><div class="cd">Baja exitosa. No hay body; no parsear JSON.</div></div>
+    <div class="status err"><span class="num">404</span><strong>Not Found</strong><div class="cd">El id no existe. Mostrar mensaje claro al usuario.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px"><strong>Anti-pattern:</strong> hacer siempre <code>await resp.json()</code>. Primero hay que mirar <code>resp.ok</code>, <code>resp.status</code> y si la respuesta trae body.</div>
+</section>
+
+<section class="slide" data-i="17">
+  <div class="eyebrow">Arquitectura React</div>
+  <h2 class="stitle">Separar componente de servicio de API</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-red">❌ Todo dentro del componente</div>
+      <p class="cd">El JSX, los fetch, las validaciones y el manejo de errores quedan mezclados. Se vuelve difícil de leer y de testear.</p>
+      <div class="layer">App.jsx<br><small>estado + JSX + fetch + reglas + errores</small></div>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">✔️ Servicio separado</div>
+      <p class="cd">El componente se concentra en UI y estado. El archivo de servicio sabe cómo hablar con la API.</p>
+      <div class="layer">services/articulosApi.js<br><small>listar, crear, actualizar, eliminar</small></div>
+      <div class="layer">App.jsx<br><small>useState, useEffect, eventos, render</small></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="18">
+  <div class="eyebrow">Demo funcionando</div>
+  <h2 class="stitle">Mini CRUD de artículos dentro de esta presentación</h2>
+  <p class="lead">Este simulador reproduce el contrato REST: POST crea, GET lista, PUT actualiza y DELETE elimina. La “API” está mockeada en memoria para que el ejemplo funcione sin servidor.</p>
+  <div class="demo-shell">
+    <div class="demo-panel">
+      <h3 id="formTitle">Crear artículo</h3>
+      <input id="artId" type="hidden" />
+      <label>Nombre</label>
+      <input id="nombre" value="Ada Lovelace" />
+      <label>Email</label>
+      <input id="email" value="ada@utn.edu.ar" />
+      <label>Ciudad</label>
+      <input id="ciudad" value="Córdoba" />
+      <button id="saveBtn">POST /api/articulos</button>
+      <button class="secondary" id="resetBtn">Limpiar</button>
+      <div class="footer-note">Última operación</div>
+      <div class="demo-log" id="demoLog">GET /api/articulos → 200 OK</div>
+    </div>
+    <div class="demo-panel">
+      <h3>Artículos <span class="badge-status" id="countBadge">0 registros</span></h3>
+      <table class="demo-table">
+        <thead><tr><th>id</th><th>nombre</th><th>email</th><th>ciudad</th><th>acciones</th></tr></thead>
+        <tbody id="articulosBody"></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="19">
+  <div class="eyebrow">Código del demo</div>
+  <h2 class="stitle">Servicio de API para React</h2>
+  <div class="code-tab">src/services/articulosApi.js</div>
+<pre><span class="k">const</span> API_BASE_URL = <span class="s">'http://localhost:3000'</span>;
+<span class="k">const</span> API_URL = <span class="s">`${API_BASE_URL}/api/articulos`</span>;
+
+<span class="k">async function</span> <span class="g">leerJsonSiExiste</span>(resp) {
+  <span class="k">if</span> (resp.status === <span class="m">204</span>) <span class="k">return null</span>;
+  <span class="k">return</span> resp.json();
+}
+
+<span class="k">async function</span> <span class="g">verificar</span>(resp) {
+  <span class="k">if</span> (!resp.ok) {
+    <span class="k">const</span> error = <span class="k">await</span> leerJsonSiExiste(resp).catch(() =&gt; ({}));
+    <span class="k">throw new</span> Error(error?.mensaje || <span class="s">`Error HTTP ${resp.status}`</span>);
+  }
+  <span class="k">return</span> leerJsonSiExiste(resp);
+}
+
+<span class="k">export const</span> articulosApi = {
+  listar: () =&gt; fetch(API_URL).then(verificar),
+
+  crear: (datos) =&gt; fetch(API_URL, {
+    method: <span class="s">'POST'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: JSON.stringify(datos)
+  }).then(verificar),
+
+  actualizar: (id, datos) =&gt; fetch(<span class="s">`${API_URL}/${id}`</span>, {
+    method: <span class="s">'PUT'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: JSON.stringify(datos)
+  }).then(verificar),
+
+  eliminar: (id) =&gt; fetch(<span class="s">`${API_URL}/${id}`</span>, { method: <span class="s">'DELETE'</span> }).then(verificar)
+};</pre>
+</section>
+
+<section class="slide" data-i="20">
+  <div class="eyebrow">React</div>
+  <h2 class="stitle">Componente principal: estado, efecto y eventos</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">src/App.jsx · estado y carga inicial</div>
+<pre><span class="k">import</span> { useEffect, useState } <span class="k">from</span> <span class="s">'react'</span>;
+<span class="k">import</span> { articulosApi } <span class="k">from</span> <span class="s">'./services/articulosApi'</span>;
+
+<span class="k">const</span> inicial = { nombre: <span class="s">''</span>, email: <span class="s">''</span>, ciudad: <span class="s">''</span> };
+
+<span class="k">export default function</span> <span class="g">App</span>() {
+  <span class="k">const</span> [articulos, setArticulos] = useState([]);
+  <span class="k">const</span> [form, setForm] = useState(inicial);
+  <span class="k">const</span> [editandoId, setEditandoId] = useState(null);
+  <span class="k">const</span> [error, setError] = useState(<span class="k">null</span>);
+
+  useEffect(() =&gt; {
+    cargarArticulos();
+  }, []);
+
+  <span class="k">async function</span> <span class="g">cargarArticulos</span>() {
+    setArticulos(<span class="k">await</span> articulosApi.listar());
+  }</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">src/App.jsx · submit y delete</div>
+<pre>  <span class="k">async function</span> <span class="g">guardar</span>(event) {
+    event.preventDefault();
+    setError(<span class="k">null</span>);
+
+    <span class="k">try</span> {
+      <span class="k">if</span> (editandoId) {
+        <span class="k">await</span> articulosApi.actualizar(editandoId, form);
+      } <span class="k">else</span> {
+        <span class="k">await</span> articulosApi.crear(form);
+      }
+
+      setForm(inicial);
+      setEditandoId(<span class="k">null</span>);
+      <span class="k">await</span> cargarArticulos();
+    } <span class="k">catch</span> (e) {
+      setError(e.message);
+    }
+  }
+
+  <span class="k">async function</span> <span class="g">eliminar</span>(id) {
+    <span class="k">await</span> articulosApi.eliminar(id);
+    <span class="k">await</span> cargarArticulos();
+  }</pre>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="21">
+  <div class="eyebrow">React</div>
+  <h2 class="stitle">Renderizado del formulario y la tabla</h2>
+  <div class="code-tab">src/App.jsx · return resumido</div>
+<pre><span class="k">return</span> (
+  &lt;main className=<span class="s">"container"</span>&gt;
+    &lt;h1&gt;Artículos&lt;/h1&gt;
+
+    {error && &lt;p className=<span class="s">"error"</span>&gt;{error}&lt;/p&gt;}
+
+    &lt;form onSubmit={guardar}&gt;
+      &lt;input
+        value={form.nombre}
+        onChange={e =&gt; setForm({ ...form, nombre: e.target.value })}
+        placeholder=<span class="s">"Nombre"</span>
+      /&gt;
+      &lt;input
+        value={form.email}
+        onChange={e =&gt; setForm({ ...form, email: e.target.value })}
+        placeholder=<span class="s">"Email"</span>
+      /&gt;
+      &lt;input
+        value={form.ciudad}
+        onChange={e =&gt; setForm({ ...form, ciudad: e.target.value })}
+        placeholder=<span class="s">"Ciudad"</span>
+      /&gt;
+      &lt;button&gt;{editandoId ? <span class="s">'Actualizar'</span> : <span class="s">'Crear'</span>}&lt;/button&gt;
+    &lt;/form&gt;
+
+    &lt;table&gt;
+      &lt;tbody&gt;
+        {articulos.map(a =&gt; (
+          &lt;tr key={a.id}&gt;
+            &lt;td&gt;{a.nombre}&lt;/td&gt;
+            &lt;td&gt;{a.email}&lt;/td&gt;
+            &lt;td&gt;{a.ciudad}&lt;/td&gt;
+            &lt;td&gt;
+              &lt;button onClick={() =&gt; { setEditandoId(a.id); setForm(a); }}&gt;Editar&lt;/button&gt;
+              &lt;button onClick={() =&gt; eliminar(a.id)}&gt;Eliminar&lt;/button&gt;
+            &lt;/td&gt;
+          &lt;/tr&gt;
+        ))}
+      &lt;/tbody&gt;
+    &lt;/table&gt;
+  &lt;/main&gt;
+);</pre>
+</section>
+
+<section class="slide" data-i="22">
+  <div class="eyebrow">Estructura</div>
+  <h2 class="stitle">Estructura sugerida del proyecto</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="filetree">
+        <div><span class="dir">articulos-react/</span></div>
+        <div>├── package.json</div>
+        <div>├── index.html</div>
+        <div>├── vite.config.js</div>
+        <div>└── <span class="dir">src/</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="key">main.jsx</span> <span class="note">punto de entrada</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="key">App.jsx</span> <span class="note">UI + estado</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;├── <span class="key">index.css</span> <span class="note">estilos</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="dir">services/</span></div>
+        <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;└── <span class="key">articulosApi.js</span> <span class="note">fetch centralizado</span></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="grid g1">
+        <div class="card"><div class="ct accent-blue">main.jsx</div><div class="cd">Renderiza <code>&lt;App /&gt;</code> en el <code>div#root</code>.</div></div>
+        <div class="card"><div class="ct accent-green">App.jsx</div><div class="cd">Mantiene estado, reacciona a eventos, llama al servicio de API y renderiza el formulario/lista.</div></div>
+        <div class="card"><div class="ct accent-amber">services/articulosApi.js</div><div class="cd">Concentra el contrato HTTP para que el componente no repita URLs, headers ni manejo de errores.</div></div>
+        <div class="card"><div class="ct accent-violet">vite.config.js</div><div class="cd">La URL del backend queda hardcodeada en el servicio y Express habilita CORS para el origen del frontend.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-i="23">
+  <div class="eyebrow">Instructivo</div>
+  <h2 class="stitle">Crear el ejemplo desde cero con Vite + React</h2>
+  <div class="timeline">
+    <div class="row"><div class="yr">PASO 1</div><div class="desc"><strong>Crear el proyecto:</strong><br><code>npm create vite@latest articulos-react -- --template react</code></div></div>
+    <div class="row"><div class="yr">PASO 2</div><div class="desc"><strong>Entrar e instalar:</strong><br><code>cd articulos-react</code><br><code>npm install</code></div></div>
+    <div class="row"><div class="yr">PASO 3</div><div class="desc"><strong>Crear servicio:</strong> agregar <code>src/services/articulosApi.js</code> usando <code>API_BASE_URL = 'http://localhost:3000'</code> y las funciones <code>listar</code>, <code>crear</code>, <code>actualizar</code>, <code>eliminar</code>.</div></div>
+    <div class="row"><div class="yr">PASO 4</div><div class="desc"><strong>Configurar CORS en Express:</strong><br><code>npm install cors</code><br>habilitar <code>origin: 'http://localhost:5173'</code> antes de montar las rutas.</div></div>
+    <div class="row"><div class="yr">PASO 5</div><div class="desc"><strong>Reemplazar App.jsx:</strong> usar estado para artículos, formulario, modo edición y error.</div></div>
+    <div class="row"><div class="yr">PASO 6</div><div class="desc"><strong>Ejecutar ambos procesos:</strong><br>Backend: <code>npm run dev</code> o <code>node app.js</code><br>Frontend: <code>npm run dev</code><br>Abrir <code>http://localhost:5173</code>.</div></div>
+  </div>
+</section>
+
+<section class="slide" data-i="24">
+  <div class="eyebrow">CORS con dominios explícitos</div>
+  <h2 class="stitle">Conectar React local con Express usando dominios explícitos</h2>
+  <p class="lead">En este enfoque React llama directamente al dominio del backend, por ejemplo <code>http://localhost:3000/api/articulos</code>. Como el frontend y el backend usan orígenes distintos, Express debe habilitar CORS.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">frontend · src/services/articulosApi.js</div>
+<pre><span class="k">const</span> API_BASE_URL = <span class="s">'http://localhost:3000'</span>;
+<span class="k">const</span> API_URL = <span class="s">`${API_BASE_URL}/api/articulos`</span>;
+
+<span class="k">export const</span> articulosApi = {
+  listar: () =&gt; fetch(API_URL).then(verificar),
+
+  crear: (datos) =&gt; fetch(API_URL, {
+    method: <span class="s">'POST'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: JSON.stringify(datos)
+  }).then(verificar),
+
+  actualizar: (id, datos) =&gt; fetch(<span class="s">`${API_URL}/${id}`</span>, {
+    method: <span class="s">'PUT'</span>,
+    headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+    body: JSON.stringify(datos)
+  }).then(verificar),
+
+  eliminar: (id) =&gt; fetch(<span class="s">`${API_URL}/${id}`</span>, {
+    method: <span class="s">'DELETE'</span>
+  }).then(verificar)
+};</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">backend · Express con CORS</div>
+<pre><span class="c">// instalar: npm install cors</span>
+<span class="k">import</span> express <span class="k">from</span> <span class="s">'express'</span>;
+<span class="k">import</span> cors <span class="k">from</span> <span class="s">'cors'</span>;
+
+<span class="k">const</span> app = express();
+
+app.use(cors({
+  origin: <span class="s">'http://localhost:5173'</span>,
+  methods: [<span class="s">'GET'</span>, <span class="s">'POST'</span>, <span class="s">'PUT'</span>, <span class="s">'DELETE'</span>],
+  allowedHeaders: [<span class="s">'Content-Type'</span>]
+}));
+
+app.use(express.json());
+
+<span class="c">// después montar rutas</span>
+app.use(<span class="s">'/api/articulos'</span>, articulosRouter);</pre>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">Regla práctica: <strong>frontend hardcodea el dominio del backend</strong> y <strong>backend declara qué origen frontend acepta</strong>. El contrato queda explícito para la clase.</div>
+</section>
+
+<section class="slide" data-i="25">
+  <div class="eyebrow">Workflow de clase</div>
+  <h2 class="stitle">Guion para demo en vivo</h2>
+  <div class="timeline">
+    <div class="row"><div class="yr">1</div><div class="desc"><strong>Mostrar el backend con Postman:</strong> GET lista, POST crea, PUT modifica, DELETE elimina.</div></div>
+    <div class="row"><div class="yr">2</div><div class="desc"><strong>Crear el servicio React:</strong> copiar primero <code>articulosApi.js</code> y probar cada función desde el navegador.</div></div>
+    <div class="row"><div class="yr">3</div><div class="desc"><strong>Construir la UI mínima:</strong> tabla con <code>articulos.map(...)</code> y carga inicial con <code>useEffect</code>.</div></div>
+    <div class="row"><div class="yr">4</div><div class="desc"><strong>Agregar formulario:</strong> estado controlado con <code>form</code> y submit para POST.</div></div>
+    <div class="row"><div class="yr">5</div><div class="desc"><strong>Agregar edición y baja:</strong> modo edición con <code>editandoId</code>; delete con <code>204 No Content</code>.</div></div>
+    <div class="row"><div class="yr">6</div><div class="desc"><strong>Cerrar con errores:</strong> simular 404/400 y mostrar cómo se informa al usuario.</div></div>
+  </div>
+</section>
+
+<section class="slide" data-i="26">
+  <div class="eyebrow">Patrón reutilizable</div>
+  <h2 class="stitle">Cómo generar otro ejemplo</h2>
+  <table class="table">
+    <tr><th>En Artículos</th><th>Para otro recurso</th><th>Qué cambia</th></tr>
+    <tr><td><code>/api/articulos</code></td><td><code>/api/clientes</code>, <code>/api/productos</code>, <code>/api/libros</code></td><td>Nombre del endpoint.</td></tr>
+    <tr><td><code>{nombre,email,ciudad}</code></td><td><code>{titulo,autor,precio}</code></td><td>Campos del formulario y columnas de tabla.</td></tr>
+    <tr><td><code>articulosApi.js</code></td><td><code>clientesApi.js</code></td><td>Nombre del servicio y URL base.</td></tr>
+    <tr><td><code>articulos.map(...)</code></td><td><code>clientes.map(...)</code></td><td>Nombre del estado y renderizado.</td></tr>
+    <tr><td><code>setEditandoId</code></td><td>igual</td><td>El patrón de edición se reutiliza casi sin cambios.</td></tr>
+  </table>
+  <div class="quote" style="margin-top:18px">Regla práctica: si el backend respeta el contrato REST, la UI React cambia muy poco entre recursos.</div>
+</section>
+
+<section class="slide" data-i="27">
+  <div class="eyebrow">Ejercicios</div>
+  <h2 class="stitle">Actividades para practicar</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">Ejercicio 1 · Validación básica</div><div class="cd">No permitir guardar si <code>nombre</code> o <code>email</code> están vacíos. Mostrar error en pantalla.</div></div>
+    <div class="card"><div class="ct">Ejercicio 2 · Loading</div><div class="cd">Agregar estado <code>cargando</code> mientras se ejecuta <code>listarArticulos()</code>.</div></div>
+    <div class="card"><div class="ct">Ejercicio 3 · Búsqueda</div><div class="cd">Agregar un input de filtro por nombre antes de renderizar la tabla.</div></div>
+    <div class="card"><div class="ct">Ejercicio 4 · Otro recurso</div><div class="cd">Replicar el patrón con <code>productos</code>: nombre, precio y stock.</div></div>
+  </div>
+</section>
+
+<section class="slide" data-i="28">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Ideas clave para llevarse</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct accent-blue">React no “sabe” de SQL</div><div class="cd">React habla HTTP. La base de datos queda detrás del backend.</div></div>
+    <div class="card"><div class="ct accent-green">El contrato manda</div><div class="cd">URL, método, body, status y JSON deben estar claros antes de programar la UI.</div></div>
+    <div class="card"><div class="ct accent-amber">Separar API service mejora el diseño</div><div class="cd">Evita duplicación de fetch, headers y manejo de errores.</div></div>
+    <div class="card"><div class="ct accent-violet">CRUD es un patrón</div><div class="cd">Una vez entendido con artículos, se puede aplicar a cualquier recurso.</div></div>
+  </div>
+  <div class="quote" style="margin-top:18px">Continuidad natural: en la próxima iteración, estos mismos casos se pueden cubrir con tests de componente y tests de integración.</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">‹</button>
+  <span id="num">1 / 22</span>
+  <button id="next">›</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+const progress = document.getElementById('progress');
+const num = document.getElementById('num');
+let current = 0;
+
+function showSlide(nextIndex) {
+  if (nextIndex < 0 || nextIndex >= slides.length) return;
+  slides[current].classList.remove('active');
+  slides[current].classList.add('out');
+  current = nextIndex;
+  slides[current].classList.remove('out');
+  slides[current].classList.add('active');
+  progress.style.width = `${((current + 1) / slides.length) * 100}%`;
+  num.textContent = `${current + 1} / ${slides.length}`;
+}
+document.getElementById('next').onclick = () => showSlide(current + 1);
+document.getElementById('prev').onclick = () => showSlide(current - 1);
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') showSlide(current + 1);
+  if (e.key === 'ArrowLeft' || e.key === 'PageUp') showSlide(current - 1);
+  if (e.key === 'Home') showSlide(0);
+  if (e.key === 'End') showSlide(slides.length - 1);
+});
+progress.style.width = `${1 / slides.length * 100}%`;
+
+// Demo CRUD en memoria
+let articulos = [
+  { id: 1, nombre: 'Ada Lovelace', email: 'ada@utn.edu.ar', ciudad: 'Córdoba' },
+  { id: 2, nombre: 'Alan Turing', email: 'alan@utn.edu.ar', ciudad: 'Rosario' },
+  { id: 3, nombre: 'Grace Hopper', email: 'grace@utn.edu.ar', ciudad: 'Buenos Aires' }
+];
+let nextId = 4;
+
+const body = document.getElementById('articulosBody');
+const countBadge = document.getElementById('countBadge');
+const log = document.getElementById('demoLog');
+const formTitle = document.getElementById('formTitle');
+const saveBtn = document.getElementById('saveBtn');
+const artId = document.getElementById('artId');
+const nombre = document.getElementById('nombre');
+const email = document.getElementById('email');
+const ciudad = document.getElementById('ciudad');
+
+function writeLog(method, url, status, payload) {
+  log.textContent = `${method} ${url} → ${status}\n` + (payload ? JSON.stringify(payload, null, 2) : '(sin body)');
+}
+
+function renderDemo() {
+  if (!body) return;
+  countBadge.textContent = `${articulos.length} registros`;
+  body.innerHTML = articulos.map(a => `
+    <tr>
+      <td>${a.id}</td>
+      <td>${escapeHtml(a.nombre)}</td>
+      <td>${escapeHtml(a.email)}</td>
+      <td>${escapeHtml(a.ciudad)}</td>
+      <td class="row-actions">
+        <button onclick="editArticulo(${a.id})">PUT</button>
+        <button onclick="deleteArticulo(${a.id})">DELETE</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;'
+  }[c]));
+}
+
+window.editArticulo = function(id) {
+  const a = articulos.find(x => x.id === id);
+  if (!a) {
+    writeLog('GET', `/api/articulos/${id}`, '404 Not Found', { error: 'no encontrado' });
+    return;
+  }
+  artId.value = a.id;
+  nombre.value = a.nombre;
+  email.value = a.email;
+  ciudad.value = a.ciudad;
+  formTitle.textContent = `Editar artículo #${a.id}`;
+  saveBtn.textContent = `PUT /api/articulos/${a.id}`;
+  writeLog('GET', `/api/articulos/${id}`, '200 OK', a);
+}
+
+window.deleteArticulo = function(id) {
+  const before = articulos.length;
+  articulos = articulos.filter(a => a.id !== id);
+  if (articulos.length === before) {
+    writeLog('DELETE', `/api/articulos/${id}`, '404 Not Found', { error: 'no encontrado' });
+  } else {
+    writeLog('DELETE', `/api/articulos/${id}`, '204 No Content', null);
+  }
+  resetForm(false);
+  renderDemo();
+}
+
+function resetForm(logReset=true) {
+  artId.value = '';
+  nombre.value = '';
+  email.value = '';
+  ciudad.value = '';
+  formTitle.textContent = 'Crear artículo';
+  saveBtn.textContent = 'POST /api/articulos';
+  if (logReset) writeLog('GET', '/api/articulos', '200 OK', articulos);
+}
+
+document.getElementById('resetBtn')?.addEventListener('click', () => resetForm());
+
+document.getElementById('saveBtn')?.addEventListener('click', () => {
+  const payload = { nombre: nombre.value.trim(), email: email.value.trim(), ciudad: ciudad.value.trim() };
+
+  if (!payload.nombre || !payload.email) {
+    writeLog(artId.value ? 'PUT' : 'POST', artId.value ? `/api/articulos/${artId.value}` : '/api/articulos', '400 Bad Request', { mensaje: 'nombre y email son requeridos' });
+    return;
+  }
+
+  if (artId.value) {
+    const id = Number(artId.value);
+    const idx = articulos.findIndex(a => a.id === id);
+    if (idx < 0) {
+      writeLog('PUT', `/api/articulos/${id}`, '404 Not Found', { error: 'no encontrado' });
+      return;
+    }
+    articulos[idx] = { id, ...payload };
+    writeLog('PUT', `/api/articulos/${id}`, '200 OK', articulos[idx]);
+  } else {
+    const nuevo = { id: nextId++, ...payload };
+    articulos.push(nuevo);
+    writeLog('POST', '/api/articulos', '201 Created', nuevo);
+  }
+  resetForm(false);
+  renderDemo();
+});
+
+renderDemo();
+</script>
+</body>
+</html>

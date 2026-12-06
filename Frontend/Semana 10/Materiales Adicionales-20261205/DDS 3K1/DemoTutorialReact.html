@@ -1,0 +1,1557 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · React en la práctica · Presentación + Tutorial</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.09);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --coral:#ff9f7a;
+  --mono:"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans:"Sora", Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999;transition:width .3s}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:34px 50px 70px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .35s ease, transform .35s ease;
+  overflow-y:auto;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+
+/* ── Cover ── */
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.22), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.16), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.4}
+.cover .h1{
+  position:relative; font-size:clamp(2.5rem, 6.5vw, 4.6rem); line-height:.98;
+  font-weight:900; margin-bottom:16px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:22px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.05rem}
+.cover .meta{position:relative; margin-top:24px; color:var(--muted); font-family:var(--mono); font-size:11px}
+.cover .hint{position:relative; margin-top:32px; color:var(--cyan); font-family:var(--mono); font-size:.78rem; opacity:.7}
+
+/* ── Slide chrome ── */
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:8px}
+h2.stitle{font-size:1.85rem; line-height:1.16; margin-bottom:14px; font-weight:850; display:inline-flex; align-items:center; gap:10px; flex-wrap:wrap}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:10px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan)); flex-basis:100%}
+p.lead{font-size:.95rem; color:var(--muted); line-height:1.55; max-width:1050px; margin-bottom:14px}
+
+.step-h{display:flex; align-items:center; gap:12px; margin-bottom:6px; flex-wrap:wrap}
+.step-num{
+  font-family:var(--mono); font-size:.76rem; letter-spacing:2px;
+  background:linear-gradient(135deg,var(--blue),var(--cyan)); color:#06121f; font-weight:900;
+  padding:4px 11px; border-radius:999px;
+}
+.step-tag{font-family:var(--mono); color:var(--muted); font-size:.76rem; letter-spacing:1px; text-transform:uppercase}
+
+/* ── Grid layouts ── */
+.two-col{display:grid; grid-template-columns:1.05fr 1fr; gap:20px; width:100%; align-items:start}
+.three-col{display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; width:100%}
+.tri-col{display:grid; grid-template-columns:1fr 1fr; gap:18px; width:100%; align-items:start}
+
+/* When a slide has live preview, use a 3-area grid */
+.with-preview{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  grid-template-areas: "code preview" "notes preview";
+  grid-template-rows: auto 1fr;
+  gap:14px 18px;
+  width:100%;
+  align-items:start;
+}
+.with-preview .area-code{grid-area:code}
+.with-preview .area-preview{grid-area:preview}
+.with-preview .area-notes{grid-area:notes}
+
+.grid{display:grid; gap:12px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.025), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:14px; padding:14px;
+}
+.card .ct{font-weight:800; margin-bottom:5px; font-size:.95rem}
+.card .cd{font-size:.82rem; color:var(--muted); line-height:1.5}
+.icon{font-size:1.3rem; margin-bottom:5px}
+
+/* ── Code blocks ── */
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:5px 11px; border-radius:10px 10px 0 0}
+.code-tab.b{color:var(--blue)} .code-tab.c{color:var(--cyan)} .code-tab.g{color:var(--green)} .code-tab.a{color:var(--amber)}
+pre.code{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 12px 12px 12px;
+  padding:14px 16px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.74rem; line-height:1.55; max-height:54vh;
+  white-space:pre;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}.r{color:#fca5a5}
+
+/* ── Lists & pills ── */
+.list{display:flex; flex-direction:column; gap:6px; font-size:.9rem}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:3px 9px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 5px 2px 0; border:1px solid var(--line); color:var(--muted)}
+.pill.blue{color:var(--blue); border-color:rgba(77,163,255,.35); background:rgba(77,163,255,.08)}
+.pill.cyan{color:var(--cyan); border-color:rgba(86,224,255,.35); background:rgba(86,224,255,.08)}
+.pill.green{color:var(--green); border-color:rgba(34,197,94,.35); background:rgba(34,197,94,.08)}
+.pill.amber{color:var(--amber); border-color:rgba(245,158,11,.35); background:rgba(245,158,11,.08)}
+.pill.violet{color:var(--violet); border-color:rgba(167,139,250,.35); background:rgba(167,139,250,.08)}
+.pill.pink{color:var(--pink); border-color:rgba(244,114,182,.35); background:rgba(244,114,182,.08)}
+.pill.coral{color:var(--coral); border-color:rgba(255,159,122,.35); background:rgba(255,159,122,.08)}
+
+/* ── Compare boxes (const vs useState) ── */
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+.compare .box{border-radius:14px; padding:14px; border:1px solid var(--line)}
+.compare .box.left{background:rgba(239,68,68,.06)}
+.compare .box.right{background:rgba(34,197,94,.06)}
+.compare .box h3{font-size:.88rem; margin-bottom:8px; font-family:var(--mono); letter-spacing:1px; text-transform:uppercase}
+.compare .box.left h3{color:var(--coral)}
+.compare .box.right h3{color:var(--green)}
+
+/* ── Flow diagram ── */
+.flow{display:grid; grid-template-columns:1fr 28px 1fr 28px 1fr; gap:8px; align-items:center}
+.flow .lane{background:var(--surf); border:1px solid var(--line); border-radius:12px; padding:12px; min-height:180px}
+.flow .lane h3{font-size:.9rem; margin-bottom:6px}
+.flow .lane p{font-size:.82rem; color:var(--muted); line-height:1.5}
+.flow .arrow{text-align:center; color:var(--cyan); font-family:var(--mono); font-size:1.4rem}
+
+/* ── Callout ── */
+.callout{
+  margin-top:10px; padding:10px 14px; border-left:4px solid var(--cyan);
+  background:rgba(86,224,255,.07); border-radius:0 12px 12px 0; color:#d6f8ff; line-height:1.5; font-size:.86rem;
+}
+.callout.amber{border-color:var(--amber); background:rgba(245,158,11,.07); color:#ffe6bd}
+.callout.green{border-color:var(--green); background:rgba(34,197,94,.07); color:#c9f5d3}
+.callout strong{color:#fff}
+.callout code{font-family:var(--mono); background:rgba(0,0,0,.3); padding:1px 5px; border-radius:4px}
+
+/* ── Tree (file structure) ── */
+.tree{font-family:var(--mono); font-size:.8rem; line-height:1.65; color:var(--txt); background:var(--surf); padding:12px 16px; border:1px solid var(--line); border-radius:12px; white-space:pre; overflow-x:auto; tab-size:2}
+.tree .dim{color:var(--muted)}
+
+/* ── HUD ── */
+.hud{position:fixed; bottom:14px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:12px; background:rgba(8,16,29,.88); backdrop-filter:blur(10px); border:1px solid var(--line); padding:6px 12px; border-radius:999px; font-family:var(--mono); font-size:11px; color:var(--muted); z-index:50}
+.hud .num{color:var(--cyan); font-weight:700}
+.hud button{background:transparent; border:1px solid var(--line); color:var(--muted); width:26px; height:26px; border-radius:50%; cursor:pointer; font-size:14px}
+.hud button:hover{color:var(--cyan); border-color:var(--cyan)}
+
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-coral{color:var(--coral)} .accent-pink{color:var(--pink)}
+
+/* ─────────────────────────────────────────────────────────────────
+   BURBUJAS PEDAGÓGICAS (tooltips interactivos)
+   ───────────────────────────────────────────────────────────────── */
+.bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px; height: 22px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(86,224,255,.18), rgba(167,139,250,.18));
+  border: 1px solid rgba(86,224,255,.4);
+  color: var(--cyan);
+  font-size: 12px; font-weight: 700;
+  cursor: help;
+  vertical-align: middle;
+  transition: transform .15s, box-shadow .15s, background .15s;
+}
+.bubble:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 4px rgba(86,224,255,.12);
+  background: linear-gradient(135deg, rgba(86,224,255,.35), rgba(167,139,250,.35));
+}
+.bubble .tip {
+  visibility: hidden; opacity: 0;
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%; transform: translateX(-50%);
+  width: 340px;
+  background: linear-gradient(180deg, #1a2538, #131d2e);
+  border: 1px solid rgba(86,224,255,.35);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-family: var(--sans);
+  font-size: .86rem; font-weight: 400;
+  color: var(--txt);
+  line-height: 1.55;
+  text-align: left;
+  z-index: 200;
+  box-shadow: 0 12px 36px rgba(0,0,0,.5), 0 0 0 1px rgba(86,224,255,.1);
+  cursor: default;
+  transition: opacity .2s, visibility .2s, top .2s;
+  pointer-events: none;
+}
+.bubble:hover .tip,
+.bubble:focus .tip,
+.bubble.pinned .tip {
+  visibility: visible; opacity: 1;
+  top: calc(100% + 8px);
+  pointer-events: auto;
+}
+.bubble .tip::after {
+  content: ""; position: absolute;
+  bottom: 100%; left: 50%; transform: translateX(-50%);
+  border: 7px solid transparent;
+  border-bottom-color: rgba(86,224,255,.4);
+}
+.bubble .tip .tlabel {
+  display: block;
+  font-family: var(--mono); font-size: .68rem;
+  letter-spacing: 1.5px; text-transform: uppercase;
+  color: var(--cyan); margin-bottom: 6px;
+}
+.bubble .tip strong { color: #fff; }
+.bubble .tip code {
+  font-family: var(--mono); background: rgba(0,0,0,.3);
+  color: var(--cyan); padding: 1px 5px; border-radius: 4px;
+  font-size: .82em;
+}
+.bubble.warn { border-color: rgba(245,158,11,.5); color: var(--amber); background: linear-gradient(135deg, rgba(245,158,11,.18), rgba(239,68,68,.12)); }
+.bubble.warn:hover { box-shadow: 0 0 0 4px rgba(245,158,11,.12); }
+.bubble.warn .tip { border-color: rgba(245,158,11,.4); }
+.bubble.warn .tip .tlabel { color: var(--amber); }
+.bubble.warn .tip::after { border-bottom-color: rgba(245,158,11,.4); border-top-color: transparent; }
+
+/* Right-aligned bubbles flip the tooltip */
+.bubble.right .tip { left: auto; right: 0; transform: none; }
+.bubble.right .tip::after { left: auto; right: 8px; transform: none; }
+
+/* Smaller bubbles when inline within text */
+.bubble.sm { width: 18px; height: 18px; font-size: 10px; }
+
+/* ─────────────────────────────────────────────────────────────────
+   PREVIEW INTERACTIVO (embebido en los slides)
+   ───────────────────────────────────────────────────────────────── */
+.preview-shell {
+  background: var(--surf);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex; flex-direction: column;
+}
+.preview-shell .ph-head {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 14px; border-bottom: 1px solid var(--line);
+  background: rgba(0,0,0,.18);
+  font-family: var(--mono); font-size: .7rem; letter-spacing: 1.5px;
+  color: var(--muted); text-transform: uppercase;
+}
+.preview-shell .ph-head .lights { display: flex; gap: 6px; }
+.preview-shell .ph-head .lights span { width: 9px; height: 9px; border-radius: 50%; background: var(--surf2); }
+.preview-shell .ph-head .lights span:nth-child(1) { background: #ff6058; }
+.preview-shell .ph-head .lights span:nth-child(2) { background: #ffbe2f; }
+.preview-shell .ph-head .lights span:nth-child(3) { background: #28c93f; }
+.preview-shell .ph-head .live {
+  display: inline-flex; align-items: center; gap: 5px;
+  color: var(--green); font-weight: 700;
+}
+.preview-shell .ph-head .live::before {
+  content: ""; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green); animation: livepulse 1.6s ease-in-out infinite;
+}
+@keyframes livepulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,.6); }
+  50% { box-shadow: 0 0 0 6px rgba(34,197,94,0); }
+}
+.preview-shell .ph-body {
+  background: #fff; color: #1e293b;
+  padding: 16px 18px;
+  min-height: 280px; max-height: 56vh; overflow-y: auto;
+  font-family: var(--sans);
+}
+
+/* preview app styles (white surface) */
+.app-prev h1 { font-size: 1.2rem; margin-bottom: 4px; color: #0f172a; }
+.app-prev .desc { color: #64748b; font-size: .82rem; margin-bottom: 10px; }
+.app-prev input {
+  width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 8px;
+  font-family: inherit; font-size: .9rem; margin-bottom: 10px;
+}
+.app-prev input:focus { outline: none; border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,.18); }
+.app-prev ul { list-style: none; }
+.app-prev li.libro {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 8px 4px; border-bottom: 1px solid #e2e8f0; font-size: .9rem;
+}
+.app-prev li.libro:last-child { border-bottom: none; }
+.app-prev li.libro.fav { background: #fff7e6; border-radius: 6px; padding-left: 8px; padding-right: 8px; }
+.app-prev li.libro .star {
+  background: none; border: none; cursor: pointer;
+  font-size: 1.15rem; padding: 2px 6px;
+}
+.app-prev .counter {
+  font-family: var(--mono); font-size: .76rem; color: #64748b; margin-top: 8px;
+}
+.app-prev .empty {
+  font-style: italic; color: #94a3b8; padding: 10px 4px; text-align: center;
+}
+.app-prev .button-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.app-prev button.btn {
+  padding: 6px 11px; border: none; background: #0f172a; color: #fff;
+  border-radius: 7px; font-family: var(--mono); font-size: .75rem; cursor: pointer;
+}
+.app-prev button.btn:hover { background: #1e293b; }
+.app-prev button.btn.gray { background: #6b7280; }
+.app-prev .meta-line {
+  font-family: var(--mono); font-size: .75rem;
+  color: #64748b; padding: 6px 0;
+}
+
+/* mini console below preview */
+.mini-console {
+  margin-top: 10px;
+  background: #000; color: #86efac;
+  font-family: var(--mono); font-size: .72rem;
+  padding: 8px 12px; border-radius: 8px;
+  border: 1px solid var(--line);
+  max-height: 80px; overflow-y: auto;
+}
+.mini-console .mc-label {
+  color: var(--muted); font-size: .62rem;
+  letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 4px;
+}
+.mini-console .mc-line { line-height: 1.5; }
+
+/* ─────────────────────────────────────────────────────────────────
+   Estilos especiales para slides puntuales
+   ───────────────────────────────────────────────────────────────── */
+.preview-static {
+  background: #fff; color: #1e293b; border-radius: 14px; padding: 16px;
+  border: 1px solid var(--line); font-family: var(--sans);
+}
+.preview-static h3 { font-size: 1.05rem; margin-bottom: 6px; color: #0f172a; }
+.preview-static .badge-prev {
+  display: inline-block; font-size: .65rem;
+  background: #0b1120; color: #56e0ff; font-family: var(--mono);
+  padding: 3px 8px; border-radius: 6px; margin-bottom: 8px;
+}
+.preview-static input { width:100%; padding:7px 10px; border:1px solid #cbd5e1; border-radius:8px; font-family: inherit; font-size: .88rem; margin: 8px 0; }
+.preview-static ul { list-style: none; }
+.preview-static li { padding:7px 0; border-bottom:1px solid #e2e8f0; display:flex; justify-content:space-between; align-items:center; font-size:.88rem; }
+.preview-static li:last-child { border-bottom: none; }
+.preview-static .star { cursor: pointer; font-size: 1rem; }
+.preview-static .counter { font-family: var(--mono); font-size: .8rem; color: #64748b; padding-top: 6px; }
+</style>
+</head>
+<body>
+
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ============================================================== -->
+<!-- 01 · COVER                                                      -->
+<!-- ============================================================== -->
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <h1 class="h1">React en la práctica</h1>
+  <p>Presentación + tutorial interactivo · construyamos una app paso a paso</p>
+  <div class="meta">Apuntes 19 &amp; 20 · JSX · Componentes · Props · useState · useEffect</div>
+  <div class="hint">▶ Pasá el mouse sobre los íconos <span style="display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background: linear-gradient(135deg, rgba(86,224,255,.3), rgba(167,139,250,.3)); color:#56e0ff; font-size:10px; font-weight:700; border:1px solid rgba(86,224,255,.4)">?</span> para ver explicaciones y tips</div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 02 · OBJETIVO                                                   -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="eyebrow">Objetivo de la clase</div>
+  <h2 class="stitle">Hoy escribimos React, no lo miramos pasar
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">💭 Para arrancar</span>
+      Si te pusieras a hacer la app de hoy <strong>solo con JavaScript del DOM</strong> (como ya practicaste en clases anteriores con <code>document.getElementById</code> e <code>innerHTML</code>) — ¿qué cosas se vuelven engorrosas a medida que la pantalla crece?<br><br>
+      Pensá en cosas como <strong>mantener sincronizado el HTML con los datos</strong>, no borrar lo que no corresponde, evitar duplicar código entre items de una lista. Justo eso es lo que React resuelve.
+    </span></span>
+  </h2>
+  <p class="lead">La clase anterior introdujo conceptos. Hoy abrimos el editor y construimos una mini app desde cero. Cada slide es un paso del tutorial y, donde corresponde, vas a poder ver la app funcionando dentro de la misma diapositiva.</p>
+  <div class="grid g3">
+    <div class="card">
+      <div class="icon accent-blue">🎯</div>
+      <div class="ct">Aplicar JSX</div>
+      <div class="cd">Mezclar marcado y JavaScript con llaves, atributos y expresiones.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-cyan">🧩</div>
+      <div class="ct">Crear componentes</div>
+      <div class="cd">Funciones que reciben <em>props</em> y devuelven JSX, anidadas como piezas Lego.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-green">⚡</div>
+      <div class="ct">Manejar estado</div>
+      <div class="cd">Que la pantalla cambie cuando cambian los datos, con <span style="font-family:var(--mono); color:var(--cyan)">useState</span>.</div>
+    </div>
+  </div>
+  <div class="callout">El producto final es una pantalla de <strong>Biblioteca DDS</strong> con búsqueda, lista de libros y marcado de favoritos. Sin formularios complejos: solo inputs y clicks.</div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 03 · MAPA DE LA APP                                             -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="eyebrow">Lo que vamos a construir</div>
+  <h2 class="stitle">Vista previa del resultado
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">⏭️ Antes que preguntes</span>
+      <strong>Sí, los datos están en memoria.</strong> Hoy no hay <code>fetch</code> ni servidor. La conexión con la API REST de Express la vemos la próxima clase. Hoy nos enfocamos en <strong>cómo React maneja la UI</strong> — que es lo más nuevo para vos.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">DEMO</span>
+        </div>
+        <div class="ph-body">
+          <div class="preview-static">
+            <span class="badge-prev">📚 Biblioteca DDS</span>
+            <h3>Buscar libros</h3>
+            <input type="text" placeholder="Filtrar por título..." value="java" readonly />
+            <ul>
+              <li>📘 JavaScript Avanzado <span class="star">⭐</span></li>
+              <li>📕 Java desde cero <span class="star">☆</span></li>
+            </ul>
+            <p class="counter">Mostrando 2 de 5 libros · 1 favorito</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <p class="lead">Cinco piezas que vamos a ir sumando capítulo a capítulo:</p>
+      <ul class="list">
+        <li><span class="pill blue">JSX</span> renderizar HTML desde una función</li>
+        <li><span class="pill cyan">props</span> pasar datos del padre al hijo</li>
+        <li><span class="pill green">useState</span> recordar lo que el usuario eligió</li>
+        <li><span class="pill amber">eventos</span> reaccionar a <span style="font-family:var(--mono)">onChange</span> y <span style="font-family:var(--mono)">onClick</span></li>
+        <li><span class="pill violet">useEffect</span> ejecutar código cuando la pantalla aparece</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 04 · PASO 1 · crear proyecto                                    -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 01</span>
+    <span class="step-tag">Crear el proyecto con Vite</span>
+  </div>
+  <h2 class="stitle">Punto de partida: <code style="font-family:var(--mono); color:var(--cyan); font-size:1.15rem">npm create vite</code>
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">🤔 ¿Por qué Vite y no otra cosa?</span>
+      Vite es un <strong>bundler</strong>: empaqueta tu código y monta un servidor de desarrollo con recarga automática. Reemplazó a la antigua herramienta <code>create-react-app</code> porque es <strong>mucho más rápido</strong> (usa esbuild en lugar de Webpack) y tiene configuración mínima. La industria entera se movió a Vite.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab b">Terminal</span>
+<pre class="code"><span class="c"># 1) Crear proyecto interactivo</span>
+npm create vite@latest
+
+<span class="c"># Nombre del proyecto:</span>  biblioteca-dds
+<span class="c"># Framework:        </span>  React
+<span class="c"># Variant:          </span>  JavaScript
+
+<span class="c"># 2) Entrar e instalar</span>
+cd biblioteca-dds
+npm install
+
+<span class="c"># 3) Levantar servidor de desarrollo</span>
+npm run dev
+<span class="c"># ➜  http://localhost:5173</span></pre>
+    </div>
+    <div>
+      <span class="code-tab">Estructura inicial</span>
+      <div class="tree">
+biblioteca-dds/
+├── <span class="dim">node_modules/</span>
+├── public/
+├── src/
+│   ├── <span class="accent-cyan">App.jsx</span>      <span class="dim">← componente raíz</span>
+│   ├── <span class="accent-cyan">main.jsx</span>     <span class="dim">← punto de entrada</span>
+│   ├── App.css
+│   └── index.css
+├── index.html        <span class="dim">← &lt;div id="root"&gt;</span>
+├── package.json
+└── vite.config.js
+      </div>
+      <div class="callout green"><strong>HMR · Hot Module Replacement:</strong> al guardar un archivo, la página se actualiza sola. No hace falta apretar F5.
+        <span class="bubble sm" tabindex="0">?<span class="tip">
+          <span class="tlabel">💡 Probalo en vivo</span>
+          Una vez que tengas el server arriba, cambiá cualquier texto en <code>App.jsx</code>, guardá, y mirá la pantalla del browser <strong>sin tocar nada</strong>. El cambio aparece al instante. Eso es HMR.
+        </span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 05 · PASO 2 · main.jsx                                          -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 02</span>
+    <span class="step-tag">Quién renderiza qué · main.jsx</span>
+  </div>
+  <h2 class="stitle">El puente entre <code style="font-family:var(--mono); color:var(--amber)">index.html</code> y nuestros componentes
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">📌 Dato curioso</span>
+      Esta es <strong>la última vez en toda la clase que vamos a mirar <code>main.jsx</code></strong>. En la mayoría de los proyectos React reales, este archivo se escribe una vez (lo genera Vite) y no se toca más en toda la vida del proyecto. Pasamos casi todo el tiempo en <code>App.jsx</code> y en los componentes que vayamos creando.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab a">📄 index.html (extracto)</span>
+<pre class="code"><span class="k">&lt;!DOCTYPE html&gt;</span>
+<span class="k">&lt;html lang=</span><span class="s">"es"</span><span class="k">&gt;</span>
+  <span class="k">&lt;body&gt;</span>
+    <span class="k">&lt;div id=</span><span class="s">"root"</span><span class="k">&gt;&lt;/div&gt;</span>
+    <span class="k">&lt;script type=</span><span class="s">"module"</span><span class="k"> src=</span><span class="s">"/src/main.jsx"</span><span class="k">&gt;&lt;\/script&gt;</span>
+  <span class="k">&lt;/body&gt;</span>
+<span class="k">&lt;/html&gt;</span></pre>
+      <span class="code-tab c">📄 src/main.jsx</span>
+<pre class="code"><span class="m">import</span> { StrictMode } <span class="m">from</span> <span class="s">'react'</span>
+<span class="m">import</span> { createRoot } <span class="m">from</span> <span class="s">'react-dom/client'</span>
+<span class="m">import</span> App <span class="m">from</span> <span class="s">'./App.jsx'</span>
+<span class="m">import</span> <span class="s">'./index.css'</span>
+
+createRoot(<span class="g">document</span>.getElementById(<span class="s">'root'</span>))
+  .render(
+    <span class="k">&lt;StrictMode&gt;</span>
+      <span class="k">&lt;App /&gt;</span>
+    <span class="k">&lt;/StrictMode&gt;</span>
+  )</pre>
+    </div>
+    <div>
+      <p class="lead">En el HTML solo hay un <code style="font-family:var(--mono); color:var(--amber)">&lt;div id="root"&gt;</code>. Todo lo demás lo dibuja React desde JavaScript.</p>
+      <ul class="list">
+        <li><strong>createRoot</strong> le dice a React "este es el lugar del DOM donde vas a pintar".</li>
+        <li><strong>render(&lt;App /&gt;)</strong> renderiza el componente raíz.</li>
+        <li><strong>StrictMode</strong> activa avisos extra durante el desarrollo
+          <span class="bubble sm" tabindex="0">?<span class="tip">
+            <span class="tlabel">🤔 ¿Qué es StrictMode?</span>
+            Es un envoltorio que React te da para <strong>detectar bugs antes de que ocurran</strong>. En desarrollo ejecuta cada componente <strong>dos veces</strong> para que descubras efectos secundarios mal puestos. En producción no hace nada — no afecta la performance del usuario final.
+          </span></span>
+        </li>
+      </ul>
+      <div class="callout amber"><strong>Importante:</strong> el archivo es <code style="font-family:var(--mono)">.jsx</code>, no <code style="font-family:var(--mono)">.js</code>. La extensión le indica a Vite que dentro vamos a mezclar HTML con JavaScript.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 06 · PASO 3 · App.jsx PRIMERO + PREVIEW                         -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 03</span>
+    <span class="step-tag">Primer componente · App.jsx</span>
+  </div>
+  <h2 class="stitle">JSX: HTML que vive dentro de una función JavaScript
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">⚠️ Errores que vas a ver primero</span>
+      Apenas escribas JSX vas a chocar con tres errores típicos:<br><br>
+      <strong>1.</strong> Olvidar el paréntesis del <code>return ( ... )</code>.<br>
+      <strong>2.</strong> Devolver dos elementos sin un padre común ("Adjacent JSX elements must be wrapped").<br>
+      <strong>3.</strong> Escribir <code>class</code> en vez de <code>className</code> (warning en consola).<br><br>
+      Probá hacerlos a propósito para reconocer los mensajes.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 src/App.jsx (versión inicial)</span>
+<pre class="code"><span class="m">export default function</span> <span class="g">App</span>() {
+  <span class="m">const</span> titulo = <span class="s">'📚 Biblioteca DDS'</span>
+  <span class="m">const</span> cantidadLibros = <span class="v">5</span>
+
+  <span class="m">return</span> (
+    <span class="k">&lt;div className=</span><span class="s">"app"</span><span class="k">&gt;</span>
+      <span class="k">&lt;h1&gt;</span>{titulo}<span class="k">&lt;/h1&gt;</span>
+      <span class="k">&lt;p&gt;</span>Tenemos {cantidadLibros} libros disponibles<span class="k">&lt;/p&gt;</span>
+    <span class="k">&lt;/div&gt;</span>
+  )
+}</pre>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">EN VIVO</span>
+        </div>
+        <div class="ph-body" data-preview="step03"></div>
+      </div>
+      <ul class="list" style="margin-top:10px; font-size:.85rem">
+        <li>JSX siempre dentro de <code style="font-family:var(--mono); color:var(--amber)">return ( ... )</code>.</li>
+        <li>Las <strong>llaves <code style="font-family:var(--mono); color:var(--cyan)">{ }</code></strong> son el puente entre HTML y JS.</li>
+        <li>Es <code style="font-family:var(--mono); color:var(--amber)">className</code>, no <code style="font-family:var(--mono); color:var(--coral)">class</code>
+          <span class="bubble sm" tabindex="0">?<span class="tip">
+            <span class="tlabel">🤓 ¿Por qué?</span>
+            Porque <code>class</code> ya es palabra reservada en JavaScript moderno (la usás para declarar clases ES6). React eligió <code>className</code> para evitar el choque.
+          </span></span>
+        </li>
+        <li>Componentes con <strong>mayúscula inicial</strong>. Tags HTML, en minúscula.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 07 · PASO 4 · LISTAS · map + PREVIEW                            -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 04</span>
+    <span class="step-tag">Renderizar una lista con .map()</span>
+  </div>
+  <h2 class="stitle">De un array a una lista de <code style="font-family:var(--mono); color:var(--cyan); font-size:1.15rem">&lt;li&gt;</code>
+    <span class="bubble warn" tabindex="0">!<span class="tip">
+      <span class="tlabel">⚠️ La prop "key"</span>
+      <strong>React necesita una <code>key</code> única en cada item del map.</strong><br><br>
+      Si te olvidás, vas a ver un warning amarillo bien grande en la consola: <em>"Each child in a list should have a unique key"</em>. Probá sacarla a propósito y abrí DevTools (F12) para verlo.<br><br>
+      ¿Por qué? React la usa para saber qué item cambió cuando la lista se actualiza, sin tener que reconstruir todo. <strong>Lo ideal es el id de los datos</strong>.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 src/App.jsx</span>
+<pre class="code"><span class="m">export default function</span> <span class="g">App</span>() {
+  <span class="m">const</span> libros = [
+    { <span class="k">id</span>: <span class="v">1</span>, <span class="k">titulo</span>: <span class="s">'JavaScript Avanzado'</span> },
+    { <span class="k">id</span>: <span class="v">2</span>, <span class="k">titulo</span>: <span class="s">'Java desde cero'</span> },
+    { <span class="k">id</span>: <span class="v">3</span>, <span class="k">titulo</span>: <span class="s">'React en acción'</span> },
+    { <span class="k">id</span>: <span class="v">4</span>, <span class="k">titulo</span>: <span class="s">'Node.js esencial'</span> },
+    { <span class="k">id</span>: <span class="v">5</span>, <span class="k">titulo</span>: <span class="s">'CSS Grid &amp; Flexbox'</span> },
+  ]
+
+  <span class="m">return</span> (
+    <span class="k">&lt;div&gt;</span>
+      <span class="k">&lt;h1&gt;</span>📚 Biblioteca DDS<span class="k">&lt;/h1&gt;</span>
+      <span class="k">&lt;ul&gt;</span>
+        {libros.<span class="g">map</span>(libro =&gt; (
+          <span class="k">&lt;li key=</span>{libro.id}<span class="k">&gt;</span>{libro.titulo}<span class="k">&lt;/li&gt;</span>
+        ))}
+      <span class="k">&lt;/ul&gt;</span>
+    <span class="k">&lt;/div&gt;</span>
+  )
+}</pre>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">EN VIVO</span>
+        </div>
+        <div class="ph-body" data-preview="step04"></div>
+      </div>
+      <p class="lead" style="margin-top:10px">El método <code style="font-family:var(--mono); color:var(--cyan)">.map()</code> que ya conocés de JS transforma cada elemento del array en un nodo JSX. React sabe renderizar arrays de elementos automáticamente.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 08 · PASO 5 · DIVIDIR EN COMPONENTES + PREVIEW                  -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 05</span>
+    <span class="step-tag">DIVIDIR EN COMPONENTES · PROPS</span>
+  </div>
+  <h2 class="stitle">Un componente por cada "pedazo de UI"
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">🔑 Regla mental simple</span>
+      Cuando te preguntes "¿esto va en un componente aparte?", probá esta heurística: <strong>si pudieras darle un nombre claro y propio</strong> (LibroItem, BarraBusqueda, BotonFavorito), probablemente sí. Si tu única respuesta es "esto", todavía no.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 src/components/LibroItem.jsx</span>
+<pre class="code"><span class="m">function</span> <span class="g">LibroItem</span>({ libro }) {
+  <span class="m">return</span> (
+    <span class="k">&lt;li className=</span><span class="s">"libro"</span><span class="k">&gt;</span>
+      <span class="k">&lt;span&gt;</span>{libro.titulo}<span class="k">&lt;/span&gt;</span>
+    <span class="k">&lt;/li&gt;</span>
+  )
+}
+
+<span class="m">export default</span> LibroItem</pre>
+      <span class="code-tab c" style="margin-top:8px">📄 src/App.jsx (consumiendo el hijo)</span>
+<pre class="code"><span class="m">import</span> LibroItem <span class="m">from</span> <span class="s">'./components/LibroItem.jsx'</span>
+
+{libros.<span class="g">map</span>(libro =&gt; (
+  <span class="k">&lt;LibroItem key=</span>{libro.id} <span class="k">libro=</span>{libro} <span class="k">/&gt;</span>
+))}</pre>
+    </div>
+    <div>
+      <h3 style="font-size:.92rem; margin:0 0 8px; color:var(--cyan); font-family:var(--mono); letter-spacing:1.5px">¿CUÁNDO DIVIDIR EN COMPONENTES?</h3>
+      <p style="font-size:.84rem; color:var(--muted); line-height:1.5; margin-bottom:8px">React no impone reglas, pero hay <strong style="color:var(--txt)">criterios generales</strong>:</p>
+      <ul class="list" style="font-size:.84rem">
+        <li><strong style="color:var(--blue)">Responsabilidad única</strong> · cada componente hace una sola cosa.</li>
+        <li><strong style="color:var(--cyan)">Reutilización</strong> · el mismo bloque usado en varios lugares.</li>
+        <li><strong style="color:var(--green)">Repetición visual</strong> · típico del ítem de una lista (<code style="font-family:var(--mono)">.map</code>).</li>
+        <li><strong style="color:var(--amber)">Legibilidad</strong> · cuando el JSX del padre se vuelve difícil de leer.</li>
+        <li><strong style="color:var(--violet)">Datos vs. presentación</strong> · separar contenedores (estado) de los puramente visuales.</li>
+      </ul>
+      <h3 style="font-size:.92rem; margin:12px 0 6px; color:var(--cyan); font-family:var(--mono); letter-spacing:1.5px">PROPS · IDEAS CLAVE</h3>
+      <ul class="list" style="font-size:.82rem">
+        <li>Son el <strong>argumento</strong> de la función-componente.</li>
+        <li><strong>Desestructurar</strong> en los parámetros: <code style="font-family:var(--mono); color:var(--cyan)">function LibroItem({ libro })</code>
+          <span class="bubble sm" tabindex="0">?<span class="tip">
+            <span class="tlabel">💡 Desestructuración</span>
+            Las llaves <code>{ libro }</code> dentro de los parámetros equivalen a <code>function LibroItem(props) { const libro = props.libro }</code>. Es la misma sintaxis de JS que usás para extraer propiedades de un objeto.
+          </span></span>
+        </li>
+        <li>Los hijos <strong>no modifican</strong> sus props · son de solo lectura.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 09 · PASO 6 · useState + PREVIEW INTERACTIVO                    -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 06</span>
+    <span class="step-tag">Estado · useState</span>
+  </div>
+  <h2 class="stitle">¿Por qué las constantes no alcanzan?
+    <span class="bubble warn" tabindex="0">!<span class="tip">
+      <span class="tlabel">⚠️ Punto que sorprende</span>
+      <code>setX(...)</code> <strong>no actualiza el valor en la línea siguiente</strong>. Lo que hace es <em>agendar</em> un próximo render. Recién en ese próximo render, <code>x</code> tiene el nuevo valor.<br><br>
+      Probá hacer <code>setN(n + 1)</code> seguido de <code>console.log(n)</code> — vas a ver el valor <strong>viejo</strong>. Es contra-intuitivo al principio, pero es el modelo de React.
+    </span></span>
+  </h2>
+  <div class="compare">
+    <div class="box left">
+      <h3>❌ const · no se "refresca"</h3>
+<pre class="code" style="max-height:24vh; font-size:.7rem"><span class="m">function</span> <span class="g">Contador</span>() {
+  <span class="m">let</span> n = <span class="v">0</span>
+  <span class="m">return</span> (
+    <span class="k">&lt;button onClick=</span>{() =&gt; n++}<span class="k">&gt;</span>
+      Clicks: {n}
+    <span class="k">&lt;/button&gt;</span>
+  )
+}</pre>
+      <p style="margin-top:6px; font-size:.78rem; color:var(--muted)">Aunque <code style="font-family:var(--mono)">n</code> cambie, React no se entera y la pantalla queda en 0.</p>
+    </div>
+    <div class="box right">
+      <h3>✅ useState · vuelve a renderizar</h3>
+<pre class="code" style="max-height:24vh; font-size:.7rem"><span class="m">import</span> { useState } <span class="m">from</span> <span class="s">'react'</span>
+
+<span class="m">function</span> <span class="g">Contador</span>() {
+  <span class="m">const</span> [n, setN] = useState(<span class="v">0</span>)
+  <span class="m">return</span> (
+    <span class="k">&lt;button onClick=</span>{() =&gt; setN(n + <span class="v">1</span>)}<span class="k">&gt;</span>
+      Clicks: {n}
+    <span class="k">&lt;/button&gt;</span>
+  )
+}</pre>
+      <p style="margin-top:6px; font-size:.78rem; color:var(--muted)">Cuando se llama a <code style="font-family:var(--mono)">setN</code>, React re-ejecuta el componente y la UI se sincroniza.</p>
+    </div>
+  </div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:12px; align-items:start">
+    <div class="callout"><strong>Anatomía:</strong> <code style="font-family:var(--mono); color:var(--cyan)">const [valor, setValor] = useState(inicial)</code> es desestructuración de un array. <code style="font-family:var(--mono)">valor</code> es el valor actual; <code style="font-family:var(--mono)">setValor</code> es la función para cambiarlo.</div>
+    <div class="preview-shell">
+      <div class="ph-head">
+        <div class="lights"><span></span><span></span><span></span></div>
+        <span class="live">PROBALO</span>
+      </div>
+      <div class="ph-body" data-preview="step06" style="min-height:140px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 10 · CICLO DEL ESTADO · diagrama                                -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="eyebrow">Mapa mental</div>
+  <h2 class="stitle">El ciclo del estado en React
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">🧠 Modelo declarativo</span>
+      Este es <strong>el modelo mental clave de React</strong>. En vez de decirle "borrá esto, poné aquello, actualizá lo otro" (modelo <em>imperativo</em>, como hacías con el DOM), le decís "<strong>así se ve la pantalla cuando los datos están así</strong>" (modelo <em>declarativo</em>). React se encarga del cómo.
+    </span></span>
+  </h2>
+  <p class="lead">Cada vez que tocás un botón o tipeás en un input, ocurre esta secuencia:</p>
+  <div class="flow">
+    <div class="lane">
+      <h3 class="accent-blue">1 · Evento</h3>
+      <p>El usuario hace algo: click, tipea, mueve el mouse. El JSX llama a un manejador: <code style="font-family:var(--mono); color:var(--amber)">onClick</code>, <code style="font-family:var(--mono); color:var(--amber)">onChange</code>...</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="lane">
+      <h3 class="accent-cyan">2 · setState</h3>
+      <p>Dentro del manejador llamamos a <code style="font-family:var(--mono); color:var(--cyan)">setX(nuevoValor)</code>. React guarda el nuevo estado y marca el componente como "sucio".</p>
+    </div>
+    <div class="arrow">→</div>
+    <div class="lane">
+      <h3 class="accent-green">3 · Re-render</h3>
+      <p>React vuelve a ejecutar la función del componente con los valores nuevos, arma el Virtual DOM y aplica solo lo que cambió al DOM real.</p>
+    </div>
+  </div>
+  <div class="callout amber" style="margin-top:14px"><strong>Punto clave:</strong> nunca tocás el DOM vos. Solo cambiás el estado, y React reconcilia la pantalla.</div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 11 · PASO 7 · INPUT + onChange + PREVIEW                        -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 07</span>
+    <span class="step-tag">Pequeñas interacciones · input + onChange</span>
+  </div>
+  <h2 class="stitle">Un input conectado al estado
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">🤔 Estado vs. derivado</span>
+      Mirá bien: <code>filtro</code> está en useState porque es <strong>lo que tipea el usuario</strong>. Pero <code>librosFiltrados</code> NO está en estado — se calcula en cada render.<br><br>
+      <strong>Regla:</strong> si algo se puede calcular a partir de otros estados o props, no lo pongas en estado. Derivalo. Esto te evita bugs de sincronización.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 src/App.jsx (recorte)</span>
+<pre class="code"><span class="m">import</span> { useState } <span class="m">from</span> <span class="s">'react'</span>
+
+<span class="m">export default function</span> <span class="g">App</span>() {
+  <span class="m">const</span> libros = [<span class="c">/* ... */</span>]
+  <span class="m">const</span> [filtro, setFiltro] = useState(<span class="s">''</span>)
+
+  <span class="m">const</span> librosFiltrados = libros.<span class="g">filter</span>(l =&gt;
+    l.titulo.toLowerCase().includes(filtro.toLowerCase())
+  )
+
+  <span class="m">return</span> (
+    <span class="k">&lt;div&gt;</span>
+      <span class="k">&lt;input</span>
+        <span class="k">type=</span><span class="s">"text"</span>
+        <span class="k">placeholder=</span><span class="s">"Filtrar..."</span>
+        <span class="k">value=</span>{filtro}
+        <span class="k">onChange=</span>{e =&gt; setFiltro(e.target.value)}
+      <span class="k">/&gt;</span>
+      <span class="k">&lt;ul&gt;</span>
+        {librosFiltrados.<span class="g">map</span>(l =&gt; (
+          <span class="k">&lt;LibroItem key=</span>{l.id} <span class="k">libro=</span>{l}<span class="k">/&gt;</span>
+        ))}
+      <span class="k">&lt;/ul&gt;</span>
+    <span class="k">&lt;/div&gt;</span>
+  )
+}</pre>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">TIPEÁ ACÁ</span>
+        </div>
+        <div class="ph-body" data-preview="step07"></div>
+      </div>
+      <ul class="list" style="margin-top:10px; font-size:.82rem">
+        <li><code style="font-family:var(--mono); color:var(--amber)">value={filtro}</code> · React le dicta al input qué mostrar.</li>
+        <li><code style="font-family:var(--mono); color:var(--amber)">onChange={...}</code> · ante cada tecla, React llama a <code style="font-family:var(--mono)">setFiltro</code>.</li>
+        <li>Esto se llama <strong>"input controlado"</strong>.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 12 · PASO 8 · FAVORITOS · lifting state up + PREVIEW            -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 08</span>
+    <span class="step-tag">Estado compartido · callback hacia arriba</span>
+  </div>
+  <h2 class="stitle">Toggle de favorito: el hijo le avisa al padre
+    <span class="bubble warn" tabindex="0">!<span class="tip">
+      <span class="tlabel">⚠️ NO mutes el array</span>
+      Nunca uses <code>.push()</code>, <code>.pop()</code>, o asignación directa por índice en estados de React. <strong>React no detecta esos cambios</strong> porque el array sigue siendo "el mismo objeto" en memoria.<br><br>
+      Siempre creá un array <strong>nuevo</strong>: con spread <code>[...prev, x]</code> para agregar, o con <code>.filter()</code> para quitar. El nuevo array es un objeto distinto, y React sí lo detecta.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 src/App.jsx (estado de favoritos)</span>
+<pre class="code"><span class="m">const</span> [favoritos, setFavoritos] = useState([])
+
+<span class="m">const</span> toggleFavorito = (id) =&gt; {
+  setFavoritos(prev =&gt;
+    prev.includes(id)
+      ? prev.<span class="g">filter</span>(x =&gt; x !== id)
+      : [...prev, id]
+  )
+}
+
+<span class="k">&lt;LibroItem</span>
+  <span class="k">key=</span>{l.id}
+  <span class="k">libro=</span>{l}
+  <span class="k">esFavorito=</span>{favoritos.includes(l.id)}
+  <span class="k">onToggle=</span>{toggleFavorito}
+<span class="k">/&gt;</span></pre>
+      <span class="code-tab c" style="margin-top:8px">📄 LibroItem.jsx</span>
+<pre class="code"><span class="m">function</span> <span class="g">LibroItem</span>({ libro, esFavorito, onToggle }) {
+  <span class="m">return</span> (
+    <span class="k">&lt;li&gt;</span>
+      <span class="k">&lt;span&gt;</span>{libro.titulo}<span class="k">&lt;/span&gt;</span>
+      <span class="k">&lt;button onClick=</span>{() =&gt; onToggle(libro.id)}<span class="k">&gt;</span>
+        {esFavorito ? <span class="s">'⭐'</span> : <span class="s">'☆'</span>}
+      <span class="k">&lt;/button&gt;</span>
+    <span class="k">&lt;/li&gt;</span>
+  )
+}</pre>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">PROBALO</span>
+        </div>
+        <div class="ph-body" data-preview="step08"></div>
+      </div>
+      <div class="callout green" style="margin-top:10px"><strong>Datos abajo, eventos arriba.</strong> El estado vive en el padre. El hijo recibe el dato (<code>esFavorito</code>) y un callback (<code>onToggle</code>) que invoca cuando hay una acción. El padre decide cómo actualizar el estado.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 13 · PASO 9 · RENDERIZADO CONDICIONAL + PREVIEW                 -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 09</span>
+    <span class="step-tag">Renderizado condicional</span>
+  </div>
+  <h2 class="stitle">Mostrar (o no) un mensaje según el estado
+    <span class="bubble warn" tabindex="0">!<span class="tip">
+      <span class="tlabel">⚠️ Cuidado con 0 &amp;&amp; ...</span>
+      Si la condición a la izquierda de <code>&amp;&amp;</code> es el número <strong>0</strong>, JSX va a renderizar literalmente "0" en pantalla. Por eso preferimos:<br><br>
+      ✅ <code>array.length &gt; 0 &amp;&amp; ...</code><br>
+      ❌ <code>array.length &amp;&amp; ...</code><br><br>
+      Es un bug clásico cuando una lista está vacía y aparece un 0 fantasma en pantalla.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 Patrones comunes</span>
+<pre class="code"><span class="c">// 1) Operador && — mostrar SOLO si la condición es true</span>
+{librosFiltrados.length === <span class="v">0</span> &amp;&amp; (
+  <span class="k">&lt;p&gt;</span>No hay libros que coincidan.<span class="k">&lt;/p&gt;</span>
+)}
+
+<span class="c">// 2) Ternario — A si true, B si false</span>
+<span class="k">&lt;p&gt;</span>
+  {favoritos.length &gt; <span class="v">0</span>
+    ? <span class="s">`Tenés ${favoritos.length} favoritos ⭐`</span>
+    : <span class="s">'Todavía no marcaste favoritos'</span>}
+<span class="k">&lt;/p&gt;</span>
+
+<span class="c">// 3) Retornar null — no renderizar nada</span>
+<span class="m">function</span> <span class="g">Banner</span>({ visible, mensaje }) {
+  <span class="m">if</span> (!visible) <span class="m">return</span> <span class="m">null</span>
+  <span class="m">return</span> <span class="k">&lt;div&gt;</span>{mensaje}<span class="k">&lt;/div&gt;</span>
+}</pre>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">PROBÁ "ZZZ"</span>
+        </div>
+        <div class="ph-body" data-preview="step09"></div>
+      </div>
+      <p class="lead" style="margin-top:10px">En JSX <strong>no hay <code>if</code> directo</strong> en el marcado. Usamos expresiones JS que devuelven un elemento (o no).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 14 · PASO 10 · useEffect + PREVIEW                              -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 10</span>
+    <span class="step-tag">useEffect · efectos al renderizar</span>
+  </div>
+  <h2 class="stitle">Ejecutar código <strong>después</strong> de renderizar
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">🔮 Anticipando la próxima clase</span>
+      Lo que ves acá con <code>setTimeout</code> es exactamente el patrón que vas a usar la próxima clase, pero con un <code>fetch()</code> real adentro:<br><br>
+      <code>useEffect(() => { fetch('/api/libros').then(...).then(setLibros) }, [])</code><br><br>
+      El esqueleto es el mismo. Solo cambia qué hacés adentro de la función.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">📄 src/App.jsx</span>
+<pre class="code"><span class="m">import</span> { useState, useEffect } <span class="m">from</span> <span class="s">'react'</span>
+
+<span class="m">export default function</span> <span class="g">App</span>() {
+  <span class="m">const</span> [libros, setLibros] = useState([])
+
+  <span class="c">// Se ejecuta UNA sola vez, al montar el componente</span>
+  useEffect(() =&gt; {
+    <span class="g">console</span>.log(<span class="s">'App montado!'</span>)
+    setLibros([
+      { <span class="k">id</span>: <span class="v">1</span>, <span class="k">titulo</span>: <span class="s">'JavaScript Avanzado'</span> },
+      <span class="c">// ...</span>
+    ])
+  }, [])  <span class="c">// ← array vacío = solo al montar</span>
+
+  <span class="m">return</span> ( <span class="c">/* ... */</span> )
+}</pre>
+      <h3 style="font-size:.9rem; margin:12px 0 6px; color:var(--cyan); font-family:var(--mono); letter-spacing:1.5px">FORMAS DE DEPENDENCIAS</h3>
+      <ul class="list" style="font-size:.82rem">
+        <li><code style="font-family:var(--mono); color:var(--amber)">[]</code> · solo al montar. Ideal para cargar datos.</li>
+        <li><code style="font-family:var(--mono); color:var(--amber)">[filtro]</code> · al montar y cuando cambie <code>filtro</code>.</li>
+        <li><strong>sin segundo argumento</strong> · después de cada render
+          <span class="bubble sm warn" tabindex="0">!<span class="tip">
+            <span class="tlabel">⚠️ Puede ciclar</span>
+            Si dentro del effect llamás a un <code>setX</code> y no pasás dependencias, entrás en loop infinito: cambia el estado → re-render → effect → cambia el estado... Bug típico.
+          </span></span>
+        </li>
+      </ul>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">EN VIVO</span>
+        </div>
+        <div class="ph-body" data-preview="step10"></div>
+      </div>
+      <p class="lead" style="margin-top:10px">Mirá la consola simulada: el effect se dispara solo al montar el componente. Para verlo otra vez, refrescá la página completa (F5).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 15 · PASO 11 · ESTILOS                                          -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="step-h">
+    <span class="step-num">PASO 11</span>
+    <span class="step-tag">Estilos · className + style inline</span>
+  </div>
+  <h2 class="stitle">Dos formas (no excluyentes) de aplicar CSS
+    <span class="bubble warn" tabindex="0">!<span class="tip">
+      <span class="tlabel">⚠️ camelCase</span>
+      Las propiedades CSS en el objeto JS van en <strong>camelCase</strong>:<br><br>
+      • CSS: <code>background-color: red</code><br>
+      • JS: <code>backgroundColor: 'red'</code><br><br>
+      Los nombres con guión no son válidos como claves de objeto JavaScript sin comillas. Y los valores numéricos sin unidad se interpretan como píxeles.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <span class="code-tab c">A · Clases CSS + import del archivo</span>
+<pre class="code"><span class="c">// src/App.css</span>
+.libro { padding: <span class="v">8</span>px <span class="v">0</span>; border-bottom: <span class="v">1</span>px solid #eee; }
+.libro.favorito { background: #fff7e0; }
+
+<span class="c">// src/App.jsx</span>
+<span class="m">import</span> <span class="s">'./App.css'</span>
+
+<span class="k">&lt;li className=</span>{<span class="s">`libro ${esFavorito ? 'favorito' : ''}`</span>}<span class="k">&gt;</span>
+  {libro.titulo}
+<span class="k">&lt;/li&gt;</span></pre>
+    </div>
+    <div>
+      <span class="code-tab c">B · Estilos en línea (objeto JS)</span>
+<pre class="code"><span class="m">const</span> estiloLibro = {
+  padding: <span class="s">'8px 0'</span>,
+  borderBottom: <span class="s">'1px solid #eee'</span>,
+  backgroundColor: esFavorito ? <span class="s">'#fff7e0'</span> : <span class="s">'transparent'</span>,
+}
+
+<span class="k">&lt;li style=</span>{estiloLibro}<span class="k">&gt;</span>
+  {libro.titulo}
+<span class="k">&lt;/li&gt;</span>
+
+<span class="c">// O directamente "inline-inline":</span>
+<span class="k">&lt;li style=</span>{{ padding: <span class="s">'8px 0'</span>, color: <span class="s">'#333'</span> }}<span class="k">&gt;</span>
+  {libro.titulo}
+<span class="k">&lt;/li&gt;</span></pre>
+      <div class="callout amber" style="margin-top:10px"><strong>style</strong> son <strong>dos pares de llaves</strong>: la primera para entrar a JSX desde HTML, la segunda para abrir el objeto JavaScript.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 16 · APP COMPLETA · PREVIEW FUNCIONANDO                         -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="eyebrow">Cierre del demo</div>
+  <h2 class="stitle">La app completa · todo junto
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">🎯 Probalo de verdad</span>
+      Probá esta secuencia en el preview de la derecha:<br><br>
+      <strong>1.</strong> Tipeá "java" en el input.<br>
+      <strong>2.</strong> Marcá "JavaScript Avanzado" como favorito ⭐.<br>
+      <strong>3.</strong> Borrá el input y mirá cómo aparecen todos.<br>
+      <strong>4.</strong> Notá que el favorito sigue marcado.<br><br>
+      Eso pasa porque el estado de favoritos vive en <code>App</code>, no en el item.
+    </span></span>
+  </h2>
+  <div class="two-col">
+    <div>
+      <div class="tree">
+<span class="accent-cyan">&lt;App&gt;</span>                          <span class="dim">// useState: libros, filtro, favoritos</span>
+├── <span class="accent-cyan">&lt;input&gt;</span>                    <span class="dim">// value+onChange → filtro</span>
+├── <span class="accent-cyan">&lt;p&gt;</span>                        <span class="dim">// contador derivado</span>
+└── <span class="accent-cyan">&lt;ul&gt;</span>
+    └── <span class="accent-amber">&lt;LibroItem /&gt;</span>           <span class="dim">// props: libro, esFavorito, onToggle</span>
+        ├── <span class="accent-cyan">&lt;span&gt;</span>              <span class="dim">// titulo</span>
+        └── <span class="accent-cyan">&lt;button&gt;</span>             <span class="dim">// onClick → onToggle(id)</span>
+      </div>
+      <h3 style="font-size:.9rem; margin:12px 0 6px; color:var(--cyan); font-family:var(--mono); letter-spacing:1.5px">FLUJO DE DATOS</h3>
+      <ul class="list" style="font-size:.82rem">
+        <li><strong style="color:var(--blue)">Hacia abajo</strong> · props bajan a los hijos.</li>
+        <li><strong style="color:var(--green)">Hacia arriba</strong> · clicks ejecutan callbacks del padre.</li>
+        <li><strong style="color:var(--amber)">Reactividad</strong> · al cambiar el estado, React re-renderiza.</li>
+      </ul>
+      <div style="margin-top:8px">
+        <span class="pill blue">JSX</span>
+        <span class="pill cyan">props</span>
+        <span class="pill green">useState</span>
+        <span class="pill amber">onChange/onClick</span>
+        <span class="pill violet">useEffect</span>
+        <span class="pill pink">.map</span>
+        <span class="pill coral">cond &amp;&amp; / ternario</span>
+      </div>
+    </div>
+    <div>
+      <div class="preview-shell">
+        <div class="ph-head">
+          <div class="lights"><span></span><span></span><span></span></div>
+          <span class="live">APP COMPLETA</span>
+        </div>
+        <div class="ph-body" data-preview="step11"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 17 · ERRORES FRECUENTES                                         -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="eyebrow">Sobre lo que se rompe</div>
+  <h2 class="stitle">Errores frecuentes y cómo leerlos
+    <span class="bubble" tabindex="0">?<span class="tip">
+      <span class="tlabel">💡 Leé el mensaje</span>
+      Los errores de React son bastante explícitos: te dicen qué pasó, en qué componente, y a veces sugieren la solución. <strong>Antes de googlear, leelo despacio</strong>. La mayoría de las veces la respuesta está ahí.
+    </span></span>
+  </h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="icon accent-coral">⚠️</div>
+      <div class="ct">"Adjacent JSX elements must be wrapped..."</div>
+      <div class="cd">Devolvés dos elementos sin un padre. Envolvelos en un <code style="font-family:var(--mono); color:var(--cyan)">&lt;div&gt;</code> o en un fragment <code style="font-family:var(--mono); color:var(--cyan)">&lt;&gt;&lt;/&gt;</code>.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-coral">⚠️</div>
+      <div class="ct">"Each child in a list should have a unique key"</div>
+      <div class="cd">Te falta la prop <code style="font-family:var(--mono); color:var(--amber)">key</code> en el <code style="font-family:var(--mono)">.map()</code>. Usá el id del dato.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-coral">⚠️</div>
+      <div class="ct">"Cannot read properties of undefined"</div>
+      <div class="cd">Una prop mal escrita o un dato que todavía no llegó (típico con <code>useEffect</code> asíncrono).</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-coral">⚠️</div>
+      <div class="ct">El estado cambia pero la UI no</div>
+      <div class="cd">Probablemente estás <strong>mutando</strong> el array. Usá spread <code style="font-family:var(--mono); color:var(--cyan)">[...prev, x]</code> o <code style="font-family:var(--mono)">.filter()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-coral">⚠️</div>
+      <div class="ct">"Too many re-renders"</div>
+      <div class="cd">Llamaste a <code style="font-family:var(--mono)">setX(...)</code> directamente en el cuerpo. Envolvelo en <code style="font-family:var(--mono); color:var(--cyan)">() =&gt; setX(...)</code>.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-coral">⚠️</div>
+      <div class="ct">"Invalid hook call"</div>
+      <div class="cd">Un hook dentro de un <code>if</code> o de un loop. Los hooks van <strong>siempre en el nivel superior</strong>.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!-- 18 · IDEAS CLAVE / CIERRE                                       -->
+<!-- ============================================================== -->
+<section class="slide">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Ideas clave para llevarse a casa</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="icon accent-blue">🧱</div>
+      <div class="ct">Componentes como bloques Lego</div>
+      <div class="cd">Cada pieza de UI es una función que recibe datos (props) y devuelve JSX. Las piezas se anidan.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-cyan">📐</div>
+      <div class="ct">JSX no es HTML</div>
+      <div class="cd">Es JavaScript con apariencia de HTML. Las llaves son el puente entre los dos mundos.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-green">🔄</div>
+      <div class="ct">El estado dispara el render</div>
+      <div class="cd">No actualizamos el DOM nosotros. Cambiamos el estado y React se encarga.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-amber">⬆️</div>
+      <div class="ct">Datos abajo, eventos arriba</div>
+      <div class="cd">Las props bajan del padre al hijo. Las acciones suben mediante callbacks pasadas por props.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-violet">⚡</div>
+      <div class="ct">Pensar en derivados</div>
+      <div class="cd">Si algo se puede calcular a partir del estado, no lo guardes en estado. Derivalo en el render.</div>
+    </div>
+    <div class="card">
+      <div class="icon accent-coral">🔧</div>
+      <div class="ct">DevTools son tu mejor amigo</div>
+      <div class="cd">React DevTools + consola del browser. Los errores de React son bastante claros si los leés.</div>
+    </div>
+  </div>
+  <div class="callout green" style="margin-top:14px">Próxima clase · conectamos esto con la API REST de Express usando <code style="font-family:var(--mono); color:var(--cyan)">axios</code> o <code style="font-family:var(--mono); color:var(--cyan)">fetch</code> dentro de un <code style="font-family:var(--mono); color:var(--cyan)">useEffect</code>. El patrón de hoy se mantiene exactamente igual.</div>
+</section>
+
+</div>
+
+<div class="hud">
+  <button id="prev" title="Anterior (←)">‹</button>
+  <span><span id="curr" class="num">1</span> / <span id="total">1</span></span>
+  <button id="next" title="Siguiente (→)">›</button>
+</div>
+
+<script>
+// Navegación del deck
+const slides = document.querySelectorAll('.slide');
+const total = slides.length;
+let i = 0;
+document.getElementById('total').textContent = total;
+const currEl = document.getElementById('curr');
+const prog = document.getElementById('progress');
+
+function go(n){
+  if(n<0||n>=total) return;
+  slides[i].classList.remove('active');
+  slides[i].classList.add('out');
+  i = n;
+  slides[i].classList.remove('out');
+  slides[i].classList.add('active');
+  slides[i].scrollTop = 0;
+  currEl.textContent = i+1;
+  prog.style.width = ((i+1)/total*100)+'%';
+}
+document.getElementById('next').onclick = ()=>go(i+1);
+document.getElementById('prev').onclick = ()=>go(i-1);
+document.addEventListener('keydown', e=>{
+  // No navegar si está enfocado un input o textarea
+  const tag = (e.target.tagName||'').toLowerCase();
+  if (tag === 'input' || tag === 'textarea') return;
+  if(e.key==='ArrowRight'||e.key==='PageDown') go(i+1);
+  if(e.key==='ArrowLeft'||e.key==='PageUp') go(i-1);
+  if(e.key==='Home') go(0);
+  if(e.key==='End') go(total-1);
+});
+// touch swipe
+let tx=null;
+document.addEventListener('touchstart', e=>tx=e.touches[0].clientX);
+document.addEventListener('touchend', e=>{
+  if(tx===null) return;
+  const dx = e.changedTouches[0].clientX - tx;
+  if(Math.abs(dx)>50){ go(i + (dx<0?1:-1)); }
+  tx=null;
+});
+// click en la burbuja la fija (toggle pin)
+document.addEventListener('click', e => {
+  const b = e.target.closest('.bubble');
+  if (!b) {
+    document.querySelectorAll('.bubble.pinned').forEach(x => x.classList.remove('pinned'));
+    return;
+  }
+  b.classList.toggle('pinned');
+});
+prog.style.width = (1/total*100)+'%';
+</script>
+
+<!-- ─────────────────────────────────────────────────────────────────
+     PREVIEWS REACT INTERACTIVOS (montados en cada data-preview="...")
+     ───────────────────────────────────────────────────────────────── -->
+<script type="text/babel" data-presets="react">
+const { useState, useEffect } = React;
+
+/* ───── Datos comunes de la "Biblioteca DDS" ───── */
+const LIBROS = [
+  { id: 1, titulo: 'JavaScript Avanzado', autor: 'D. Crockford' },
+  { id: 2, titulo: 'Java desde cero',     autor: 'H. Deitel' },
+  { id: 3, titulo: 'React en acción',     autor: 'M. Thomas' },
+  { id: 4, titulo: 'Node.js esencial',    autor: 'D. Howard' },
+  { id: 5, titulo: 'CSS Grid & Flexbox',  autor: 'M. Schon' },
+];
+
+/* ───── Step 03 · primer componente con JSX ───── */
+function Step03() {
+  const titulo = '📚 Biblioteca DDS';
+  const cantidad = 5;
+  return (
+    <div className="app-prev">
+      <h1>{titulo}</h1>
+      <p className="desc">Tenemos {cantidad} libros disponibles</p>
+      <div className="meta-line">— sin estado, sin eventos — solo JSX —</div>
+    </div>
+  );
+}
+
+/* ───── Step 04 · lista con .map ───── */
+function Step04() {
+  return (
+    <div className="app-prev">
+      <h1>📚 Biblioteca DDS</h1>
+      <ul>
+        {LIBROS.map(libro => (
+          <li key={libro.id} className="libro">
+            <span>{libro.titulo}</span>
+            <span style={{color:'#94a3b8', fontSize:'.78rem'}}>{libro.autor}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/* ───── Step 06 · useState contador ───── */
+function Step06() {
+  const [n, setN] = useState(0);
+  return (
+    <div className="app-prev">
+      <div className="button-row">
+        <button className="btn" onClick={() => setN(n + 1)}>+1 click</button>
+        <button className="btn gray" onClick={() => setN(0)}>Reset</button>
+      </div>
+      <p className="counter">
+        Cantidad de clicks: <strong style={{color:'#0ea5e9'}}>{n}</strong>
+      </p>
+    </div>
+  );
+}
+
+/* ───── Step 07 · input controlado ───── */
+function Step07() {
+  const [filtro, setFiltro] = useState('');
+  const filtrados = LIBROS.filter(l =>
+    l.titulo.toLowerCase().includes(filtro.toLowerCase())
+  );
+  return (
+    <div className="app-prev">
+      <input type="text"
+        placeholder="Filtrar por título..."
+        value={filtro}
+        onChange={e => setFiltro(e.target.value)} />
+      <ul>
+        {filtrados.map(l => (
+          <li key={l.id} className="libro">
+            <span>{l.titulo}</span>
+            <span style={{color:'#94a3b8', fontSize:'.78rem'}}>{l.autor}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="counter">Mostrando {filtrados.length} de {LIBROS.length}</p>
+    </div>
+  );
+}
+
+/* ───── Step 08 · favoritos + lifting ───── */
+function LibroItem8({ libro, esFavorito, onToggle }) {
+  return (
+    <li className={'libro ' + (esFavorito ? 'fav' : '')}>
+      <span>{libro.titulo}</span>
+      <button className="star" onClick={() => onToggle(libro.id)}>
+        {esFavorito ? '⭐' : '☆'}
+      </button>
+    </li>
+  );
+}
+function Step08() {
+  const [favs, setFavs] = useState([]);
+  const toggle = (id) => {
+    setFavs(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+  return (
+    <div className="app-prev">
+      <ul>
+        {LIBROS.map(l => (
+          <LibroItem8 key={l.id} libro={l}
+            esFavorito={favs.includes(l.id)}
+            onToggle={toggle} />
+        ))}
+      </ul>
+      <p className="counter">
+        Favoritos: <strong style={{color:'#f59e0b'}}>{favs.length}</strong> de {LIBROS.length}
+      </p>
+    </div>
+  );
+}
+
+/* ───── Step 09 · renderizado condicional ───── */
+function Step09() {
+  const [filtro, setFiltro] = useState('zzz');
+  const filtrados = LIBROS.filter(l =>
+    l.titulo.toLowerCase().includes(filtro.toLowerCase())
+  );
+  return (
+    <div className="app-prev">
+      <input type="text"
+        placeholder="Probá tipear 'zzz'..."
+        value={filtro}
+        onChange={e => setFiltro(e.target.value)} />
+      {filtrados.length === 0 && (
+        <p className="empty">😕 No hay libros que coincidan con "{filtro}"</p>
+      )}
+      <ul>
+        {filtrados.map(l => (
+          <li key={l.id} className="libro"><span>{l.titulo}</span></li>
+        ))}
+      </ul>
+      <p className="counter">
+        {filtrados.length > 0
+          ? `Mostrando ${filtrados.length} de ${LIBROS.length}`
+          : 'Borrá el filtro para ver todos'}
+      </p>
+    </div>
+  );
+}
+
+/* ───── Step 10 · useEffect con simulación de carga ───── */
+function Step10() {
+  const [libros, setLibros] = useState([]);
+  const [logs, setLogs] = useState([]);
+
+  useEffect(() => {
+    setLogs(prev => [...prev, '› App montado · cargando datos...']);
+    const t = setTimeout(() => {
+      setLibros(LIBROS);
+      setLogs(prev => [...prev, `› ✅ ${LIBROS.length} libros cargados`]);
+    }, 800);
+    return () => clearTimeout(t);
+  }, []);
+
+  return (
+    <div>
+      <div className="app-prev">
+        {libros.length === 0
+          ? <p className="empty">⏳ Cargando libros...</p>
+          : <ul>{libros.map(l => (
+              <li key={l.id} className="libro"><span>{l.titulo}</span></li>
+            ))}</ul>}
+      </div>
+      <div className="mini-console">
+        <div className="mc-label">console</div>
+        {logs.map((l, idx) => <div key={idx} className="mc-line">{l}</div>)}
+      </div>
+    </div>
+  );
+}
+
+/* ───── Step 11 · APP COMPLETA ───── */
+function LibroItem11({ libro, esFavorito, onToggle }) {
+  return (
+    <li className={'libro ' + (esFavorito ? 'fav' : '')}>
+      <div>
+        <div style={{fontWeight:600}}>{libro.titulo}</div>
+        <div style={{color:'#94a3b8', fontSize:'.74rem'}}>{libro.autor}</div>
+      </div>
+      <button className="star" onClick={() => onToggle(libro.id)}>
+        {esFavorito ? '⭐' : '☆'}
+      </button>
+    </li>
+  );
+}
+function Step11() {
+  const [libros, setLibros] = useState([]);
+  const [filtro, setFiltro] = useState('');
+  const [favs, setFavs] = useState([]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setLibros(LIBROS), 300);
+    return () => clearTimeout(t);
+  }, []);
+
+  const toggle = (id) => {
+    setFavs(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+  };
+
+  const filtrados = libros.filter(l =>
+    l.titulo.toLowerCase().includes(filtro.toLowerCase())
+  );
+
+  return (
+    <div className="app-prev">
+      <h1>📚 Biblioteca DDS</h1>
+      <p className="desc">Buscá, marcá tus favoritos ⭐ y mirá el contador</p>
+      <input type="text"
+        placeholder="Filtrar por título..."
+        value={filtro}
+        onChange={e => setFiltro(e.target.value)} />
+      {filtrados.length === 0 && libros.length > 0 && (
+        <p className="empty">😕 Nada coincide con "{filtro}"</p>
+      )}
+      <ul>
+        {filtrados.map(l => (
+          <LibroItem11 key={l.id} libro={l}
+            esFavorito={favs.includes(l.id)}
+            onToggle={toggle} />
+        ))}
+      </ul>
+      <p className="counter">
+        Mostrando {filtrados.length} de {libros.length} · {favs.length} favoritos
+      </p>
+    </div>
+  );
+}
+
+/* ───── Mapeo step → componente ───── */
+const PREVIEWS = {
+  step03: Step03,
+  step04: Step04,
+  step06: Step06,
+  step07: Step07,
+  step08: Step08,
+  step09: Step09,
+  step10: Step10,
+  step11: Step11,
+};
+
+/* ───── Montar cada preview en su contenedor ───── */
+document.querySelectorAll('[data-preview]').forEach(el => {
+  const name = el.getAttribute('data-preview');
+  const Comp = PREVIEWS[name];
+  if (Comp) {
+    ReactDOM.createRoot(el).render(<Comp />);
+  }
+});
+</script>
+
+</body>
+</html>
