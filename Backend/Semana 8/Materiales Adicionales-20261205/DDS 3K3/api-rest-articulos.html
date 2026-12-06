@@ -1,0 +1,1569 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API REST · Artículos · Esquema visual</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#080d18;
+    --bg-2:#0e1626;
+    --bg-3:#152034;
+    --fg:#e6ecf5;
+    --fg-2:#9aa6bb;
+    --fg-3:#5b6781;
+    --line:#1f2b44;
+    --accent:#7aa2ff;     /* azul cliente */
+    --accent-2:#9b8cff;   /* violeta servidor */
+    --accent-3:#ff9f7a;   /* coral express/sql */
+    --accent-4:#5fd4a4;   /* verde respuesta */
+    --accent-5:#f5c46b;   /* amber service */
+    --accent-6:#ff7a9b;   /* pink router */
+    --danger:#ff7a7a;
+    --warn:#f5c46b;
+    --ok:#5fd4a4;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font-family:'Sora',system-ui,sans-serif;font-weight:400;-webkit-font-smoothing:antialiased}
+  body{min-height:100vh;overflow-x:hidden}
+  code,.mono{font-family:'JetBrains Mono',monospace}
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:50;
+    display:flex;align-items:center;gap:18px;
+    padding:14px 28px;
+    background:rgba(8,13,24,.92);
+    backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:12px;font-weight:600;letter-spacing:.02em}
+  .brand .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(122,162,255,.18)}
+  .brand small{color:var(--fg-3);font-weight:400;letter-spacing:.06em;text-transform:uppercase;font-size:11px}
+  .nav{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .tab{
+    padding:7px 12px;border-radius:8px;border:1px solid var(--line);
+    background:transparent;color:var(--fg-2);cursor:pointer;
+    font-family:inherit;font-size:12.5px;letter-spacing:.02em;
+    transition:all .15s ease;
+    white-space:nowrap;
+  }
+  .tab:hover{border-color:var(--accent);color:var(--fg)}
+  .tab.active{background:var(--accent);color:#0a1124;border-color:var(--accent);font-weight:500}
+
+  /* ---------- Slide ---------- */
+  .slide{
+    display:none;
+    padding:36px 32px 120px;
+    max-width:1280px;margin:0 auto;
+  }
+  .slide.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+  .slide h1{font-size:30px;font-weight:600;letter-spacing:-.01em;margin:0 0 6px}
+  .slide h1 .num{color:var(--fg-3);font-weight:400;margin-right:14px;font-family:'JetBrains Mono',monospace;font-size:24px}
+  .slide .lead{color:var(--fg-2);margin:0 0 28px;font-size:15px;max-width:780px;line-height:1.6}
+
+  /* ---------- Diagram canvas (slide 1) ---------- */
+  .canvas{
+    position:relative;
+    border:1px solid var(--line);
+    border-radius:18px;
+    background:linear-gradient(180deg,#0b1322 0%,#080d18 100%);
+    padding:28px;
+    overflow:visible;
+  }
+  .zone{
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:18px 18px 14px;
+    margin-bottom:18px;
+    position:relative;
+    transition:border-color .25s ease,box-shadow .25s ease;
+  }
+  .zone[data-zone="cliente"]{background:linear-gradient(180deg,rgba(122,162,255,.06),rgba(122,162,255,.02))}
+  .zone[data-zone="servidor"]{background:linear-gradient(180deg,rgba(155,140,255,.06),rgba(155,140,255,.02))}
+  .zone[data-zone="base"]{background:linear-gradient(180deg,rgba(95,212,164,.05),rgba(95,212,164,.02))}
+  .zone-head{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+  .zone-head .label{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--fg-3)}
+  .zone-head h2{margin:0;font-size:18px;font-weight:600}
+  .zone-head .sub{color:var(--fg-2);font-size:13px;margin-left:auto;font-family:'JetBrains Mono',monospace}
+
+  .row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .row.three{grid-template-columns:repeat(3,1fr)}
+
+  .cell{
+    position:relative;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:12px 14px;
+    cursor:help;
+    transition:all .2s ease;
+  }
+  .cell:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .cell .op{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--fg-3);margin-bottom:6px}
+  .cell .code{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--fg);line-height:1.5;word-break:break-word}
+  .cell.tag-alta .op{color:var(--accent-4)}
+  .cell.tag-consulta .op{color:var(--accent)}
+  .cell.tag-modif .op{color:var(--accent-5)}
+  .cell.tag-baja .op{color:var(--accent-3)}
+
+  /* status bar */
+  .status-bar{
+    margin-top:0;
+    border:1px solid rgba(95,212,164,.4);
+    border-radius:14px;
+    padding:16px 18px;
+    background:linear-gradient(180deg,rgba(95,212,164,.08),rgba(95,212,164,.02));
+  }
+  .status-bar h3{margin:0 0 12px;font-size:14px;font-weight:600;letter-spacing:.04em;display:flex;align-items:baseline;gap:10px}
+  .status-bar .status-sub{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--ok);font-weight:400}
+  .status-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .status{
+    background:var(--bg-2);border:1px solid var(--line);border-radius:8px;
+    padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:12px;
+    cursor:help;transition:border-color .2s;
+  }
+  .status:hover{border-color:var(--accent-4)}
+  .status .num{font-size:16px;font-weight:600;color:var(--ok);display:block}
+  .status[data-kind="err"] .num{color:var(--danger)}
+  .status[data-kind="warn"] .num{color:var(--warn)}
+
+  /* response flow wrapper · status bar etiquetada como respuesta del servidor */
+  .response-flow{
+    position:relative;
+    margin-top:18px;
+    padding-top:30px;
+  }
+  .response-arrow{
+    position:absolute;
+    top:0;left:50%;
+    width:2px;height:24px;
+    background:linear-gradient(180deg,transparent,var(--accent-4));
+    transform:translateX(-50%);
+  }
+  .response-arrow::after{
+    content:'';
+    position:absolute;
+    bottom:-2px;left:50%;
+    transform:translateX(-50%);
+    width:0;height:0;
+    border-left:5px solid transparent;
+    border-right:5px solid transparent;
+    border-top:7px solid var(--accent-4);
+  }
+  .response-label{
+    position:absolute;
+    top:2px;left:50%;
+    transform:translateX(-50%) translateY(-6px);
+    display:flex;flex-direction:column;align-items:center;gap:0;
+    background:var(--bg);
+    padding:0 14px;
+  }
+  .resp-tag{
+    color:var(--accent-4);
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    font-weight:600;
+  }
+  .resp-sub{color:var(--fg-3);font-size:11px;letter-spacing:.04em}
+
+  /* arrows between zones (slide 1) */
+  .arrows{display:flex;justify-content:center;gap:64px;margin:-4px 0 -4px;color:var(--fg-3);font-family:'JetBrains Mono',monospace;font-size:11px}
+  .arrows span{display:flex;align-items:center;gap:8px}
+  .arrows span::before{content:'';width:2px;height:18px;background:currentColor;display:block}
+  .arrows .req{color:var(--accent)}
+  .arrows .res{color:var(--accent-4)}
+
+  /* ---------- Anatomía del alta (slide 2) ---------- */
+  .steps{display:flex;flex-direction:column;gap:14px}
+  .step{
+    display:grid;grid-template-columns:64px 1fr;gap:16px;
+    border:1px solid var(--line);
+    border-radius:14px;
+    background:var(--bg-2);
+    padding:18px;
+    cursor:help;
+    transition:all .25s ease;
+    position:relative;
+  }
+  .step:hover{border-color:var(--accent)}
+  .step .idx{
+    width:48px;height:48px;border-radius:12px;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'JetBrains Mono',monospace;font-weight:600;font-size:18px;
+    background:rgba(122,162,255,.08);color:var(--accent);
+    border:1px solid rgba(122,162,255,.25);
+  }
+  .step[data-color="amber"] .idx{background:rgba(245,196,107,.08);color:var(--accent-5);border-color:rgba(245,196,107,.25)}
+  .step[data-color="pink"] .idx{background:rgba(255,122,155,.08);color:var(--accent-6);border-color:rgba(255,122,155,.25)}
+  .step[data-color="purple"] .idx{background:rgba(155,140,255,.08);color:var(--accent-2);border-color:rgba(155,140,255,.25)}
+  .step[data-color="coral"] .idx{background:rgba(255,159,122,.08);color:var(--accent-3);border-color:rgba(255,159,122,.25)}
+  .step[data-color="green"] .idx{background:rgba(95,212,164,.08);color:var(--ok);border-color:rgba(95,212,164,.25)}
+
+  .step .body h3{margin:0 0 4px;font-size:16px;font-weight:600}
+  .step .body .meta{color:var(--fg-3);font-size:12px;letter-spacing:.04em;margin-bottom:10px}
+  .step pre{
+    margin:0;background:#070b15;border:1px solid var(--line);border-radius:8px;
+    padding:12px 14px;overflow-x:auto;
+    font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--fg);line-height:1.55;
+  }
+  .step pre .k{color:#c39bff}      /* keyword */
+  .step pre .s{color:#a3e3a1}      /* string */
+  .step pre .n{color:#7aa2ff}      /* number / status */
+  .step pre .c{color:var(--fg-3);font-style:italic} /* comment */
+  .step pre .v{color:#f5c46b}      /* http verb / sql */
+  .step pre .p{color:#ff9f7a}      /* punctuation/identifier highlight */
+
+  .step-arrow{
+    height:18px;display:flex;align-items:center;justify-content:center;
+    color:var(--fg-3);font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:.04em;
+    position:relative;
+  }
+  .step-arrow::before{content:'';width:2px;height:18px;background:var(--line);position:absolute;left:31px;top:0}
+  .step-arrow.req::before{background:linear-gradient(180deg,var(--accent),var(--accent-3))}
+  .step-arrow.res::before{background:var(--accent-4)}
+
+  /* ---------- Slide 3 · estructura de archivos ---------- */
+  .tree-wrap{
+    display:grid;
+    grid-template-columns:minmax(380px,520px) 1fr;
+    gap:32px;
+    align-items:start;
+  }
+  .tree{
+    font-family:'JetBrains Mono',monospace;
+    font-size:14px;
+    line-height:1.85;
+    color:var(--fg-2);
+    background:#070b15;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:24px 22px;
+    user-select:none;
+  }
+  .tree .root{color:var(--accent-4);font-weight:600;margin-bottom:6px}
+  .tree-row{
+    display:flex;
+    align-items:baseline;
+    gap:14px;
+    padding:2px 6px;
+    border-radius:6px;
+    cursor:help;
+    transition:background .15s,color .15s;
+    white-space:nowrap;
+  }
+  .tree-row:hover{background:rgba(122,162,255,.08);color:var(--fg)}
+  .tree-row .glyph{color:var(--fg-3)}
+  .tree-row .name{color:var(--fg)}
+  .tree-row.is-dir .name{color:var(--accent-4);font-weight:500}
+  .tree-row.is-key .name{color:var(--accent);font-weight:500}
+  .tree-row .note{color:var(--fg-3);font-style:italic;margin-left:auto;padding-left:24px;font-size:13px}
+  .tree-row .note .arrow{color:var(--accent-5);margin-right:6px;font-style:normal}
+
+  .tree-side{display:flex;flex-direction:column;gap:14px}
+  .layer-card{
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:14px 16px;
+    background:var(--bg-2);
+  }
+  .layer-card h4{
+    margin:0 0 4px;
+    font-size:13px;font-weight:600;
+    display:flex;align-items:center;gap:10px;
+  }
+  .layer-card h4::before{
+    content:'';width:8px;height:8px;border-radius:2px;background:currentColor;
+  }
+  .layer-card[data-kind="entry"] h4{color:var(--accent)}
+  .layer-card[data-kind="route"] h4{color:var(--accent-6)}
+  .layer-card[data-kind="service"] h4{color:var(--accent-5)}
+  .layer-card[data-kind="middleware"] h4{color:var(--accent-2)}
+  .layer-card[data-kind="model"] h4{color:var(--accent-3)}
+  .layer-card[data-kind="data"] h4{color:var(--ok)}
+  .layer-card[data-kind="config"] h4{color:var(--fg-3)}
+  .layer-card p{margin:0;color:var(--fg-2);font-size:13px;line-height:1.6}
+  .layer-card code{background:#070b15;padding:1px 6px;border-radius:4px;font-size:12px;color:var(--accent-5);border:1px solid var(--line)}
+
+  .tour-active .tree-row{opacity:.3}
+  .tour-active .tree-row.tour-on{
+    opacity:1;background:rgba(122,162,255,.12);
+    box-shadow:inset 0 0 0 1px var(--accent);
+  }
+  .tour-active .layer-card{opacity:.3}
+  .tour-active .layer-card.tour-on{
+    opacity:1;border-color:var(--accent);
+    box-shadow:0 0 0 1px var(--accent),0 0 24px rgba(122,162,255,.18);
+  }
+
+  @media (max-width:880px){
+    .tree-wrap{grid-template-columns:1fr}
+    .tree{font-size:13px}
+  }
+
+  /* ---------- Tour highlight ---------- */
+  .tour-active .cell,.tour-active .status,.tour-active .step{opacity:.28;filter:saturate(.6)}
+  .tour-active .cell.tour-on,.tour-active .status.tour-on,.tour-active .step.tour-on{
+    opacity:1;filter:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 1px var(--accent),0 0 24px rgba(122,162,255,.25);
+  }
+  .tour-active .zone{opacity:.6}
+  .tour-active .zone.tour-on{opacity:1;border-color:var(--accent);box-shadow:0 0 0 1px rgba(122,162,255,.4),0 8px 32px rgba(0,0,0,.4)}
+
+  /* ---------- Tooltip ---------- */
+  .tip{
+    position:fixed;
+    z-index:200;
+    max-width:360px;
+    background:#0b1322;
+    border:1px solid var(--accent);
+    border-radius:12px;
+    padding:14px 16px;
+    box-shadow:0 10px 40px rgba(0,0,0,.6),0 0 0 1px rgba(122,162,255,.15);
+    color:var(--fg);
+    font-size:13px;line-height:1.6;
+    pointer-events:none;
+    opacity:0;transform:translateY(4px);
+    transition:opacity .15s ease,transform .15s ease;
+  }
+  .tip.show{opacity:1;transform:none}
+  .tip h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--accent);letter-spacing:.04em}
+  .tip p{margin:0 0 6px;color:var(--fg-2)}
+  .tip p:last-child{margin:0}
+  .tip code{background:#070b15;padding:1px 6px;border-radius:4px;font-size:12px;color:var(--accent-5);border:1px solid var(--line)}
+
+  /* ---------- Tour panel ---------- */
+  .tour-panel{
+    position:fixed;
+    left:50%;bottom:24px;transform:translateX(-50%);
+    z-index:120;
+    display:flex;align-items:center;gap:14px;
+    background:#0b1322;
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:12px 14px;
+    box-shadow:0 10px 40px rgba(0,0,0,.6);
+    min-width:520px;max-width:92vw;
+  }
+  .tour-panel.hidden{display:none}
+  .tour-text{flex:1;min-width:0}
+  .tour-text .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:500}
+  .tour-text .msg{font-size:13.5px;color:var(--fg);margin-top:3px;line-height:1.5}
+  .tour-btns{display:flex;gap:8px}
+  .btn{
+    border:1px solid var(--line);background:transparent;color:var(--fg);
+    padding:8px 14px;border-radius:8px;cursor:pointer;font-family:inherit;font-size:13px;
+    transition:all .15s ease;
+  }
+  .btn:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.primary{background:var(--accent);color:#0a1124;border-color:var(--accent);font-weight:500}
+  .btn.primary:hover{background:#9cb8ff;border-color:#9cb8ff;color:#0a1124}
+  .btn.ghost{color:var(--fg-3)}
+  .btn.ghost:hover{color:var(--fg)}
+  .progress{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--fg-3);min-width:48px;text-align:center}
+
+  .start-tour{
+    display:inline-flex;align-items:center;gap:8px;
+    margin-left:8px;padding:8px 14px;border-radius:8px;
+    background:rgba(122,162,255,.1);border:1px solid rgba(122,162,255,.4);
+    color:var(--accent);cursor:pointer;font-family:inherit;font-size:13px;font-weight:500;
+    transition:all .15s ease;
+  }
+  .start-tour:hover{background:var(--accent);color:#0a1124}
+  .start-tour::before{content:'▸';font-size:11px}
+
+  .legend{
+    display:flex;gap:18px;margin:0 0 18px;color:var(--fg-2);font-size:12px;flex-wrap:wrap;align-items:center;
+  }
+  .legend .sw{display:inline-flex;align-items:center;gap:6px}
+  .legend .sw::before{content:'';width:10px;height:10px;border-radius:3px;background:currentColor}
+  .legend .sw.cli{color:var(--accent)}
+  .legend .sw.srv{color:var(--accent-2)}
+  .legend .sw.db{color:var(--ok)}
+
+  /* small screens */
+  @media (max-width:880px){
+    .row,.row.three,.status-grid{grid-template-columns:repeat(2,1fr)}
+    .tour-panel{min-width:auto;width:calc(100vw - 32px);left:16px;right:16px;transform:none}
+    .topbar{padding:12px 16px;gap:12px;flex-wrap:wrap}
+    .slide{padding:24px 16px 140px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="dot"></span>
+    <span>API REST · Artículos</span>
+    <small>DDS · UTN FRC</small>
+  </div>
+  <nav class="nav">
+    <button class="tab active" data-go="1">1 · Panorama</button>
+    <button class="tab" data-go="2">2 · Alta · POST</button>
+    <button class="tab" data-go="3">3 · Consulta · GET</button>
+    <button class="tab" data-go="4">4 · Modificación · PUT</button>
+    <button class="tab" data-go="5">5 · Baja · DELETE</button>
+    <button class="tab" data-go="6">6 · Estructura</button>
+    <button class="start-tour" id="startTour">Iniciar tour</button>
+  </nav>
+</header>
+
+<!-- ============================================================== -->
+<!--                     SLIDE 1 · PANORAMA                          -->
+<!-- ============================================================== -->
+<section class="slide active" id="slide1">
+  <h1><span class="num">01</span>Panorama general · capas y equivalencias</h1>
+  <p class="lead">Las 4 columnas (Alta, Consulta, Modificación, Baja) mantienen su posición en todas las capas. Pasá el cursor sobre cualquier elemento para ver su explicación, o iniciá el tour guiado para recorrer el flujo paso a paso.</p>
+
+  <div class="legend">
+    <span class="sw cli">Cliente</span>
+    <span class="sw srv">Servidor</span>
+    <span class="sw db">Base de datos</span>
+    <span style="color:var(--fg-3);margin-left:auto;font-family:'JetBrains Mono',monospace">columnas verticales = misma operación en todas las capas</span>
+  </div>
+
+  <div class="canvas" id="canvas1">
+
+    <!-- ZONA CLIENTE -->
+    <div class="zone" data-zone="cliente" data-tour="z-cliente"
+         data-tip-title="Cliente · navegador / SPA"
+         data-tip="Es el browser corriendo HTML+JS. Dispara peticiones HTTP usando <code>fetch</code> y procesa la respuesta JSON para actualizar el DOM. No conoce ni la base ni la lógica de negocio.">
+      <div class="zone-head">
+        <span class="label">Capa 1</span>
+        <h2>Cliente · navegador / SPA</h2>
+        <span class="sub">fetch · async/await</span>
+      </div>
+      <div class="row">
+        <div class="cell tag-alta" data-tour="c-alta"
+             data-tip-title="Alta desde el frontend"
+             data-tip="<code>fetch</code> con <code>method: 'POST'</code> envía un nuevo artículo. El cuerpo va serializado como JSON en <code>body</code>, y siempre acompañado del header <code>Content-Type: application/json</code> para que Express sepa parsearlo.">
+          <div class="op">Alta</div>
+          <div class="code">fetch('/api/articulos', {<br>&nbsp;method:'POST',<br>&nbsp;body: JSON…<br>})</div>
+        </div>
+        <div class="cell tag-consulta" data-tour="c-consulta"
+             data-tip-title="Consulta desde el frontend"
+             data-tip="<code>GET</code> es el método por defecto de <code>fetch</code> — no hace falta indicarlo. No lleva body. Si querés un artículo específico, agregás el id en la URL: <code>fetch('/api/articulos/47')</code>.">
+          <div class="op">Consulta</div>
+          <div class="code">fetch('/api/articulos')<br>// method: 'GET'<br>// (default)</div>
+        </div>
+        <div class="cell tag-modif" data-tour="c-modif"
+             data-tip-title="Modificación desde el frontend"
+             data-tip="<code>PUT</code> reemplaza el recurso identificado por id en la URL. El cuerpo lleva los nuevos datos. Como en el alta, también requiere el header <code>Content-Type: application/json</code>.">
+          <div class="op">Modificación</div>
+          <div class="code">fetch('/api/articulos/47', {<br>&nbsp;method:'PUT',<br>&nbsp;body: JSON…<br>})</div>
+        </div>
+        <div class="cell tag-baja" data-tour="c-baja"
+             data-tip-title="Baja desde el frontend"
+             data-tip="<code>DELETE</code> identifica el recurso por id en la URL y no necesita body. Es buena práctica devolver <code>204 No Content</code> ante éxito (sin cuerpo de respuesta).">
+          <div class="op">Baja</div>
+          <div class="code">fetch('/api/articulos/47', {<br>&nbsp;method:'DELETE'<br>})</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrows">
+      <span class="req">request → /api/articulos</span>
+      <span class="res">← response (JSON + status)</span>
+    </div>
+
+    <!-- ZONA SERVIDOR -->
+    <div class="zone" data-zone="servidor" data-tour="z-servidor"
+         data-tip-title="Servidor · Node.js + Express"
+         data-tip="Recibe el sobre HTTP, identifica método+ruta, ejecuta el handler asociado, llama al servicio que aplica la lógica de negocio y delega la persistencia al ORM. Tres subcapas: <strong>routing → servicio → ORM</strong>.">
+      <div class="zone-head">
+        <span class="label">Capa 2</span>
+        <h2>Servidor · Node.js + Express</h2>
+        <span class="sub">routing · service · ORM</span>
+      </div>
+
+      <!-- Routing Express -->
+      <div class="row" style="margin-bottom:10px">
+        <div class="cell" data-tour="r-alta"
+             data-tip-title="articulosRouter · POST"
+             data-tip="<code>articulosRouter.post('/api/articulos', handler)</code>. Express matchea el método HTTP contra esta ruta y ejecuta el handler. Acceso al body parseado vía <code>req.body</code>.">
+          <div class="op">articulosRouter</div>
+          <div class="code">.post('/api/articulos', …)<br>→ articulosService.alta</div>
+        </div>
+        <div class="cell" data-tour="r-consulta"
+             data-tip-title="articulosRouter · GET"
+             data-tip="<code>articulosRouter.get('/api/articulos', handler)</code> para listar todos. <code>articulosRouter.get('/api/articulos/:id', handler)</code> para uno solo. El parámetro de URL queda en <code>req.params.id</code>.">
+          <div class="op">articulosRouter</div>
+          <div class="code">.get('/api/articulos', …)<br>→ articulosService.consulta</div>
+        </div>
+        <div class="cell" data-tour="r-modif"
+             data-tip-title="articulosRouter · PUT"
+             data-tip="<code>articulosRouter.put('/api/articulos/:id', handler)</code>. Combina <code>req.params.id</code> (qué artículo) y <code>req.body</code> (nuevos datos).">
+          <div class="op">articulosRouter</div>
+          <div class="code">.put('/api/articulos/:id', …)<br>→ articulosService.modifica</div>
+        </div>
+        <div class="cell" data-tour="r-baja"
+             data-tip-title="articulosRouter · DELETE"
+             data-tip="<code>articulosRouter.delete('/api/articulos/:id', handler)</code>. Solo recibe el id por URL — no tiene body de entrada.">
+          <div class="op">articulosRouter</div>
+          <div class="code">.delete('/api/articulos/:id', …)<br>→ articulosService.baja</div>
+        </div>
+      </div>
+
+      <!-- Servicio -->
+      <div class="row" style="margin-bottom:10px">
+        <div class="cell" data-tour="s-alta"
+             data-tip-title="articulosService.alta"
+             data-tip="Función async que <strong>valida</strong> los datos recibidos (id, nombre, email, ciudad), los normaliza si hace falta, y delega a <code>articulosModel.create()</code>. Si los datos son inválidos, lanza un error que el router convierte en <code>400 Bad Request</code>.">
+          <div class="op">articulosService</div>
+          <div class="code">.alta(datos)</div>
+        </div>
+        <div class="cell" data-tour="s-consulta"
+             data-tip-title="articulosService.consulta"
+             data-tip="Devuelve la colección completa con <code>findAll</code> o un artículo puntual con <code>findByPk(id)</code>. Si no existe, devuelve <code>null</code> y el router responde <code>404</code>.">
+          <div class="op">articulosService</div>
+          <div class="code">.consulta(id?)</div>
+        </div>
+        <div class="cell" data-tour="s-modif"
+             data-tip-title="articulosService.modifica"
+             data-tip="Aplica los cambios sobre el registro identificado por id. Devuelve el artículo actualizado, o <code>null</code> si no existía.">
+          <div class="op">articulosService</div>
+          <div class="code">.modifica(id, datos)</div>
+        </div>
+        <div class="cell" data-tour="s-baja"
+             data-tip-title="articulosService.baja"
+             data-tip="Elimina el registro y devuelve cuántas filas afectó. Si el resultado es <code>0</code>, el router responde <code>404</code>.">
+          <div class="op">articulosService</div>
+          <div class="code">.baja(id)</div>
+        </div>
+      </div>
+
+      <!-- Sequelize -->
+      <div class="row">
+        <div class="cell" data-tour="o-alta"
+             data-tip-title="articulosModel · create"
+             data-tip="<code>articulosModel.create(datos)</code> recibe un objeto con <code>{nombre, email, ciudad}</code> y arma internamente un <code>INSERT</code> parametrizado. Devuelve la instancia ya con el <code>id</code> autogenerado por la base.">
+          <div class="op">articulosModel</div>
+          <div class="code">.create(datos)</div>
+        </div>
+        <div class="cell" data-tour="o-consulta"
+             data-tip-title="articulosModel · findAll / findByPk"
+             data-tip="<code>articulosModel.findAll()</code> devuelve un array de instancias. <code>articulosModel.findByPk(id)</code> devuelve una instancia o <code>null</code> si no existe.">
+          <div class="op">articulosModel</div>
+          <div class="code">.findAll() / .findByPk(id)</div>
+        </div>
+        <div class="cell" data-tour="o-modif"
+             data-tip-title="articulosModel · update"
+             data-tip="<code>articulosModel.update(datos, {where:{id}})</code> aplica los cambios a las filas que matcheen el <code>where</code>. Devuelve un array con la cantidad de filas afectadas.">
+          <div class="op">articulosModel</div>
+          <div class="code">.update(d, {where:{id}})</div>
+        </div>
+        <div class="cell" data-tour="o-baja"
+             data-tip-title="articulosModel · destroy"
+             data-tip="<code>articulosModel.destroy({where:{id}})</code> borra las filas que coincidan. Devuelve la cantidad de filas eliminadas (0 si no había nada que borrar).">
+          <div class="op">articulosModel</div>
+          <div class="code">.destroy({where:{id}})</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="arrows">
+      <span class="req">SQL parametrizado</span>
+      <span class="res">← filas / resultset</span>
+    </div>
+
+    <!-- ZONA BASE -->
+    <div class="zone" data-zone="base" data-tour="z-base"
+         data-tip-title="Base de datos · SQLite"
+         data-tip="Almacena las filas en la tabla <code>articulos</code>. Recibe sentencias SQL parametrizadas (con placeholders <code>?</code>) que el ORM construyó. Activando <code>logging:console.log</code> en la config de Sequelize, el SQL se ve en la consola.">
+      <div class="zone-head">
+        <span class="label">Capa 3</span>
+        <h2>Base de datos · SQLite</h2>
+        <span class="sub">tabla: articulos {id, nombre, email, ciudad}</span>
+      </div>
+      <div class="row">
+        <div class="cell tag-alta" data-tour="db-alta"
+             data-tip-title="SQL · INSERT"
+             data-tip="<code>INSERT INTO articulos (nombre, email, ciudad) VALUES (?, ?, ?)</code>. La base autogenera el <code>id</code> (PRIMARY KEY autoincremental) y lo devuelve al ORM.">
+          <div class="op">SQL</div>
+          <div class="code">INSERT INTO<br>articulos (…)<br>VALUES (?, ?, ?)</div>
+        </div>
+        <div class="cell tag-consulta" data-tour="db-consulta"
+             data-tip-title="SQL · SELECT"
+             data-tip="<code>SELECT * FROM articulos</code> para listar. <code>SELECT * FROM articulos WHERE id = ?</code> para uno solo. Devuelve cero, una o varias filas.">
+          <div class="op">SQL</div>
+          <div class="code">SELECT * FROM<br>articulos<br>WHERE id = ?</div>
+        </div>
+        <div class="cell tag-modif" data-tour="db-modif"
+             data-tip-title="SQL · UPDATE"
+             data-tip="<code>UPDATE articulos SET nombre=?, email=?, ciudad=? WHERE id=?</code>. Sin la cláusula <code>WHERE</code> actualizaría toda la tabla — el ORM siempre la incluye cuando pasás <code>{where}</code>.">
+          <div class="op">SQL</div>
+          <div class="code">UPDATE articulos<br>SET … WHERE id=?</div>
+        </div>
+        <div class="cell tag-baja" data-tour="db-baja"
+             data-tip-title="SQL · DELETE"
+             data-tip="<code>DELETE FROM articulos WHERE id=?</code>. La cláusula <code>WHERE</code> es crítica: sin ella borraría toda la tabla.">
+          <div class="op">SQL</div>
+          <div class="code">DELETE FROM<br>articulos<br>WHERE id=?</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLUJO DE RESPUESTA: del servidor de vuelta al cliente -->
+    <div class="response-flow" data-tour="resp-flow">
+      <div class="response-arrow"></div>
+      <div class="response-label">
+        <span class="resp-tag">HTTP response</span>
+        <span class="resp-sub">el servidor responde al cliente</span>
+      </div>
+
+      <!-- STATUS BAR · ahora en el flujo de respuesta -->
+      <div class="status-bar" data-tour="status">
+        <h3>Status HTTP de respuesta · <span class="status-sub">res.status(…).json(…)</span></h3>
+        <div class="status-grid">
+          <div class="status" data-kind="ok" data-tour="st-201"
+               data-tip-title="201 Created"
+               data-tip="Específico del alta exitosa. La respuesta debe incluir el recurso recién creado (con su nuevo <code>id</code>) en el body. Algunos también recomiendan agregar el header <code>Location: /api/articulos/47</code>.">
+            <span class="num">201</span>Created · alta
+          </div>
+          <div class="status" data-kind="ok" data-tour="st-200"
+               data-tip-title="200 OK"
+               data-tip="Respuesta exitosa para consulta y modificación. También suele usarse en baja si se devuelve algún cuerpo. Para baja sin cuerpo, preferir <code>204</code>.">
+            <span class="num">200</span>OK · GET / PUT
+          </div>
+          <div class="status" data-kind="warn" data-tour="st-400"
+               data-tip-title="400 Bad Request"
+               data-tip="Los datos enviados por el cliente son inválidos: faltan campos requeridos, formato incorrecto, tipos erróneos. Es responsabilidad del servicio detectarlo y del router traducirlo a este status.">
+            <span class="num">400</span>Bad Request
+          </div>
+          <div class="status" data-kind="err" data-tour="st-404"
+               data-tip-title="404 Not Found · 500 Server Error"
+               data-tip="<strong>404</strong> cuando el id no existe (consulta, modificación o baja). <strong>500</strong> cuando algo falla del lado del servidor (excepción no controlada, base caída).">
+            <span class="num">404</span>Not Found / 500
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!--                  SLIDE 2 · ANATOMÍA DEL ALTA                    -->
+<!-- ============================================================== -->
+<section class="slide" id="slide2">
+  <h1><span class="num">02</span>Anatomía del alta · POST /api/articulos</h1>
+  <p class="lead">Recorrido vertical de una sola petición. Pasá el cursor sobre cada paso para ver la explicación, o usá el tour guiado para que la presentación avance sola.</p>
+
+  <div class="canvas">
+    <div class="steps" id="steps2">
+
+      <div class="step" data-color="blue" data-tour="a1"
+           data-tip-title="Frontend · invocación con fetch"
+           data-tip="El handler del submit del formulario es <code>async</code> para poder usar <code>await</code>. <code>fetch</code> devuelve una <code>Promise&lt;Response&gt;</code>; <code>resp.json()</code> también es async porque el cuerpo se lee de a streams. Si <code>resp.ok</code> es false, hay que tratar el error en lugar de parsear ciegamente.">
+        <div class="idx">01</div>
+        <div class="body">
+          <h3>Cliente · invocación con fetch</h3>
+          <div class="meta">archivo: articulos.js · evento: form submit</div>
+<pre><span class="k">const</span> resp = <span class="k">await</span> <span class="p">fetch</span>(<span class="s">'/api/articulos'</span>, {
+  method: <span class="s">'POST'</span>,
+  headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+  body: <span class="p">JSON</span>.stringify({ nombre, email, ciudad })
+});
+<span class="k">const</span> articulo = <span class="k">await</span> resp.json();</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ HTTP request</div>
+
+      <div class="step" data-color="amber" data-tour="a2"
+           data-tip-title="Sobre HTTP que viaja por la red"
+           data-tip="Esto es lo que ves en DevTools → Network → Headers/Payload. La <strong>request line</strong> trae método + path + versión. Los headers describen el contenido. El body lleva el JSON. Sin <code>Content-Type: application/json</code>, Express no parsea el cuerpo y <code>req.body</code> queda vacío.">
+        <div class="idx">02</div>
+        <div class="body">
+          <h3>Sobre HTTP · request line + headers + body</h3>
+          <div class="meta">visible en DevTools → Network</div>
+<pre><span class="v">POST</span> /api/articulos HTTP/1.1
+Host: labsys.frc.utn.edu.ar
+Content-Type: application/json
+Content-Length: 78
+
+{ <span class="s">"nombre"</span>: <span class="s">"Ada"</span>, <span class="s">"email"</span>: <span class="s">"ada@utn.edu.ar"</span>, <span class="s">"ciudad"</span>: <span class="s">"Córdoba"</span> }</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ matching de ruta</div>
+
+      <div class="step" data-color="pink" data-tour="a3"
+           data-tip-title="Express · matching de ruta"
+           data-tip="Express compara método HTTP + path contra cada ruta registrada. Cuando matchea, ejecuta el handler. <code>req.body</code> está disponible gracias al middleware <code>express.json()</code> que se monta antes del router. El <code>res.status(201).json(...)</code> es lo que define el código de respuesta.">
+        <div class="idx">03</div>
+        <div class="body">
+          <h3>Express · articulosRouter matchea la ruta</h3>
+          <div class="meta">archivo: routes/articulos.js</div>
+<pre>articulosRouter.<span class="v">post</span>(<span class="s">'/api/articulos'</span>, <span class="k">async</span> (req, res) => {
+  <span class="k">const</span> nuevo = <span class="k">await</span> articulosService.<span class="p">alta</span>(req.body);
+  res.<span class="p">status</span>(<span class="n">201</span>).json(nuevo);
+});</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ delega al servicio</div>
+
+      <div class="step" data-color="purple" data-tour="a4"
+           data-tip-title="articulosService · lógica de negocio"
+           data-tip="La capa de servicio aísla la lógica del routing. Acá viven validaciones, normalizaciones, reglas de negocio. Si los datos son inválidos, se lanza un <code>Error</code> que el router atrapa y convierte en <code>400 Bad Request</code>. Probar el servicio con Jest no requiere levantar Express ni la base.">
+        <div class="idx">04</div>
+        <div class="body">
+          <h3>articulosService.alta · valida y delega</h3>
+          <div class="meta">archivo: services/articulosService.js</div>
+<pre>articulosService.<span class="p">alta</span> = <span class="k">async function</span> (datos) {
+  <span class="k">if</span> (!datos.email) <span class="k">throw new</span> Error(<span class="s">'email requerido'</span>);
+  <span class="k">return</span> articulosModel.create(datos);
+};</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ cruza al ORM</div>
+
+      <div class="step" data-color="coral" data-tour="a5"
+           data-tip-title="Sequelize traduce a SQL"
+           data-tip="<code>articulosModel.create()</code> recibe un objeto plano y arma internamente un <code>INSERT</code> parametrizado. Los <code>?</code> son placeholders: la base recibe los valores aparte, lo que previene SQL injection. Con <code>logging:console.log</code> en la config, este SQL se imprime en la consola del servidor.">
+        <div class="idx">05</div>
+        <div class="body">
+          <h3>Sequelize → SQL en SQLite</h3>
+          <div class="meta">archivo: models/articulosModel.js · tabla: articulos</div>
+<pre><span class="c">// método del ORM:</span>
+articulosModel.create({ nombre, email, ciudad })
+
+<span class="c">// SQL que ejecuta:</span>
+<span class="v">INSERT INTO</span> articulos (nombre, email, ciudad) <span class="v">VALUES</span> (?, ?, ?)</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow res">↑ HTTP response</div>
+
+      <div class="step" data-color="green" data-tour="a6"
+           data-tip-title="Respuesta al cliente · 201 Created"
+           data-tip="El JSON de respuesta viene <strong>enriquecido</strong>: trae el <code>id</code> que generó la base, que el frontend no había enviado. Por eso el alta exitosa devuelve <code>201 Created</code> y no <code>200 OK</code> — la respuesta contiene información nueva sobre el recurso creado.">
+        <div class="idx">06</div>
+        <div class="body">
+          <h3>Respuesta · status 201 + JSON con id</h3>
+          <div class="meta">visible en DevTools → Network → Response</div>
+<pre>HTTP/1.1 <span class="n">201</span> Created
+Content-Type: application/json
+
+{ <span class="s">"id"</span>: <span class="n">47</span>, <span class="s">"nombre"</span>: <span class="s">"Ada"</span>, <span class="s">"email"</span>: <span class="s">"ada@utn.edu.ar"</span>, <span class="s">"ciudad"</span>: <span class="s">"Córdoba"</span> }</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!--                SLIDE 3 · ANATOMÍA DE LA CONSULTA                -->
+<!-- ============================================================== -->
+<section class="slide" id="slide3">
+  <h1><span class="num">03</span>Anatomía de la consulta · GET /api/articulos/:id</h1>
+  <p class="lead">Recorrido de una consulta puntual. Sin body de entrada — el id viaja en la URL. Pasá el cursor sobre cada paso o usá el tour guiado para que la presentación avance sola.</p>
+
+  <div class="canvas">
+    <div class="steps">
+
+      <div class="step" data-color="blue" data-tour="b1"
+           data-tip-title="Frontend · invocación con fetch"
+           data-tip="<code>GET</code> es el método por defecto de <code>fetch</code> — basta con pasar la URL. <strong>No lleva body</strong>: los datos de entrada (en este caso el id) viajan en la URL. Para listar todos los artículos sería <code>fetch('/api/articulos')</code> sin id.">
+        <div class="idx">01</div>
+        <div class="body">
+          <h3>Cliente · invocación con fetch</h3>
+          <div class="meta">archivo: articulos.js · evento: click en "ver detalle"</div>
+<pre><span class="k">const</span> resp = <span class="k">await</span> <span class="p">fetch</span>(<span class="s">'/api/articulos/47'</span>);
+<span class="c">// method: 'GET' es el default — no hace falta indicarlo</span>
+<span class="c">// no lleva body</span>
+<span class="k">const</span> articulo = <span class="k">await</span> resp.json();</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ HTTP request</div>
+
+      <div class="step" data-color="amber" data-tour="b2"
+           data-tip-title="Sobre HTTP · solo request line + headers"
+           data-tip="A diferencia del POST, una request <code>GET</code> no tiene body. El id <code>47</code> viaja como parte del path en la <strong>request line</strong>. No hace falta declarar <code>Content-Type</code> porque no estamos enviando contenido.">
+        <div class="idx">02</div>
+        <div class="body">
+          <h3>Sobre HTTP · sin body de entrada</h3>
+          <div class="meta">visible en DevTools → Network</div>
+<pre><span class="v">GET</span> /api/articulos/47 HTTP/1.1
+Host: labsys.frc.utn.edu.ar
+Accept: application/json
+
+<span class="c">(sin body — el id viaja en la URL)</span></pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ matching de ruta</div>
+
+      <div class="step" data-color="pink" data-tour="b3"
+           data-tip-title="Express · ruta con parámetro"
+           data-tip="<code>'/:id'</code> es un <strong>parámetro de ruta</strong>: matchea cualquier valor en esa posición y lo expone en <code>req.params.id</code>. Es siempre un string, por eso puede hacer falta convertirlo con <code>Number(req.params.id)</code> o dejar que Sequelize lo coercione.">
+        <div class="idx">03</div>
+        <div class="body">
+          <h3>Express · articulosRouter matchea con parámetro</h3>
+          <div class="meta">archivo: routes/articulosRouter.js</div>
+<pre>articulosRouter.<span class="v">get</span>(<span class="s">'/api/articulos/:id'</span>, <span class="k">async</span> (req, res) => {
+  <span class="k">const</span> articulo = <span class="k">await</span> articulosService.<span class="p">consulta</span>(req.params.id);
+  <span class="k">if</span> (!articulo) <span class="k">return</span> res.<span class="p">status</span>(<span class="n">404</span>).json({ error: <span class="s">'no encontrado'</span> });
+  res.json(articulo); <span class="c">// status 200 por defecto</span>
+});</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ delega al servicio</div>
+
+      <div class="step" data-color="purple" data-tour="b4"
+           data-tip-title="articulosService.consulta"
+           data-tip="A diferencia del alta, no hay datos que validar — solo se busca por id. El servicio puede aceptar id opcional: si llega un id, busca uno; si no llega, devuelve la lista completa con <code>findAll</code>. Cuando no encuentra el registro, devuelve <code>null</code>.">
+        <div class="idx">04</div>
+        <div class="body">
+          <h3>articulosService.consulta · busca por id</h3>
+          <div class="meta">archivo: services/articulosService.js</div>
+<pre>articulosService.<span class="p">consulta</span> = <span class="k">async function</span> (id) {
+  <span class="k">if</span> (id) <span class="k">return</span> articulosModel.findByPk(id);  <span class="c">// uno solo</span>
+  <span class="k">return</span> articulosModel.findAll();              <span class="c">// todos</span>
+};</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ cruza al ORM</div>
+
+      <div class="step" data-color="coral" data-tour="b5"
+           data-tip-title="Sequelize traduce a SELECT"
+           data-tip="<code>findByPk(id)</code> es atajo para <code>SELECT * FROM articulos WHERE id = ?</code>. Si la fila existe, Sequelize la mapea a una instancia del modelo (objeto JS). Si no existe, devuelve <code>null</code> — eso es lo que el handler usa para decidir si responder 200 o 404.">
+        <div class="idx">05</div>
+        <div class="body">
+          <h3>Sequelize → SQL en SQLite</h3>
+          <div class="meta">archivo: models/articulosModel.js · tabla: articulos</div>
+<pre><span class="c">// método del ORM:</span>
+articulosModel.findByPk(<span class="n">47</span>)
+
+<span class="c">// SQL que ejecuta:</span>
+<span class="v">SELECT</span> * <span class="v">FROM</span> articulos <span class="v">WHERE</span> id = ? <span class="v">LIMIT</span> 1</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow res">↑ HTTP response</div>
+
+      <div class="step" data-color="green" data-tour="b6"
+           data-tip-title="Respuesta al cliente · 200 OK"
+           data-tip="<code>200 OK</code> es el status estándar para una consulta exitosa. El body trae los datos completos del recurso. Si el id no existía, en vez de esto se respondería <code>404 Not Found</code> con un mensaje de error.">
+        <div class="idx">06</div>
+        <div class="body">
+          <h3>Respuesta · status 200 + JSON del recurso</h3>
+          <div class="meta">visible en DevTools → Network → Response</div>
+<pre>HTTP/1.1 <span class="n">200</span> OK
+Content-Type: application/json
+
+{ <span class="s">"id"</span>: <span class="n">47</span>, <span class="s">"nombre"</span>: <span class="s">"Ada"</span>, <span class="s">"email"</span>: <span class="s">"ada@utn.edu.ar"</span>, <span class="s">"ciudad"</span>: <span class="s">"Córdoba"</span> }</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!--              SLIDE 4 · ANATOMÍA DE LA MODIFICACIÓN              -->
+<!-- ============================================================== -->
+<section class="slide" id="slide4">
+  <h1><span class="num">04</span>Anatomía de la modificación · PUT /api/articulos/:id</h1>
+  <p class="lead">Combina lo del alta (body con datos nuevos) y lo de la consulta (id en URL). Es <strong>idempotente</strong>: ejecutar el mismo PUT 10 veces deja la base igual que ejecutarlo una sola vez.</p>
+
+  <div class="canvas">
+    <div class="steps">
+
+      <div class="step" data-color="blue" data-tour="c1"
+           data-tip-title="Frontend · invocación con fetch"
+           data-tip="<code>PUT</code> combina las dos formas de pasar datos al servidor: el <strong>id</strong> en la URL (qué artículo modificar) y los <strong>nuevos datos</strong> en el body. Como en el alta, hace falta declarar <code>Content-Type: application/json</code> y serializar el body con <code>JSON.stringify</code>.">
+        <div class="idx">01</div>
+        <div class="body">
+          <h3>Cliente · invocación con fetch</h3>
+          <div class="meta">archivo: articulos.js · evento: form submit (edición)</div>
+<pre><span class="k">const</span> resp = <span class="k">await</span> <span class="p">fetch</span>(<span class="s">'/api/articulos/47'</span>, {
+  method: <span class="s">'PUT'</span>,
+  headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
+  body: <span class="p">JSON</span>.stringify({ nombre, email, ciudad })
+});
+<span class="k">const</span> actualizado = <span class="k">await</span> resp.json();</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ HTTP request</div>
+
+      <div class="step" data-color="amber" data-tour="c2"
+           data-tip-title="Sobre HTTP · id en URL + body"
+           data-tip="El sobre lleva ambas piezas de información: el <strong>id en la request line</strong> y los <strong>nuevos datos en el body</strong>. PUT es <em>idempotente</em>: enviar exactamente esta misma request varias veces deja la base en el mismo estado que enviarla una sola vez.">
+        <div class="idx">02</div>
+        <div class="body">
+          <h3>Sobre HTTP · id en URL + datos en body</h3>
+          <div class="meta">visible en DevTools → Network</div>
+<pre><span class="v">PUT</span> /api/articulos/47 HTTP/1.1
+Host: labsys.frc.utn.edu.ar
+Content-Type: application/json
+Content-Length: 84
+
+{ <span class="s">"nombre"</span>: <span class="s">"Ada Lovelace"</span>, <span class="s">"email"</span>: <span class="s">"ada@utn.edu.ar"</span>, <span class="s">"ciudad"</span>: <span class="s">"Córdoba"</span> }</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ matching de ruta</div>
+
+      <div class="step" data-color="pink" data-tour="c3"
+           data-tip-title="Express · combina params y body"
+           data-tip="El handler combina las dos fuentes: <code>req.params.id</code> identifica qué artículo actualizar y <code>req.body</code> trae los nuevos datos. Si el artículo no existe, el servicio devuelve <code>null</code> y el handler responde <code>404</code>.">
+        <div class="idx">03</div>
+        <div class="body">
+          <h3>Express · articulosRouter combina params + body</h3>
+          <div class="meta">archivo: routes/articulosRouter.js</div>
+<pre>articulosRouter.<span class="v">put</span>(<span class="s">'/api/articulos/:id'</span>, <span class="k">async</span> (req, res) => {
+  <span class="k">const</span> actualizado = <span class="k">await</span> articulosService.<span class="p">modifica</span>(req.params.id, req.body);
+  <span class="k">if</span> (!actualizado) <span class="k">return</span> res.<span class="p">status</span>(<span class="n">404</span>).json({ error: <span class="s">'no encontrado'</span> });
+  res.json(actualizado); <span class="c">// status 200 por defecto</span>
+});</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ delega al servicio</div>
+
+      <div class="step" data-color="purple" data-tour="c4"
+           data-tip-title="articulosService.modifica · valida y aplica"
+           data-tip="El servicio valida los nuevos datos (igual que en el alta), después chequea si el registro existe, y solo entonces aplica el cambio. Si no existe, devuelve <code>null</code> sin tocar la base. Patrón común: leer + verificar + escribir.">
+        <div class="idx">04</div>
+        <div class="body">
+          <h3>articulosService.modifica · busca y actualiza</h3>
+          <div class="meta">archivo: services/articulosService.js</div>
+<pre>articulosService.<span class="p">modifica</span> = <span class="k">async function</span> (id, datos) {
+  <span class="k">if</span> (!datos.email) <span class="k">throw new</span> Error(<span class="s">'email requerido'</span>);
+  <span class="k">const</span> articulo = <span class="k">await</span> articulosModel.findByPk(id);
+  <span class="k">if</span> (!articulo) <span class="k">return null</span>;
+  <span class="k">return</span> articulo.update(datos);
+};</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ cruza al ORM</div>
+
+      <div class="step" data-color="coral" data-tour="c5"
+           data-tip-title="Sequelize traduce a UPDATE"
+           data-tip="<code>articulo.update(datos)</code> sobre la instancia ya cargada genera un <code>UPDATE</code> con <code>WHERE id = ?</code>. La cláusula WHERE es <strong>crítica</strong>: sin ella, el UPDATE afectaría toda la tabla. El ORM siempre la incluye al actualizar instancias específicas.">
+        <div class="idx">05</div>
+        <div class="body">
+          <h3>Sequelize → SQL en SQLite</h3>
+          <div class="meta">archivo: models/articulosModel.js · tabla: articulos</div>
+<pre><span class="c">// método del ORM:</span>
+articulo.update({ nombre, email, ciudad })
+
+<span class="c">// SQL que ejecuta:</span>
+<span class="v">UPDATE</span> articulos <span class="v">SET</span> nombre=?, email=?, ciudad=? <span class="v">WHERE</span> id = ?</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow res">↑ HTTP response</div>
+
+      <div class="step" data-color="green" data-tour="c6"
+           data-tip-title="Respuesta al cliente · 200 OK"
+           data-tip="<code>200 OK</code> con el recurso ya actualizado en el body. Esto le permite al frontend refrescar la vista con los datos confirmados por el servidor — útil cuando el servidor agrega o normaliza campos (timestamps, lowercase de email, etc.).">
+        <div class="idx">06</div>
+        <div class="body">
+          <h3>Respuesta · status 200 + JSON actualizado</h3>
+          <div class="meta">visible en DevTools → Network → Response</div>
+<pre>HTTP/1.1 <span class="n">200</span> OK
+Content-Type: application/json
+
+{ <span class="s">"id"</span>: <span class="n">47</span>, <span class="s">"nombre"</span>: <span class="s">"Ada Lovelace"</span>, <span class="s">"email"</span>: <span class="s">"ada@utn.edu.ar"</span>, <span class="s">"ciudad"</span>: <span class="s">"Córdoba"</span> }</pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!--                  SLIDE 5 · ANATOMÍA DE LA BAJA                  -->
+<!-- ============================================================== -->
+<section class="slide" id="slide5">
+  <h1><span class="num">05</span>Anatomía de la baja · DELETE /api/articulos/:id</h1>
+  <p class="lead">La operación más simple: solo el id viaja al servidor, y la respuesta exitosa <strong>no lleva cuerpo</strong>. Por eso el status correcto es <code style="font-family:'JetBrains Mono';color:var(--ok);background:#070b15;padding:1px 6px;border-radius:4px">204 No Content</code> en vez de 200.</p>
+
+  <div class="canvas">
+    <div class="steps">
+
+      <div class="step" data-color="blue" data-tour="d1"
+           data-tip-title="Frontend · invocación con fetch"
+           data-tip="<code>DELETE</code> identifica el recurso por id en la URL y <strong>no necesita body</strong>. Tampoco se necesita <code>Content-Type</code>: no estamos enviando datos. Si la respuesta es <code>204</code>, no hay body de respuesta — llamar a <code>resp.json()</code> fallaría.">
+        <div class="idx">01</div>
+        <div class="body">
+          <h3>Cliente · invocación con fetch</h3>
+          <div class="meta">archivo: articulos.js · evento: click en "eliminar"</div>
+<pre><span class="k">const</span> resp = <span class="k">await</span> <span class="p">fetch</span>(<span class="s">'/api/articulos/47'</span>, {
+  method: <span class="s">'DELETE'</span>
+});
+<span class="k">if</span> (resp.ok) {
+  <span class="c">// 204 No Content — no hay body para parsear</span>
+  refrescarLista();
+}</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ HTTP request</div>
+
+      <div class="step" data-color="amber" data-tour="d2"
+           data-tip-title="Sobre HTTP · solo el id en la URL"
+           data-tip="La request más mínima posible: solo la <strong>request line</strong> con el método <code>DELETE</code> y el path con el id. Sin body, sin <code>Content-Type</code>. Toda la información que necesita el servidor está en la URL.">
+        <div class="idx">02</div>
+        <div class="body">
+          <h3>Sobre HTTP · request mínima</h3>
+          <div class="meta">visible en DevTools → Network</div>
+<pre><span class="v">DELETE</span> /api/articulos/47 HTTP/1.1
+Host: labsys.frc.utn.edu.ar
+
+<span class="c">(sin body — solo el id en la URL)</span></pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ matching de ruta</div>
+
+      <div class="step" data-color="pink" data-tour="d3"
+           data-tip-title="Express · status 204 sin body"
+           data-tip="<code>res.status(204).end()</code> cierra la respuesta sin enviar cuerpo. Es el patrón correcto para baja exitosa: nada que devolver, así que se usa <code>end()</code> en vez de <code>json()</code>. Si quisieras devolver algún confirmación en JSON, usarías <code>200</code> en lugar de <code>204</code>.">
+        <div class="idx">03</div>
+        <div class="body">
+          <h3>Express · articulosRouter responde sin body</h3>
+          <div class="meta">archivo: routes/articulosRouter.js</div>
+<pre>articulosRouter.<span class="v">delete</span>(<span class="s">'/api/articulos/:id'</span>, <span class="k">async</span> (req, res) => {
+  <span class="k">const</span> filas = <span class="k">await</span> articulosService.<span class="p">baja</span>(req.params.id);
+  <span class="k">if</span> (filas === <span class="n">0</span>) <span class="k">return</span> res.<span class="p">status</span>(<span class="n">404</span>).json({ error: <span class="s">'no encontrado'</span> });
+  res.<span class="p">status</span>(<span class="n">204</span>).end(); <span class="c">// sin body</span>
+});</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ delega al servicio</div>
+
+      <div class="step" data-color="purple" data-tour="d4"
+           data-tip-title="articulosService.baja"
+           data-tip="El servicio devuelve la <strong>cantidad de filas afectadas</strong> en lugar del registro borrado (que ya no existe). Si devuelve <code>0</code>, significa que no existía nada con ese id — el handler lo traduce a <code>404</code>. Si devuelve <code>1</code>, la baja fue exitosa.">
+        <div class="idx">04</div>
+        <div class="body">
+          <h3>articulosService.baja · devuelve filas afectadas</h3>
+          <div class="meta">archivo: services/articulosService.js</div>
+<pre>articulosService.<span class="p">baja</span> = <span class="k">async function</span> (id) {
+  <span class="k">return</span> articulosModel.destroy({ where: { id } });
+  <span class="c">// devuelve 1 si borró, 0 si no encontró</span>
+};</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow req">↓ cruza al ORM</div>
+
+      <div class="step" data-color="coral" data-tour="d5"
+           data-tip-title="Sequelize traduce a DELETE"
+           data-tip="<code>destroy({where:{id}})</code> genera <code>DELETE FROM articulos WHERE id = ?</code>. La cláusula WHERE es <strong>imprescindible</strong>: sin ella borraría toda la tabla. Sequelize devuelve la cantidad de filas afectadas, no el registro borrado.">
+        <div class="idx">05</div>
+        <div class="body">
+          <h3>Sequelize → SQL en SQLite</h3>
+          <div class="meta">archivo: models/articulosModel.js · tabla: articulos</div>
+<pre><span class="c">// método del ORM:</span>
+articulosModel.destroy({ where: { id: <span class="n">47</span> } })
+
+<span class="c">// SQL que ejecuta:</span>
+<span class="v">DELETE FROM</span> articulos <span class="v">WHERE</span> id = ?</pre>
+        </div>
+      </div>
+
+      <div class="step-arrow res">↑ HTTP response</div>
+
+      <div class="step" data-color="green" data-tour="d6"
+           data-tip-title="Respuesta al cliente · 204 No Content"
+           data-tip="<code>204 No Content</code> es el status canónico para una baja exitosa: la operación funcionó pero no hay nada para devolver. <strong>No</strong> hay header <code>Content-Type</code>, no hay body. El frontend confirma el éxito mirando <code>resp.ok</code>, sin intentar parsear JSON.">
+        <div class="idx">06</div>
+        <div class="body">
+          <h3>Respuesta · status 204 sin cuerpo</h3>
+          <div class="meta">visible en DevTools → Network → Response</div>
+<pre>HTTP/1.1 <span class="n">204</span> No Content
+
+<span class="c">(sin body — la operación fue exitosa, no hay nada que devolver)</span></pre>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================== -->
+<!--                  SLIDE 6 · ESTRUCTURA DEL SERVIDOR              -->
+<!-- ============================================================== -->
+<section class="slide" id="slide6">
+  <h1><span class="num">06</span>Estructura del servidor · separación de responsabilidades</h1>
+  <p class="lead">Cada carpeta es una capa con una única responsabilidad. Pasá el cursor sobre cualquier archivo para ver qué contiene, o usá el tour guiado para recorrer la estructura de afuera hacia adentro.</p>
+
+  <div class="canvas">
+    <div class="tree-wrap">
+
+      <!-- ÁRBOL DE ARCHIVOS -->
+      <div class="tree" aria-label="Estructura de archivos del proyecto">
+        <div class="root">back/</div>
+
+        <div class="tree-row is-key" data-tour="f-index"
+             data-tip-title="index.js · punto de entrada"
+             data-tip="Es el archivo que arranca el servidor. <strong>Solo configuración</strong>: importa la conexión desde <code>data/db.js</code>, crea la app de Express, monta middlewares globales (<code>express.json()</code>, logger, errorHandler), monta los routers (<code>app.use(articulosRouter)</code> — las rutas absolutas se definen dentro del router) y llama a <code>app.listen(port)</code>. No tiene lógica de negocio.">
+          <span class="glyph">├──</span>
+          <span class="name">index.js</span>
+          <span class="note"><span class="arrow">←</span>solo configuración</span>
+        </div>
+
+        <div class="tree-row is-dir" data-tour="f-routes-dir"
+             data-tip-title="routes/ · capa de routing"
+             data-tip="Una carpeta por dominio. Cada archivo exporta un router con los handlers de ese recurso. Solo se ocupa del HTTP: leer <code>req</code>, llamar al servicio, armar <code>res</code>. <strong>No</strong> valida reglas de negocio ni accede a la base directamente.">
+          <span class="glyph">├──</span>
+          <span class="name">routes/</span>
+        </div>
+
+        <div class="tree-row is-key" data-tour="f-clientes-route"
+             data-tip-title="routes/articulosRouter.js · articulosRouter"
+             data-tip="Define los 4 endpoints del recurso articulos: <code>articulosRouter.post('/api/articulos', …)</code>, <code>.get('/api/articulos')</code>, <code>.get('/api/articulos/:id')</code>, <code>.put('/api/articulos/:id')</code>, <code>.delete('/api/articulos/:id')</code>. Cada handler llama al método correspondiente de <code>articulosService</code> y arma la respuesta con el status correcto.">
+          <span class="glyph">│&nbsp;&nbsp;├──</span>
+          <span class="name">articulosRouter.js</span>
+          <span class="note"><span class="arrow">←</span>HTTP: req → servicio → res</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-productos-route"
+             data-tip-title="routes/productosRouter.js · productosRouter"
+             data-tip="Mismo patrón que <code>articulosRouter.js</code> pero para el recurso productos. Es la prueba de que el patrón escala: agregar un recurso nuevo es replicar la triada router + service + model.">
+          <span class="glyph">│&nbsp;&nbsp;└──</span>
+          <span class="name">productosRouter.js</span>
+        </div>
+
+        <div class="tree-row is-dir" data-tour="f-services-dir"
+             data-tip-title="services/ · lógica de negocio"
+             data-tip="Acá viven las reglas: validaciones, normalizaciones, transacciones, llamadas al ORM. <strong>Es la única capa que importa los modelos</strong>. Probar un servicio con Jest no requiere levantar Express ni arrancar la base — eso es lo que hace tan valiosa esta separación.">
+          <span class="glyph">├──</span>
+          <span class="name">services/</span>
+          <span class="note"><span class="arrow">←</span>lógica de negocio y BD</span>
+        </div>
+
+        <div class="tree-row is-key" data-tour="f-clientes-service"
+             data-tip-title="services/articulosService.js · articulosService"
+             data-tip="Exporta el objeto <code>articulosService</code> con los métodos <code>alta(datos)</code>, <code>consulta(id?)</code>, <code>modifica(id, datos)</code>, <code>baja(id)</code>. Cada uno valida, normaliza y delega a <code>articulosModel</code>.">
+          <span class="glyph">│&nbsp;&nbsp;├──</span>
+          <span class="name">articulosService.js</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-productos-service"
+             data-tip-title="services/productosService.js · productosService"
+             data-tip="Servicio análogo para productos. Mismo patrón de métodos: <code>alta</code>, <code>consulta</code>, <code>modifica</code>, <code>baja</code>.">
+          <span class="glyph">│&nbsp;&nbsp;└──</span>
+          <span class="name">productosService.js</span>
+        </div>
+
+        <div class="tree-row is-dir" data-tour="f-mw-dir"
+             data-tip-title="middlewares/ · funciones transversales"
+             data-tip="Funciones <code>(req, res, next)</code> que se ejecutan <strong>antes</strong> de los handlers. Resuelven cosas comunes a todas las rutas: logging, autenticación, manejo centralizado de errores. Se montan en <code>index.js</code> con <code>app.use(...)</code>.">
+          <span class="glyph">├──</span>
+          <span class="name">middlewares/</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-logger"
+             data-tip-title="middlewares/logger.js"
+             data-tip="Imprime cada request con método, path, status y duración. Útil para ver en consola qué está pasando sin abrir DevTools.">
+          <span class="glyph">│&nbsp;&nbsp;├──</span>
+          <span class="name">logger.js</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-errorhandler"
+             data-tip-title="middlewares/errorHandler.js"
+             data-tip="Es el último <code>app.use(...)</code>, con firma <code>(err, req, res, next)</code>. Atrapa cualquier error que se lance en los handlers o servicios y lo traduce a <code>400</code>, <code>404</code> o <code>500</code> según corresponda. Centraliza el formato de errores.">
+          <span class="glyph">│&nbsp;&nbsp;└──</span>
+          <span class="name">errorHandler.js</span>
+        </div>
+
+        <div class="tree-row is-dir" data-tour="f-models-dir"
+             data-tip-title="models/ · modelos del ORM"
+             data-tip="Definiciones de Sequelize. Cada modelo describe una tabla: campos, tipos, validaciones a nivel ORM, relaciones. Solo lo importan los servicios.">
+          <span class="glyph">├──</span>
+          <span class="name">models/</span>
+        </div>
+
+        <div class="tree-row is-key" data-tour="f-articulo-model"
+             data-tip-title="models/articulosModel.js"
+             data-tip="Define el modelo <code>articulosModel</code> con los campos <code>{id, nombre, email, ciudad}</code> y sus tipos (<code>STRING</code>, <code>INTEGER</code>). Sequelize usa esta definición para generar el SQL y mapear filas a objetos JS. Importa la conexión desde <code>data/db.js</code>.">
+          <span class="glyph">│&nbsp;&nbsp;├──</span>
+          <span class="name">articulosModel.js</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-productos-model"
+             data-tip-title="models/productosModel.js"
+             data-tip="Modelo análogo para la tabla <code>productos</code>: define los campos del producto con sus tipos y restricciones. Igual que <code>articulosModel</code>, importa la conexión desde <code>data/db.js</code>.">
+          <span class="glyph">│&nbsp;&nbsp;└──</span>
+          <span class="name">productosModel.js</span>
+        </div>
+
+        <div class="tree-row is-dir" data-tour="f-data-dir"
+             data-tip-title="data/ · capa de datos"
+             data-tip="Aísla todo lo relativo al almacenamiento físico: la <strong>conexión</strong> al motor SQLite, el <strong>archivo</strong> de la base, y los <strong>datos iniciales</strong> de prueba. Los modelos importan la conexión desde acá; los servicios nunca tocan esta carpeta directamente.">
+          <span class="glyph">├──</span>
+          <span class="name">data/</span>
+          <span class="note"><span class="arrow">←</span>conexión y datos físicos</span>
+        </div>
+
+        <div class="tree-row is-key" data-tour="f-db"
+             data-tip-title="data/db.js · conexión Sequelize"
+             data-tip="Crea y exporta la instancia de <code>new Sequelize({ dialect: 'sqlite', storage: './data/empresa.db' })</code>. Es el único punto donde se configura el motor. Los modelos importan esta instancia para definirse sobre la misma conexión.">
+          <span class="glyph">│&nbsp;&nbsp;├──</span>
+          <span class="name">db.js</span>
+          <span class="note"><span class="arrow">←</span>Sequelize → SQLite</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-empresa-db"
+             data-tip-title="data/empresa.db · archivo SQLite"
+             data-tip="Es el archivo binario que SQLite usa para persistir las tablas. Toda la base de datos vive en este único archivo — se puede copiar, versionar (con cuidado), o abrir con DB Browser for SQLite para inspeccionar. <strong>No</strong> se sube a GitLab habitualmente: se agrega a <code>.gitignore</code>.">
+          <span class="glyph">│&nbsp;&nbsp;├──</span>
+          <span class="name">empresa.db</span>
+          <span class="note"><span class="arrow">←</span>archivo de la base</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-seed"
+             data-tip-title="data/seed.js · datos iniciales"
+             data-tip="Script que pobla la base con datos de prueba (artículos, productos) para poder probar la API sin tener que cargarlos a mano. Suele ejecutarse con <code>npm run seed</code>. Útil en desarrollo y para tests automatizados.">
+          <span class="glyph">│&nbsp;&nbsp;└──</span>
+          <span class="name">seed.js</span>
+          <span class="note"><span class="arrow">←</span>datos de prueba</span>
+        </div>
+
+        <div class="tree-row" data-tour="f-package"
+             data-tip-title="package.json · manifiesto del proyecto"
+             data-tip="Lista las dependencias (<code>express</code>, <code>sequelize</code>, <code>sqlite3</code>), define los scripts (<code>npm start</code>, <code>npm test</code>, <code>npm run seed</code>) y registra metadatos del proyecto (nombre, versión).">
+          <span class="glyph">└──</span>
+          <span class="name">package.json</span>
+        </div>
+      </div>
+
+      <!-- TARJETAS LATERALES · resumen de cada capa -->
+      <div class="tree-side">
+        <div class="layer-card" data-kind="entry" data-tour="lc-entry">
+          <h4>Entrada · index.js</h4>
+          <p>Crea la app, monta middlewares y routers, llama a <code>listen</code>. Sin lógica de negocio.</p>
+        </div>
+
+        <div class="layer-card" data-kind="route" data-tour="lc-route">
+          <h4>Routing · routes/</h4>
+          <p>Solo HTTP. <code>articulosRouter</code> mapea verbos+paths a llamadas al servicio. Lee <code>req</code>, devuelve <code>res</code> con su status.</p>
+        </div>
+
+        <div class="layer-card" data-kind="service" data-tour="lc-service">
+          <h4>Lógica · services/</h4>
+          <p><code>articulosService.alta / consulta / modifica / baja</code>. Validaciones, reglas, orquestación. Es la única capa que conoce los modelos.</p>
+        </div>
+
+        <div class="layer-card" data-kind="middleware" data-tour="lc-middleware">
+          <h4>Transversal · middlewares/</h4>
+          <p>Lo que se aplica a todas las rutas: logging, manejo de errores, parseo de JSON. Se monta en <code>index.js</code>.</p>
+        </div>
+
+        <div class="layer-card" data-kind="model" data-tour="lc-model">
+          <h4>Persistencia · models/</h4>
+          <p><code>articulosModel</code> y <code>productosModel</code> describen las tablas con sus campos y tipos. Sequelize traduce los métodos del modelo a SQL.</p>
+        </div>
+
+        <div class="layer-card" data-kind="data" data-tour="lc-data">
+          <h4>Almacenamiento · data/</h4>
+          <p><code>db.js</code> abre la conexión Sequelize → SQLite. <code>empresa.db</code> es el archivo binario de la base. <code>seed.js</code> carga datos iniciales para test.</p>
+        </div>
+
+        <div class="layer-card" data-kind="config" data-tour="lc-config">
+          <h4>Manifiesto · package.json</h4>
+          <p>Dependencias, scripts npm, metadatos. La cabecera del proyecto.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- Tooltip flotante -->
+<div class="tip" id="tip" role="tooltip"></div>
+
+<!-- Panel del tour -->
+<div class="tour-panel hidden" id="tourPanel">
+  <div class="tour-text">
+    <div class="label" id="tourLabel">Paso</div>
+    <div class="msg" id="tourMsg">…</div>
+  </div>
+  <span class="progress" id="tourProgress">0/0</span>
+  <div class="tour-btns">
+    <button class="btn ghost" id="tourPrev">‹ Atrás</button>
+    <button class="btn primary" id="tourNext">Siguiente ›</button>
+    <button class="btn ghost" id="tourExit" title="Salir del tour">✕</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---------- Tabs / slide nav ----------
+  const tabs   = document.querySelectorAll('.tab');
+  const slides = document.querySelectorAll('.slide');
+  function go(n){
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.go === String(n)));
+    slides.forEach(s => s.classList.toggle('active', s.id === 'slide'+n));
+    exitTour(); // al cambiar de slide, salimos del tour
+  }
+  tabs.forEach(t => t.addEventListener('click', () => go(t.dataset.go)));
+
+  // ---------- Tooltip on hover ----------
+  const tip = document.getElementById('tip');
+  let activeTip = null;
+  function showTip(el, ev){
+    const title = el.dataset.tipTitle || '';
+    const html  = el.dataset.tip || '';
+    tip.innerHTML = (title ? '<h4>'+title+'</h4>' : '') + '<p>'+html+'</p>';
+    tip.classList.add('show');
+    positionTip(ev);
+    activeTip = el;
+  }
+  function positionTip(ev){
+    const pad = 16;
+    const r = tip.getBoundingClientRect();
+    let x = ev.clientX + 18;
+    let y = ev.clientY + 18;
+    if (x + r.width  > window.innerWidth  - pad) x = ev.clientX - r.width - 18;
+    if (y + r.height > window.innerHeight - pad) y = ev.clientY - r.height - 18;
+    if (x < pad) x = pad;
+    if (y < pad) y = pad;
+    tip.style.left = x + 'px';
+    tip.style.top  = y + 'px';
+  }
+  function hideTip(){
+    tip.classList.remove('show');
+    activeTip = null;
+  }
+  document.querySelectorAll('[data-tip]').forEach(el => {
+    el.addEventListener('mouseenter', e => showTip(el, e));
+    el.addEventListener('mousemove',  e => { if (activeTip === el) positionTip(e); });
+    el.addEventListener('mouseleave', hideTip);
+  });
+
+  // ---------- Tour ----------
+  // Cada slide define su propia secuencia de pasos.
+  const tours = {
+    1: [
+      { sel:'[data-tour="z-cliente"]',  label:'Capa 1 · Cliente',
+        msg:'El navegador ejecuta JS y dispara peticiones HTTP con <code>fetch</code>. No conoce ni la base ni la lógica de negocio.' },
+      { sel:'[data-tour="c-alta"]',     label:'Cliente · Alta',
+        msg:'<code>POST</code> con body JSON. El header <code>Content-Type: application/json</code> es obligatorio para que Express parsee.' },
+      { sel:'[data-tour="c-consulta"]', label:'Cliente · Consulta',
+        msg:'<code>GET</code> es el método por defecto de <code>fetch</code>. No lleva body. El id va en la URL si querés un artículo puntual.' },
+      { sel:'[data-tour="c-modif"]',    label:'Cliente · Modificación',
+        msg:'<code>PUT</code> con id en URL y body con los nuevos datos. Reemplaza el recurso completo.' },
+      { sel:'[data-tour="c-baja"]',     label:'Cliente · Baja',
+        msg:'<code>DELETE</code> con id en URL. Sin body.' },
+      { sel:'[data-tour="z-servidor"]', label:'Capa 2 · Servidor',
+        msg:'Express recibe la petición, matchea ruta, llama al servicio, que delega al ORM. Tres subcapas: routing → service → ORM.' },
+      { sel:'[data-tour="r-alta"]',     label:'articulosRouter',
+        msg:'<code>articulosRouter.post / .get / .put / .delete</code> matchea método + path y ejecuta el handler asociado.' },
+      { sel:'[data-tour="s-alta"]',     label:'articulosService',
+        msg:'Cada operación es un método del servicio: <code>articulosService.alta</code>, <code>.consulta</code>, <code>.modifica</code>, <code>.baja</code>. Validan, normalizan y delegan al ORM.' },
+      { sel:'[data-tour="o-alta"]',     label:'articulosModel · Sequelize',
+        msg:'<code>articulosModel.create</code>, <code>.findAll/.findByPk</code>, <code>.update</code>, <code>.destroy</code>. El ORM traduce métodos a SQL parametrizado.' },
+      { sel:'[data-tour="z-base"]',     label:'Capa 3 · Base de datos',
+        msg:'SQLite recibe sentencias SQL parametrizadas. Activando <code>logging:console.log</code> en Sequelize, el SQL aparece en la consola.' },
+      { sel:'[data-tour="db-alta"]',    label:'SQL · INSERT',
+        msg:'<code>INSERT INTO articulos …</code>. La base autogenera el <code>id</code> y lo devuelve.' },
+      { sel:'[data-tour="db-consulta"]',label:'SQL · SELECT',
+        msg:'<code>SELECT * FROM articulos</code> o con <code>WHERE id = ?</code> para uno solo.' },
+      { sel:'[data-tour="db-modif"]',   label:'SQL · UPDATE',
+        msg:'<code>UPDATE articulos SET … WHERE id = ?</code>. La cláusula WHERE es crítica.' },
+      { sel:'[data-tour="db-baja"]',    label:'SQL · DELETE',
+        msg:'<code>DELETE FROM articulos WHERE id = ?</code>. Sin WHERE borraría toda la tabla.' },
+      { sel:'[data-tour="resp-flow"]',  label:'Vuelta al cliente',
+        msg:'El servidor responde con un status code que comunica el resultado al frontend. Es lo último que escribe el handler antes de cerrar la respuesta.' },
+      { sel:'[data-tour="status"]',     label:'Status HTTP de respuesta',
+        msg:'<strong>201</strong> alta · <strong>200</strong> consulta/modif · <strong>204</strong> baja · <strong>400</strong> datos inválidos · <strong>404</strong> no existe · <strong>500</strong> error de servidor.' },
+    ],
+    2: [
+      { sel:'[data-tour="a1"]', label:'Paso 1 · Frontend',
+        msg:'El submit del formulario invoca <code>fetch</code> con method POST. El handler es <code>async</code> para poder usar <code>await</code>. El body lleva <code>{nombre, email, ciudad}</code>.' },
+      { sel:'[data-tour="a2"]', label:'Paso 2 · Sobre HTTP',
+        msg:'El código JS se convierte en este texto que viaja por la red. Es exactamente lo que ves en DevTools → Network.' },
+      { sel:'[data-tour="a3"]', label:'Paso 3 · articulosRouter',
+        msg:'<code>articulosRouter.post</code> matchea POST + /api/articulos y ejecuta el handler. <code>res.status(201).json(...)</code> define el código de respuesta.' },
+      { sel:'[data-tour="a4"]', label:'Paso 4 · articulosService',
+        msg:'La validación vive acá, no en el router. Si falla, se lanza un Error que el router convierte en 400 Bad Request.' },
+      { sel:'[data-tour="a5"]', label:'Paso 5 · articulosModel → SQL',
+        msg:'El objeto JSON termina como un INSERT parametrizado. Los <code>?</code> previenen SQL injection.' },
+      { sel:'[data-tour="a6"]', label:'Paso 6 · Respuesta',
+        msg:'El JSON de vuelta trae el <code>id</code> autogenerado. Por eso el status es <code>201 Created</code> y no <code>200 OK</code>.' },
+    ],
+    3: [
+      { sel:'[data-tour="b1"]', label:'Paso 1 · Frontend',
+        msg:'<code>GET</code> es el method por defecto de <code>fetch</code> — basta con pasar la URL. No lleva body: el id viaja en la URL.' },
+      { sel:'[data-tour="b2"]', label:'Paso 2 · Sobre HTTP',
+        msg:'Request mínima sin body. El id <code>47</code> viaja en la request line. No hace falta declarar Content-Type porque no se envía contenido.' },
+      { sel:'[data-tour="b3"]', label:'Paso 3 · articulosRouter',
+        msg:'<code>/:id</code> es un parámetro de ruta. Express lo expone en <code>req.params.id</code> — siempre como string.' },
+      { sel:'[data-tour="b4"]', label:'Paso 4 · articulosService',
+        msg:'No hay datos a validar — solo se busca por id. Si Sequelize devuelve <code>null</code>, el handler responde <code>404</code>.' },
+      { sel:'[data-tour="b5"]', label:'Paso 5 · Sequelize → SELECT',
+        msg:'<code>findByPk</code> es atajo para <code>SELECT * FROM articulos WHERE id = ? LIMIT 1</code>.' },
+      { sel:'[data-tour="b6"]', label:'Paso 6 · Respuesta',
+        msg:'<code>200 OK</code> con el recurso completo en el body. Si no existía, sería <code>404 Not Found</code>.' },
+    ],
+    4: [
+      { sel:'[data-tour="c1"]', label:'Paso 1 · Frontend',
+        msg:'<code>PUT</code> combina id en URL (qué artículo) con body (datos nuevos). Igual que el alta, requiere <code>Content-Type: application/json</code>.' },
+      { sel:'[data-tour="c2"]', label:'Paso 2 · Sobre HTTP',
+        msg:'Lleva ambas piezas: id en la request line + body con datos. PUT es <strong>idempotente</strong>: enviar la misma request 10 veces deja la base como enviarla una vez.' },
+      { sel:'[data-tour="c3"]', label:'Paso 3 · articulosRouter',
+        msg:'El handler combina <code>req.params.id</code> y <code>req.body</code>. Si el artículo no existe, responde <code>404</code>.' },
+      { sel:'[data-tour="c4"]', label:'Paso 4 · articulosService',
+        msg:'Patrón leer + verificar + escribir: primero busca el artículo, después aplica el cambio. Si no existe, devuelve <code>null</code> sin tocar la base.' },
+      { sel:'[data-tour="c5"]', label:'Paso 5 · Sequelize → UPDATE',
+        msg:'<code>articulo.update(datos)</code> genera <code>UPDATE … WHERE id = ?</code>. La cláusula WHERE es crítica: sin ella afectaría toda la tabla.' },
+      { sel:'[data-tour="c6"]', label:'Paso 6 · Respuesta',
+        msg:'<code>200 OK</code> con el recurso actualizado. Útil para que el frontend refresque la vista con datos confirmados por el servidor.' },
+    ],
+    5: [
+      { sel:'[data-tour="d1"]', label:'Paso 1 · Frontend',
+        msg:'<code>DELETE</code> con id en URL. Sin body, sin <code>Content-Type</code>. Si la respuesta es <code>204</code>, no hay body para parsear con <code>resp.json()</code>.' },
+      { sel:'[data-tour="d2"]', label:'Paso 2 · Sobre HTTP',
+        msg:'La request más mínima posible: solo la request line. Toda la información que necesita el servidor está en la URL.' },
+      { sel:'[data-tour="d3"]', label:'Paso 3 · articulosRouter',
+        msg:'<code>res.status(204).end()</code> cierra la respuesta sin enviar cuerpo — el patrón correcto para baja exitosa.' },
+      { sel:'[data-tour="d4"]', label:'Paso 4 · articulosService',
+        msg:'Devuelve <strong>filas afectadas</strong> en lugar del registro borrado (que ya no existe). <code>0</code> filas → <code>404</code>; <code>1</code> fila → baja exitosa.' },
+      { sel:'[data-tour="d5"]', label:'Paso 5 · Sequelize → DELETE',
+        msg:'<code>destroy({where:{id}})</code> genera <code>DELETE FROM articulos WHERE id = ?</code>. Sin WHERE borraría toda la tabla.' },
+      { sel:'[data-tour="d6"]', label:'Paso 6 · Respuesta',
+        msg:'<code>204 No Content</code> es el status canónico: la operación funcionó pero no hay nada para devolver. Sin Content-Type, sin body.' },
+    ],
+    6: [
+      { sel:'[data-tour="f-index"]', label:'Punto de entrada',
+        msg:'<code>index.js</code> arranca el servidor. Solo configuración: crea la app, monta middlewares y routers, llama a <code>listen</code>.' },
+      { sel:'[data-tour="f-routes-dir"]', label:'Capa de routing',
+        msg:'<code>routes/</code> contiene un archivo por dominio. Cada uno exporta un router con los handlers HTTP.' },
+      { sel:'[data-tour="f-clientes-route"]', label:'articulosRouter',
+        msg:'<code>routes/articulosRouter.js</code> define los 4 endpoints. Solo se ocupa del HTTP — delega la lógica al servicio.' },
+      { sel:'[data-tour="f-productos-route"]', label:'productosRouter',
+        msg:'<code>routes/productosRouter.js</code> sigue exactamente el mismo patrón. El diseño es el mismo para cualquier recurso nuevo.' },
+      { sel:'[data-tour="f-services-dir"]', label:'Capa de lógica',
+        msg:'<code>services/</code> es donde viven las reglas de negocio. Es la única capa que importa los modelos.' },
+      { sel:'[data-tour="f-clientes-service"]', label:'articulosService',
+        msg:'<code>services/articulosService.js</code> exporta <code>alta</code>, <code>consulta</code>, <code>modifica</code>, <code>baja</code>. Valida y delega al ORM.' },
+      { sel:'[data-tour="f-mw-dir"]', label:'Middlewares transversales',
+        msg:'Funciones <code>(req, res, next)</code> que se ejecutan antes de los handlers. Logging, errores, autenticación.' },
+      { sel:'[data-tour="f-errorhandler"]', label:'errorHandler',
+        msg:'Atrapa errores lanzados desde los servicios y los traduce a status HTTP <code>400</code>, <code>404</code> o <code>500</code>.' },
+      { sel:'[data-tour="f-models-dir"]', label:'Capa de persistencia',
+        msg:'<code>models/</code> contiene las definiciones de Sequelize: campos, tipos, relaciones de cada tabla.' },
+      { sel:'[data-tour="f-articulo-model"]', label:'articulosModel',
+        msg:'<code>models/articulosModel.js</code> define los campos <code>{id, nombre, email, ciudad}</code>. Importa la conexión desde <code>data/db.js</code>.' },
+      { sel:'[data-tour="f-productos-model"]', label:'productosModel',
+        msg:'<code>models/productosModel.js</code>: mismo patrón que <code>articulosModel</code> para la tabla <code>productos</code>.' },
+      { sel:'[data-tour="f-data-dir"]', label:'Capa de datos',
+        msg:'<code>data/</code> aísla todo lo físico: la conexión Sequelize, el archivo SQLite, y los datos iniciales de prueba.' },
+      { sel:'[data-tour="f-db"]', label:'data/db.js · conexión',
+        msg:'Crea la instancia <code>new Sequelize({dialect:"sqlite", storage:"./data/empresa.db"})</code>. Único punto donde se configura el motor.' },
+      { sel:'[data-tour="f-empresa-db"]', label:'empresa.db · base SQLite',
+        msg:'Archivo binario donde SQLite guarda las tablas. Toda la base vive en este único archivo. Habitualmente se agrega al <code>.gitignore</code>.' },
+      { sel:'[data-tour="f-seed"]', label:'data/seed.js · datos iniciales',
+        msg:'Pobla la base con datos de prueba para artículos y productos. Se corre con <code>npm run seed</code>.' },
+      { sel:'[data-tour="f-package"]', label:'package.json',
+        msg:'Manifiesto del proyecto: dependencias (express, sequelize, sqlite3), scripts npm (incluyendo <code>seed</code>), metadatos.' },
+    ]
+  };
+
+  const panel    = document.getElementById('tourPanel');
+  const lblEl    = document.getElementById('tourLabel');
+  const msgEl    = document.getElementById('tourMsg');
+  const progEl   = document.getElementById('tourProgress');
+  const btnPrev  = document.getElementById('tourPrev');
+  const btnNext  = document.getElementById('tourNext');
+  const btnExit  = document.getElementById('tourExit');
+  const btnStart = document.getElementById('startTour');
+
+  let tourIdx = -1;
+  let tourSlide = null;
+
+  function currentSlideNum(){
+    const a = document.querySelector('.slide.active');
+    return a ? Number(a.id.replace('slide','')) : 1;
+  }
+
+  function clearTourMarks(){
+    document.querySelectorAll('.tour-on').forEach(el => el.classList.remove('tour-on'));
+    document.body.classList.remove('tour-active');
+  }
+
+  function startTour(){
+    tourSlide = currentSlideNum();
+    tourIdx = 0;
+    document.body.classList.add('tour-active');
+    panel.classList.remove('hidden');
+    renderTour();
+  }
+
+  function renderTour(){
+    const seq = tours[tourSlide] || [];
+    if (!seq.length){ exitTour(); return; }
+    document.querySelectorAll('.tour-on').forEach(el => el.classList.remove('tour-on'));
+    const step = seq[tourIdx];
+    const el = document.querySelector(step.sel);
+    if (el){
+      el.classList.add('tour-on');
+      el.scrollIntoView({behavior:'smooth', block:'center'});
+    }
+    lblEl.textContent  = step.label;
+    msgEl.innerHTML    = step.msg;
+    progEl.textContent = (tourIdx+1) + '/' + seq.length;
+    btnPrev.disabled = tourIdx === 0;
+    btnNext.textContent = (tourIdx === seq.length - 1) ? 'Finalizar' : 'Siguiente ›';
+  }
+
+  function tourNext(){
+    const seq = tours[tourSlide] || [];
+    if (tourIdx >= seq.length - 1){ exitTour(); return; }
+    tourIdx++;
+    renderTour();
+  }
+  function tourPrev(){
+    if (tourIdx <= 0) return;
+    tourIdx--;
+    renderTour();
+  }
+  function exitTour(){
+    tourIdx = -1;
+    tourSlide = null;
+    panel.classList.add('hidden');
+    clearTourMarks();
+  }
+
+  btnStart.addEventListener('click', startTour);
+  btnNext.addEventListener('click', tourNext);
+  btnPrev.addEventListener('click', tourPrev);
+  btnExit.addEventListener('click', exitTour);
+
+  // teclado
+  document.addEventListener('keydown', e => {
+    if (panel.classList.contains('hidden')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); tourNext(); }
+    if (e.key === 'ArrowLeft')  { e.preventDefault(); tourPrev(); }
+    if (e.key === 'Escape')     { exitTour(); }
+  });
+})();
+</script>
+</body>
+</html>

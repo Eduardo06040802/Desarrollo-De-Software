@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · Testing — Pruebas de Software con Jest y Supertest</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:46px 62px 74px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .4s ease, transform .4s ease;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{
+  position:relative; font-size:clamp(2.7rem, 7vw, 4.8rem); line-height:1;
+  font-weight:900; margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.06rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.2rem; line-height:1.14; margin-bottom:22px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1000px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;
+}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}
+.card .cd{font-size:.87rem; color:var(--muted); line-height:1.55}
+.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}
+.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px;
+  padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.82rem; line-height:1.6;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:4px 10px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 6px 0 0; border:1px solid var(--line); color:var(--muted)}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.compare .box{border-radius:16px; padding:18px; border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%; border-collapse:separate; border-spacing:0 10px; font-size:.88rem}
+.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 6px}
+.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:13px 12px}
+.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.timeline{display:flex; flex-direction:column; gap:12px}
+.timeline .row{display:grid; grid-template-columns:90px 1fr; gap:14px; align-items:start}
+.timeline .yr{font-family:var(--mono); background:var(--surf2); color:var(--blue); padding:6px 10px; border-radius:999px; text-align:center; font-size:12px; border:1px solid var(--line)}
+.timeline .desc{background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+.mini-flex{display:flex; gap:12px; flex-wrap:wrap}
+.mini-flex .item{flex:1; min-width:180px; background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:16px}
+.bar{height:12px; border-radius:99px; overflow:hidden; background:rgba(255,255,255,.06); margin-top:10px}
+.bar span{display:block; height:100%; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.8rem}
+#nav{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;
+}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--cyan)}
+#num{font-family:var(--mono); color:var(--muted); min-width:42px; text-align:center; font-size:11px}
+.small{font-size:.82rem;color:var(--muted)}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)} .accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)} .accent-pink{color:var(--pink)}
+
+/* Anatomía de un test - bloque pedagógico */
+.anatomy{display:grid; grid-template-columns:auto 1fr; gap:14px 18px; background:#0b1120; border:1px solid var(--line); border-radius:14px; padding:20px; font-family:var(--mono); font-size:.9rem}
+.anatomy .tag{font-size:10px; padding:3px 10px; border-radius:999px; align-self:start; margin-top:3px}
+.anatomy .tag.t1{background:rgba(77,163,255,.15); color:var(--blue); border:1px solid rgba(77,163,255,.3)}
+.anatomy .tag.t2{background:rgba(86,224,255,.15); color:var(--cyan); border:1px solid rgba(86,224,255,.3)}
+.anatomy .tag.t3{background:rgba(34,197,94,.15); color:var(--green); border:1px solid rgba(34,197,94,.3)}
+.anatomy .tag.t4{background:rgba(245,158,11,.15); color:var(--amber); border:1px solid rgba(245,158,11,.3)}
+.anatomy .ex{color:#dbeafe}
+
+/* TDD ciclo */
+.tdd{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px}
+.tdd .step{position:relative; border-radius:16px; padding:18px; text-align:center; border:1px solid var(--line)}
+.tdd .step.red{background:rgba(239,68,68,.08); border-color:rgba(239,68,68,.25)}
+.tdd .step.green{background:rgba(34,197,94,.08); border-color:rgba(34,197,94,.25)}
+.tdd .step.refactor{background:rgba(167,139,250,.08); border-color:rgba(167,139,250,.25)}
+.tdd .step .num{position:absolute; top:-12px; left:50%; transform:translateX(-50%); font-family:var(--mono); background:var(--surf2); border:1px solid var(--line); padding:3px 10px; border-radius:999px; font-size:11px; color:var(--muted)}
+.tdd .step .lbl{font-weight:800; font-size:1.05rem; margin-bottom:6px}
+.tdd .step .ds{font-size:.82rem; color:var(--muted); line-height:1.5}
+
+/* Pirámide de testing */
+.pyramid{display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:6px}
+.pyramid .lvl{display:flex; align-items:center; justify-content:space-between; padding:12px 18px; border-radius:10px; border:1px solid var(--line); min-height:48px}
+.pyramid .lvl .name{font-weight:700; font-size:.95rem}
+.pyramid .lvl .meta{font-family:var(--mono); font-size:11px; color:var(--muted); margin-left:24px}
+.pyramid .l1{width:35%; background:rgba(239,68,68,.10); border-color:rgba(239,68,68,.25)}
+.pyramid .l2{width:55%; background:rgba(245,158,11,.10); border-color:rgba(245,158,11,.25)}
+.pyramid .l3{width:75%; background:rgba(86,224,255,.10); border-color:rgba(86,224,255,.25)}
+.pyramid .l4{width:90%; background:rgba(34,197,94,.10); border-color:rgba(34,197,94,.25)}
+
+/* matchers visual */
+.matchers{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+.matchers .m{background:var(--surf); border:1px solid var(--line); border-radius:12px; padding:12px 14px; font-family:var(--mono); font-size:.82rem}
+.matchers .m .nm{color:var(--cyan); font-weight:700}
+.matchers .m .ds{color:var(--muted); margin-top:4px; font-family:var(--sans); font-size:.8rem}
+
+/* Debug anatomy */
+.debug-row{display:grid; grid-template-columns:38px 1fr; gap:14px; align-items:center; padding:10px 0; border-bottom:1px dashed var(--line)}
+.debug-row:last-child{border-bottom:none}
+.debug-row .ico{width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:18px; background:var(--surf2); border:1px solid var(--line)}
+.debug-row .body .t{font-weight:700; font-size:.95rem; margin-bottom:2px}
+.debug-row .body .d{font-size:.83rem; color:var(--muted)}
+
+@media (max-width: 1100px){
+  .g4,.g3,.g2,.compare{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  h2.stitle{font-size:1.8rem}
+  .slide{padding:34px 28px 80px}
+  .tdd{grid-template-columns:1fr}
+  .matchers{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- 1 PORTADA -->
+<section class="slide cover active" data-i="1">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">Testing<br>de Software</div>
+  <p>Pruebas funcionales, TDD, Jest, Supertest, Postman y depuración con VSCode</p>
+  <div class="meta">DDS · Cátedra Desarrollo de Software · Material adaptado desde Apunte16</div>
+</section>
+
+<!-- 2 AGENDA -->
+<section class="slide" data-i="2">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta de la clase</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">1. ¿Por qué testear?</div><div class="cd">El problema que resuelve testing y el costo de no hacerlo.</div></div>
+    <div class="card"><div class="ct">2. Tipos de pruebas</div><div class="cd">Funcionales vs no funcionales · pirámide de testing · manual vs automatizadas.</div></div>
+    <div class="card"><div class="ct">3. TDD</div><div class="cd">Red → Green → Refactor: escribir la prueba antes que el código.</div></div>
+    <div class="card"><div class="ct">4. Jest</div><div class="cd">Anatomía de un test, matchers, describe/it y ejecución.</div></div>
+    <div class="card"><div class="ct">5. Postman + Supertest</div><div class="cd">Probar la API a mano y automatizar esas mismas pruebas.</div></div>
+    <div class="card"><div class="ct">6. Debug en VSCode</div><div class="cd">Breakpoints, watch, launch.json y "no entrar a node_modules".</div></div>
+  </div>
+</section>
+
+<!-- 3 IDEA CENTRAL -->
+<section class="slide" data-i="3">
+  <div class="eyebrow">Idea central</div>
+  <h2 class="stitle">Testear no es buscar errores. Es proteger lo que ya funciona.</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">Sin pruebas</div>
+      <p class="cd">Cada cambio asusta. "¿Habré roto algo?" Probás manualmente cada vez. Los bugs aparecen tarde y caros.</p>
+      <div class="mini-flex" style="margin-top:12px">
+        <span class="pill">miedo a cambiar</span><span class="pill">regresiones</span><span class="pill">tiempo perdido</span>
+      </div>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">Con pruebas automatizadas</div>
+      <p class="cd">Refactorizás con confianza. Una prueba en rojo es un aviso temprano. La batería entera corre en segundos.</p>
+      <div class="mini-flex" style="margin-top:12px">
+        <span class="pill">confianza</span><span class="pill">feedback rápido</span><span class="pill">documentación viva</span>
+      </div>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">
+    "El objetivo principal de las pruebas unitarias es garantizar que el código que funciona <strong>siga funcionando</strong> después de agregar cambios."
+  </div>
+</section>
+
+<!-- 4 PIRAMIDE DE TESTING (gráfico pedagógico) -->
+<section class="slide" data-i="4">
+  <div class="eyebrow">Estrategia</div>
+  <h2 class="stitle">Pirámide de testing: pocas pruebas lentas, muchas pruebas rápidas</h2>
+  <p class="lead">Cada nivel cubre un alcance distinto. Si invertimos la pirámide (todo end-to-end), el feedback es lento y frágil; si solo tenemos unitarias, no validamos integración real.</p>
+  <div class="pyramid">
+    <div class="lvl l1"><span class="name accent-red">E2E · End-to-End</span><span class="meta">Playwright / Cypress · lento · pocas</span></div>
+    <div class="lvl l2"><span class="name accent-amber">Integración API</span><span class="meta">Jest + Supertest · medio</span></div>
+    <div class="lvl l3"><span class="name accent-cyan">Componentes</span><span class="meta">Testing Library + MSW · rápido</span></div>
+    <div class="lvl l4"><span class="name accent-green">Unitarias</span><span class="meta">Jest / Vitest · muy rápido · muchas</span></div>
+  </div>
+  <div class="footer-note">Cobertura recomendada para un proyecto fullstack: <strong>≥ 80%</strong> en las rutas críticas del negocio.</div>
+</section>
+
+<!-- 5 PRUEBAS FUNCIONALES -->
+<section class="slide" data-i="5">
+  <div class="eyebrow">Tipos de pruebas</div>
+  <h2 class="stitle">Pruebas funcionales: ¿hace lo que tiene que hacer?</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">🧱</div><div class="ct">Unitarias</div><div class="cd">La unidad más chica testeable: una función, un método. Caja blanca. Rapidísimas.</div></div>
+    <div class="card"><div class="icon">🔌</div><div class="ct">Integración</div><div class="cd">Varios componentes trabajando juntos: servicio + base de datos, controller + servicio.</div></div>
+    <div class="card"><div class="icon">🖥️</div><div class="ct">Sistema</div><div class="cd">Toda la aplicación armada, contra los requisitos. La pieza completa.</div></div>
+    <div class="card"><div class="icon">💨</div><div class="ct">Humo (smoke)</div><div class="cd">"¿Prende?" Verifica las funcionalidades más críticas en una build inestable.</div></div>
+    <div class="card"><div class="icon">♻️</div><div class="ct">Regresión</div><div class="cd">Re-correr lo que ya funcionaba para asegurar que un cambio no rompió nada.</div></div>
+    <div class="card"><div class="icon">✅</div><div class="ct">Aceptación</div><div class="cd">Formales, replican el comportamiento del usuario. Las firma el cliente.</div></div>
+  </div>
+</section>
+
+<!-- 6 PRUEBAS NO FUNCIONALES -->
+<section class="slide" data-i="6">
+  <div class="eyebrow">Tipos de pruebas</div>
+  <h2 class="stitle">Pruebas no funcionales: ¿cómo lo hace?</h2>
+  <p class="lead">No se ocupan de <em>qué</em> hace el sistema, sino de <em>cómo</em> lo hace: bajo qué carga, contra qué amenazas, en qué entornos.</p>
+  <div class="grid g4">
+    <div class="card"><div class="icon">⚡</div><div class="ct">Rendimiento</div><div class="cd">Tiempo de respuesta y uso de recursos en condiciones reales.</div></div>
+    <div class="card"><div class="icon">📈</div><div class="ct">Carga</div><div class="cd">La aplicación bajo la carga esperada del mundo real (1000 usuarios concurrentes).</div></div>
+    <div class="card"><div class="icon">💥</div><div class="ct">Estrés</div><div class="cd">Llevamos la app al límite hasta que rompe, para ver cómo se comporta.</div></div>
+    <div class="card"><div class="icon">📊</div><div class="ct">Capacidad / Volumen</div><div class="cd">¿Cómo responde la BD con millones de registros?</div></div>
+    <div class="card"><div class="icon">🛡️</div><div class="ct">Seguridad</div><div class="cd">Autenticación, autorización, datos sensibles, pen-testing.</div></div>
+    <div class="card"><div class="icon">📡</div><div class="ct">Escalabilidad</div><div class="cd">¿Sumando servidores la app crece o se rompe?</div></div>
+    <div class="card"><div class="icon">🧭</div><div class="ct">Usabilidad</div><div class="cd">¿Puede el usuario usarla sin ayuda? ¿Se acuerda al volver?</div></div>
+    <div class="card"><div class="icon">🌐</div><div class="ct">Compatibilidad</div><div class="cd">Distintos navegadores, dispositivos, SO y redes.</div></div>
+  </div>
+</section>
+
+<!-- 7 MANUAL VS AUTOMATIZADO -->
+<section class="slide" data-i="7">
+  <div class="eyebrow">¿Quién corre las pruebas?</div>
+  <h2 class="stitle">Manual vs automatizado</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">🧑‍💻 Manual</div>
+      <p class="cd">Una persona hace clic, introduce datos y valida resultados. Insustituible para usabilidad, exploración y casos nuevos.</p>
+      <ul class="list" style="margin-top:10px">
+        <li>✔️ Detecta problemas de UX</li>
+        <li>✔️ Útil al inicio de un feature</li>
+        <li>❌ No escala: caro repetir 1000 veces</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">🤖 Automatizado</div>
+      <p class="cd">Scripts ejecutados por una herramienta. Repetibles, rápidos y baratos cada vez que se corren.</p>
+      <ul class="list" style="margin-top:10px">
+        <li>✔️ Ideal para regresión</li>
+        <li>✔️ Se ejecutan en CI/CD</li>
+        <li>❌ Requieren mantenimiento</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-note">En la clase de hoy nos enfocamos en <strong>automatizadas con Jest y Supertest</strong>.</div>
+</section>
+
+<!-- 8 TDD CICLO -->
+<section class="slide" data-i="8">
+  <div class="eyebrow">Metodología</div>
+  <h2 class="stitle">TDD: la prueba viene primero</h2>
+  <p class="lead">Test-Driven Development invierte el orden habitual: escribimos el test, lo vemos fallar, recién después implementamos el código que lo hace pasar y finalmente refactorizamos.</p>
+  <div class="tdd">
+    <div class="step red">
+      <div class="num">PASO 1</div>
+      <div class="lbl accent-red">🔴 RED</div>
+      <div class="ds">Escribir una prueba para un requisito que <strong>todavía no existe</strong>. Verificar que falle.</div>
+    </div>
+    <div class="step green">
+      <div class="num">PASO 2</div>
+      <div class="lbl accent-green">🟢 GREEN</div>
+      <div class="ds">Escribir el <strong>código más simple</strong> que haga pasar el test. "Keep It Simple".</div>
+    </div>
+    <div class="step refactor">
+      <div class="num">PASO 3</div>
+      <div class="lbl accent-violet">🔵 REFACTOR</div>
+      <div class="ds">Limpiar duplicación y mejorar el diseño <strong>sin romper</strong> ningún test.</div>
+    </div>
+  </div>
+  <div class="footer-note">Y se repite el ciclo con el siguiente requisito. Cada vuelta dura minutos, no horas.</div>
+</section>
+
+<!-- 9 JEST INTRO -->
+<section class="slide" data-i="9">
+  <div class="eyebrow">Herramienta</div>
+  <h2 class="stitle">Jest: el framework de testing más popular en JavaScript</h2>
+  <div class="two-col">
+    <div class="col">
+      <ul class="list">
+        <li>Creado por <strong>Meta</strong> (Facebook). Usado por Airbnb, Twitter, Spotify, etc.</li>
+        <li>Sintaxis familiar: <code>describe / test / expect</code> (estilo Jasmine).</li>
+        <li>Versión actual: <strong>Jest 30</strong> (Junio 2025). Requiere Node 18+.</li>
+        <li>Corre tests en paralelo: muy rápido en proyectos grandes.</li>
+        <li>Plugins para React, Vue, Angular, etc.</li>
+      </ul>
+      <div class="mini-flex" style="margin-top:16px">
+        <span class="pill">unit testing</span>
+        <span class="pill">mocks integrados</span>
+        <span class="pill">snapshot testing</span>
+        <span class="pill">coverage</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="code-tab">terminal · instalación</div>
+<pre><span class="c"># Como devDependency del proyecto</span>
+<span class="g">npm</span> install --save-dev jest
+
+<span class="c"># En package.json</span>
+<span class="k">"scripts"</span>: {
+  <span class="k">"test"</span>: <span class="v">"jest --testTimeout=10000"</span>,
+  <span class="k">"test:jsmodule"</span>: <span class="v">"node --experimental-vm-modules</span>
+<span class="v">                    jest --verbose"</span>
+}
+<span class="k">"devDependencies"</span>: {
+  <span class="k">"jest"</span>: <span class="v">"~29.7.0"</span>
+}
+
+<span class="c"># Ejecutar la batería</span>
+<span class="g">npm</span> run test</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 10 ANATOMIA DE UN TEST -->
+<section class="slide" data-i="10">
+  <div class="eyebrow">Componente pedagógico</div>
+  <h2 class="stitle">Anatomía de un test con Jest</h2>
+  <div class="anatomy">
+    <span class="tag t1">describe</span>
+    <span class="ex"><span class="k">describe</span>(<span class="v">"sumar()"</span>, () =&gt; {</span>
+    <span class="tag t2">test / it</span>
+    <span class="ex">&nbsp;&nbsp;<span class="k">test</span>(<span class="v">"suma dos números positivos"</span>, () =&gt; {</span>
+    <span class="tag t3">arrange / act</span>
+    <span class="ex">&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">const</span> resultado = <span class="g">sumar</span>(<span class="m">2</span>, <span class="m">3</span>);</span>
+    <span class="tag t4">assert</span>
+    <span class="ex">&nbsp;&nbsp;&nbsp;&nbsp;<span class="k">expect</span>(resultado).<span class="g">toBe</span>(<span class="m">5</span>);</span>
+    <span></span>
+    <span class="ex">&nbsp;&nbsp;});<br>});</span>
+  </div>
+  <div class="grid g4" style="margin-top:18px">
+    <div class="card"><div class="ct accent-blue">describe</div><div class="cd">Agrupa varios tests relacionados. Útil para organizar por recurso o feature.</div></div>
+    <div class="card"><div class="ct accent-cyan">test / it</div><div class="cd"><code>it</code> es alias de <code>test</code>. Nombre + función con la prueba.</div></div>
+    <div class="card"><div class="ct accent-green">arrange / act</div><div class="cd">Preparar datos y ejecutar la función bajo prueba.</div></div>
+    <div class="card"><div class="ct accent-amber">expect</div><div class="cd">La afirmación. Encadena un <strong>matcher</strong> que decide si pasa o falla.</div></div>
+  </div>
+</section>
+
+<!-- 11 MATCHERS -->
+<section class="slide" data-i="11">
+  <div class="eyebrow">Jest</div>
+  <h2 class="stitle">Los matchers más usados</h2>
+  <div class="matchers">
+    <div class="m"><div class="nm">.toBe(value)</div><div class="ds">Igualdad estricta (===). Para primitivos.</div></div>
+    <div class="m"><div class="nm">.toEqual(obj)</div><div class="ds">Igualdad profunda. Compara propiedades recursivamente. Para objetos/arrays.</div></div>
+    <div class="m"><div class="nm">.toBeTruthy() / .toBeFalsy()</div><div class="ds">Verifica que el valor sea "truthy" o "falsy".</div></div>
+    <div class="m"><div class="nm">.toBeNull() / .toBeUndefined()</div><div class="ds">Comprueba ausencia de valor de forma explícita.</div></div>
+    <div class="m"><div class="nm">.toContain(item)</div><div class="ds">Para arrays y strings: ¿incluye este elemento?</div></div>
+    <div class="m"><div class="nm">.toHaveLength(n)</div><div class="ds">Longitud de un array, string o iterable.</div></div>
+    <div class="m"><div class="nm">.toHaveProperty(key, value?)</div><div class="ds">Verifica que un objeto tenga una propiedad y opcionalmente su valor.</div></div>
+    <div class="m"><div class="nm">.toThrow() / .toThrow(error)</div><div class="ds">Para funciones que deben lanzar excepciones.</div></div>
+  </div>
+  <div class="quote" style="margin-top:14px">
+    <strong>Trampa común:</strong> <code>expect({a:1}).toBe({a:1})</code> <span class="accent-red">FALLA</span> (son objetos distintos en memoria). Usar <code>.toEqual()</code>.
+  </div>
+</section>
+
+<!-- 12 EJEMPLO COMPLETO JEST -->
+<section class="slide" data-i="12">
+  <div class="eyebrow">Live coding · Demo 1</div>
+  <h2 class="stitle">Primer test en acción</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">index.js · código bajo prueba</div>
+<pre><span class="k">export function</span> <span class="g">sumar</span>(a, b) {
+  <span class="k">return</span> a + b;
+}
+
+<span class="k">export function</span> <span class="g">cuentaLetras</span>(texto) {
+  <span class="k">return</span> texto.length;
+}</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">primer.test.js · pruebas</div>
+<pre><span class="k">import</span> { sumar, cuentaLetras } <span class="k">from</span> <span class="v">"./index.js"</span>;
+
+<span class="k">describe</span>(<span class="v">"Funciones utilitarias"</span>, () =&gt; {
+
+  <span class="k">test</span>(<span class="v">"sumar dos números"</span>, () =&gt; {
+    <span class="k">expect</span>(<span class="g">sumar</span>(<span class="m">2</span>, <span class="m">3</span>)).<span class="g">toBe</span>(<span class="m">5</span>);
+  });
+
+  <span class="k">test</span>(<span class="v">"cuenta letras de una palabra"</span>, () =&gt; {
+    <span class="k">expect</span>(<span class="g">cuentaLetras</span>(<span class="v">"importante"</span>)).<span class="g">toBe</span>(<span class="m">10</span>);
+  });
+
+});</pre>
+    </div>
+  </div>
+  <div class="footer-note">▶ <code>npm run test</code> · Jest descubre automáticamente archivos <code>*.test.js</code> y los corre en paralelo.</div>
+</section>
+
+<!-- 13 TESTING DE APIs -->
+<section class="slide" data-i="13">
+  <div class="eyebrow">Testing del backend</div>
+  <h2 class="stitle">Probar una API HTTP: dos enfoques complementarios</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">🧑‍💻 Postman · manual</div>
+      <p class="cd">Cliente HTTP visual. Disparamos cada endpoint a mano, vemos status, headers y body. Ideal para <strong>explorar</strong> y armar colecciones.</p>
+      <ul class="list" style="margin-top:10px">
+        <li>Variables de entorno (<code>{{baseUrl}}</code>)</li>
+        <li>Colecciones compartibles</li>
+        <li>Tests dentro de Postman (JS)</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">🤖 Supertest · automatizado</div>
+      <p class="cd">Biblioteca Node que dispara peticiones HTTP a una app Express. Se combina con Jest para <strong>automatizar</strong> esas mismas pruebas.</p>
+      <ul class="list" style="margin-top:10px">
+        <li>No necesita servidor real corriendo</li>
+        <li>Encadena <code>.expect()</code> fluent</li>
+        <li>Corre en CI/CD junto al resto</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:14px">Pattern habitual: <strong>exploro en Postman, formalizo en Supertest</strong>.</div>
+</section>
+
+<!-- 14 POSTMAN VISTA -->
+<section class="slide" data-i="14">
+  <div class="eyebrow">Postman</div>
+  <h2 class="stitle">Postman en 5 conceptos clave</h2>
+  <div class="grid g3">
+    <div class="card">
+      <div class="icon">📁</div>
+      <div class="ct">Workspace y Colecciones</div>
+      <div class="cd">Agrupamos peticiones por proyecto/recurso. La colección se exporta como JSON y se versiona en GitLab.</div>
+    </div>
+    <div class="card">
+      <div class="icon">🔧</div>
+      <div class="ct">Request anatomy</div>
+      <div class="cd">Método (GET/POST/PUT/DELETE), URL, <strong>Params</strong>, <strong>Headers</strong>, <strong>Body</strong> (raw JSON), <strong>Auth</strong>.</div>
+    </div>
+    <div class="card">
+      <div class="icon">🌎</div>
+      <div class="ct">Environments</div>
+      <div class="cd"><code>baseUrl</code>, <code>token</code>, <code>userId</code>… Variables que cambian entre dev / staging / prod sin tocar la URL.</div>
+    </div>
+    <div class="card">
+      <div class="icon">📨</div>
+      <div class="ct">Body raw + JSON</div>
+      <div class="cd">Para POST/PUT, elegir <em>Body → raw → JSON</em>. Postman pone el header <code>Content-Type</code> automáticamente.</div>
+    </div>
+    <div class="card">
+      <div class="icon">✅</div>
+      <div class="ct">Tests en Postman</div>
+      <div class="cd">Pestaña <em>Tests</em>: scripts JS que validan <code>pm.response.code === 200</code> o el cuerpo del JSON.</div>
+    </div>
+    <div class="card">
+      <div class="icon">▶️</div>
+      <div class="ct">Collection Runner</div>
+      <div class="cd">Corre toda la colección de un saque. Es lo más cercano a "tests automatizados" sin escribir código.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 SUPERTEST EJEMPLO -->
+<section class="slide" data-i="15">
+  <div class="eyebrow">Live coding · Demo 2</div>
+  <h2 class="stitle">Supertest + Jest: probando un endpoint Express</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">app.js · servidor mínimo</div>
+<pre><span class="k">import</span> express <span class="k">from</span> <span class="v">"express"</span>;
+<span class="k">const</span> app = <span class="g">express</span>();
+app.<span class="g">use</span>(express.<span class="g">json</span>());
+
+<span class="k">const</span> usuarios = [
+  { id: <span class="m">1</span>, nombre: <span class="v">"Ana"</span> },
+  { id: <span class="m">2</span>, nombre: <span class="v">"Bruno"</span> }
+];
+
+app.<span class="g">get</span>(<span class="v">"/api/usuarios"</span>, (req, res) =&gt; {
+  res.<span class="g">json</span>(usuarios);
+});
+
+<span class="k">export default</span> app;</pre>
+    </div>
+    <div class="col">
+      <div class="code-tab">usuarios.test.js · prueba con Supertest</div>
+<pre><span class="k">import</span> request <span class="k">from</span> <span class="v">"supertest"</span>;
+<span class="k">import</span> app <span class="k">from</span> <span class="v">"../app.js"</span>;
+
+<span class="k">describe</span>(<span class="v">"GET /api/usuarios"</span>, () =&gt; {
+
+  <span class="k">it</span>(<span class="v">"responde 200 y un array"</span>, <span class="k">async</span> () =&gt; {
+    <span class="k">const</span> res = <span class="k">await</span> <span class="g">request</span>(app)
+      .<span class="g">get</span>(<span class="v">"/api/usuarios"</span>);
+
+    <span class="k">expect</span>(res.statusCode).<span class="g">toBe</span>(<span class="m">200</span>);
+    <span class="k">expect</span>(Array.<span class="g">isArray</span>(res.body)).<span class="g">toBe</span>(<span class="k">true</span>);
+    <span class="k">expect</span>(res.body).<span class="g">toHaveLength</span>(<span class="m">2</span>);
+  });
+
+});</pre>
+    </div>
+  </div>
+  <div class="footer-note">Supertest levanta un servidor efímero en un puerto libre y dispara la request real contra <code>app</code>.</div>
+</section>
+
+<!-- 16 EXPECTATIVAS DE RESPUESTA -->
+<section class="slide" data-i="16">
+  <div class="eyebrow">Supertest</div>
+  <h2 class="stitle">Qué validar en una respuesta HTTP</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="ct accent-blue">📟 Status code</div>
+      <div class="cd"><code>200</code> OK · <code>201</code> Created · <code>204</code> No Content · <code>400</code> Bad Request · <code>404</code> Not Found · <code>500</code> Error servidor</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-cyan">📋 Headers</div>
+      <div class="cd"><code>content-type</code> debe coincidir (<code>application/json</code>), <code>location</code> tras un POST, headers de cache, etc.</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-green">📦 Body / payload</div>
+      <div class="cd">¿Es array? ¿Tiene las propiedades esperadas? ¿Los tipos son correctos? Usar <code>toHaveProperty</code> y <code>objectContaining</code>.</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-amber">⚠️ Casos de error</div>
+      <div class="cd">No solo el camino feliz. <code>GET /usuarios/999</code> debe responder <code>404</code>, no <code>500</code> ni un objeto vacío.</div>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:14px">
+    <strong>Anti-pattern:</strong> validar solo el status code. Eso es una prueba de humo, no una prueba funcional. Si la API promete devolver <code>{id, nombre}</code>, hay que <strong>verificar el contenido</strong>.
+  </div>
+</section>
+
+<!-- 17 ECOSISTEMA -->
+<section class="slide" data-i="17">
+  <div class="eyebrow">Más allá de Jest</div>
+  <h2 class="stitle">El ecosistema actual de testing JS</h2>
+  <table class="table">
+    <tr>
+      <th>Herramienta</th><th>Para qué sirve</th><th>Cuándo elegirla</th>
+    </tr>
+    <tr>
+      <td><strong>Jest</strong></td>
+      <td>Unit testing general, todo-en-uno (runner + assert + mocks)</td>
+      <td>Backend Node/Express, proyectos sin Vite, máxima documentación</td>
+    </tr>
+    <tr>
+      <td><strong>Vitest</strong></td>
+      <td>Alternativa moderna, API casi idéntica a Jest</td>
+      <td>Proyectos con <strong>Vite</strong> (React moderno): 10-20× más rápido, ESM nativo</td>
+    </tr>
+    <tr>
+      <td><strong>Supertest</strong></td>
+      <td>Cliente HTTP para probar APIs Express</td>
+      <td>Integración API con Jest o Vitest</td>
+    </tr>
+    <tr>
+      <td><strong>React Testing Library</strong></td>
+      <td>Testear componentes React desde la perspectiva del usuario</td>
+      <td>Frontend React. Usa <code>getByRole</code>, <code>getByText</code>...</td>
+    </tr>
+    <tr>
+      <td><strong>MSW</strong> (Mock Service Worker)</td>
+      <td>Interceptar requests HTTP en los tests</td>
+      <td>Cuando testeamos componentes que llaman a APIs</td>
+    </tr>
+    <tr>
+      <td><strong>Playwright / Cypress</strong></td>
+      <td>Pruebas end-to-end en navegador real</td>
+      <td>Validar flujos completos del usuario antes de release</td>
+    </tr>
+  </table>
+</section>
+
+<!-- 18 POSTMAN - workflow -->
+<section class="slide" data-i="18">
+  <div class="eyebrow">Workflow real</div>
+  <h2 class="stitle">¿Cuándo uso cada herramienta?</h2>
+  <div class="timeline">
+    <div class="row">
+      <div class="yr">PASO 1</div>
+      <div class="desc"><strong class="accent-blue">Postman</strong> · Mientras estoy <em>desarrollando</em> el endpoint. Disparo manualmente, ajusto, pruebo casos de error.</div>
+    </div>
+    <div class="row">
+      <div class="yr">PASO 2</div>
+      <div class="desc"><strong class="accent-cyan">Postman</strong> · Armo una colección con los happy-paths y los errores conocidos. La exporto al repo.</div>
+    </div>
+    <div class="row">
+      <div class="yr">PASO 3</div>
+      <div class="desc"><strong class="accent-green">Supertest + Jest</strong> · Convierto las pruebas críticas en tests automatizados. Estos van al CI.</div>
+    </div>
+    <div class="row">
+      <div class="yr">PASO 4</div>
+      <div class="desc"><strong class="accent-violet">CI/CD</strong> · Cada <code>git push</code> dispara la batería completa. Si algo se rompe, el merge se bloquea.</div>
+    </div>
+    <div class="row">
+      <div class="yr">PASO 5</div>
+      <div class="desc"><strong class="accent-amber">VSCode Debugger</strong> · Cuando un test falla, debuggeo en lugar de poner <code>console.log</code> por todos lados.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 19 DEBUG EN VSCODE - INTRO -->
+<section class="slide" data-i="19">
+  <div class="eyebrow">Depuración</div>
+  <h2 class="stitle">Debugger &gt; console.log</h2>
+  <p class="lead">Cuando un test falla o una API responde algo raro, el reflejo común es llenar el código de <code>console.log</code>. VSCode trae un depurador completo que evita ese ritual y muestra muchísimo más.</p>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-red">❌ Console.log everywhere</div>
+      <ul class="list" style="margin-top:8px">
+        <li>Hay que editar el código para investigar</li>
+        <li>Sólo ves lo que decidiste imprimir</li>
+        <li>Te olvidás <code>console.log</code>s en producción</li>
+        <li>No podés inspeccionar el call stack ni cambiar valores</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">✔️ Debugger</div>
+      <ul class="list" style="margin-top:8px">
+        <li>Pausás la ejecución en el punto exacto</li>
+        <li>Inspeccionás <strong>todas</strong> las variables del scope</li>
+        <li>Avanzás paso a paso por el código</li>
+        <li>Vés el call stack completo y podés cambiar valores en caliente</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 20 DEBUG ANATOMIA -->
+<section class="slide" data-i="20">
+  <div class="eyebrow">VSCode Debugger</div>
+  <h2 class="stitle">Las 6 herramientas del depurador</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="debug-row">
+        <div class="ico">🔴</div>
+        <div class="body">
+          <div class="t">Breakpoint (punto de interrupción)</div>
+          <div class="d">Clic al lado del número de línea. La ejecución se detiene <em>antes</em> de ejecutar esa línea.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="debug-row">
+        <div class="ico">👁️</div>
+        <div class="body">
+          <div class="t">Watch (observar variables)</div>
+          <div class="d">Panel donde anclás expresiones (<code>req.body.email</code>) y se reevalúan en cada paso.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="debug-row">
+        <div class="ico">📋</div>
+        <div class="body">
+          <div class="t">Variables</div>
+          <div class="d">Locales, closures y globales del contexto pausado. Inspeccionar y modificar al vuelo.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="debug-row">
+        <div class="ico">📚</div>
+        <div class="body">
+          <div class="t">Call Stack</div>
+          <div class="d">Quién llamó a quién. Navegás los frames para ver el estado en cada nivel.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="debug-row">
+        <div class="ico">⏭️</div>
+        <div class="body">
+          <div class="t">Step Over / Into / Out</div>
+          <div class="d"><strong>Over</strong>: siguiente línea. <strong>Into</strong>: entra a la función. <strong>Out</strong>: sale de la actual.</div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="debug-row">
+        <div class="ico">💬</div>
+        <div class="body">
+          <div class="t">Debug Console (REPL)</div>
+          <div class="d">Mientras está pausado, escribís expresiones y se evalúan en el scope actual.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 21 launch.json -->
+<section class="slide" data-i="21">
+  <div class="eyebrow">VSCode Debugger</div>
+  <h2 class="stitle">launch.json: la configuración del depurador</h2>
+  <p class="lead">VSCode necesita saber <em>cómo</em> arrancar tu app en modo debug. Esa receta vive en <code>.vscode/launch.json</code>. Se versiona en el repo para que el equipo comparta configuración.</p>
+  <div class="two-col">
+    <div class="col">
+      <div class="code-tab">.vscode/launch.json</div>
+<pre>{
+  <span class="k">"version"</span>: <span class="v">"0.2.0"</span>,
+  <span class="k">"configurations"</span>: [
+    {
+      <span class="k">"type"</span>: <span class="v">"node"</span>,
+      <span class="k">"request"</span>: <span class="v">"launch"</span>,
+      <span class="k">"name"</span>: <span class="v">"Debug Express"</span>,
+      <span class="k">"program"</span>: <span class="v">"${workspaceFolder}/app.js"</span>,
+      <span class="k">"skipFiles"</span>: [<span class="v">"&lt;node_internals&gt;/**"</span>,
+                    <span class="v">"${workspaceFolder}/node_modules/**"</span>]
+    },
+    {
+      <span class="k">"type"</span>: <span class="v">"node"</span>,
+      <span class="k">"request"</span>: <span class="v">"launch"</span>,
+      <span class="k">"name"</span>: <span class="v">"Debug Jest tests"</span>,
+      <span class="k">"program"</span>: <span class="v">"${workspaceFolder}/node_modules/jest/bin/jest"</span>,
+      <span class="k">"args"</span>: [<span class="v">"--runInBand"</span>],
+      <span class="k">"console"</span>: <span class="v">"integratedTerminal"</span>,
+      <span class="k">"skipFiles"</span>: [<span class="v">"&lt;node_internals&gt;/**"</span>,
+                    <span class="v">"${workspaceFolder}/node_modules/**"</span>]
+    }
+  ]
+}</pre>
+    </div>
+    <div class="col">
+      <ul class="list">
+        <li><strong class="accent-blue">type</strong>: el runtime → <code>node</code> para nuestro stack.</li>
+        <li><strong class="accent-blue">request</strong>: <code>launch</code> arranca el programa; <code>attach</code> se engancha a uno que ya corre.</li>
+        <li><strong class="accent-blue">program</strong>: punto de entrada (el archivo que arrancarías con <code>node</code>).</li>
+        <li><strong class="accent-green">skipFiles</strong>: el truco que evita que el step-into entre a <code>node_modules</code>. Sin esto, terminás navegando código de Express o Jest.</li>
+        <li><strong class="accent-cyan">--runInBand</strong>: en debug de Jest, fuerza ejecución secuencial (sin workers en paralelo).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 22 SKIPFILES DEEP DIVE -->
+<section class="slide" data-i="22">
+  <div class="eyebrow">Truco fundamental</div>
+  <h2 class="stitle">"No quiero entrar a node_modules"</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-red">😩 Sin skipFiles</div>
+      <p class="cd">Hacés <em>Step Into</em> sobre <code>app.get(...)</code> y… caés dentro del código fuente de Express. Diez pasos después seguís perdido en internals de Node. <strong>Frustración garantizada.</strong></p>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">😎 Con skipFiles</div>
+      <p class="cd">El debugger trata las librerías como "cajas negras". Tu <em>Step Into</em> salta por encima y te lleva a tu próxima línea de código. <strong>Se mantiene el foco en lo tuyo.</strong></p>
+    </div>
+  </div>
+<pre style="margin-top:14px"><span class="k">"skipFiles"</span>: [
+  <span class="v">"&lt;node_internals&gt;/**"</span>,                    <span class="c">// código interno de Node</span>
+  <span class="v">"${workspaceFolder}/node_modules/**"</span>,       <span class="c">// dependencias instaladas</span>
+  <span class="v">"${workspaceFolder}/dist/**"</span>                <span class="c">// código compilado</span>
+]</pre>
+  <div class="footer-note">Regla de oro: <em>debuggear el código que escribiste vos, no el de los demás</em>.</div>
+</section>
+
+<!-- 23 DEBUG WORKFLOW -->
+<section class="slide" data-i="23">
+  <div class="eyebrow">En la práctica</div>
+  <h2 class="stitle">Flujo típico de una sesión de debug</h2>
+  <div class="timeline">
+    <div class="row">
+      <div class="yr">1</div>
+      <div class="desc"><strong>Reproducir el bug.</strong> Identificar un test que falla o un endpoint que devuelve algo raro.</div>
+    </div>
+    <div class="row">
+      <div class="yr">2</div>
+      <div class="desc"><strong>Poner el breakpoint.</strong> Clic rojo al inicio de la función sospechosa o de la línea exacta.</div>
+    </div>
+    <div class="row">
+      <div class="yr">3</div>
+      <div class="desc"><strong>F5 para arrancar.</strong> VSCode levanta el programa con la configuración elegida.</div>
+    </div>
+    <div class="row">
+      <div class="yr">4</div>
+      <div class="desc"><strong>Inspeccionar.</strong> Mirar el panel de Variables, anclar lo importante en Watch, leer el Call Stack.</div>
+    </div>
+    <div class="row">
+      <div class="yr">5</div>
+      <div class="desc"><strong>Avanzar.</strong> F10 para Step Over · F11 para Step Into · Shift+F11 para Step Out.</div>
+    </div>
+    <div class="row">
+      <div class="yr">6</div>
+      <div class="desc"><strong>Identificar la causa.</strong> "Acá la variable <code>userId</code> es <code>undefined</code> y por eso falla el find".</div>
+    </div>
+    <div class="row">
+      <div class="yr">7</div>
+      <div class="desc"><strong>Corregir y agregar un test</strong> que cubra ese caso, para que no vuelva a aparecer (TDD aplicado a bug fixing).</div>
+    </div>
+  </div>
+</section>
+
+<!-- 24 ESTRATEGIA RECOMENDADA -->
+<section class="slide" data-i="24">
+  <div class="eyebrow">Cierre conceptual</div>
+  <h2 class="stitle">Estrategia recomendada para nuestro stack</h2>
+  <table class="table">
+    <tr>
+      <th>Nivel</th><th>Herramientas</th><th>Qué se prueba</th>
+    </tr>
+    <tr>
+      <td><strong class="accent-green">Unitario</strong></td>
+      <td>Jest / Vitest</td>
+      <td>Funciones de negocio, validaciones, utilidades</td>
+    </tr>
+    <tr>
+      <td><strong class="accent-cyan">Componentes React</strong></td>
+      <td>React Testing Library + MSW</td>
+      <td>Componentes en aislamiento, interacción del usuario</td>
+    </tr>
+    <tr>
+      <td><strong class="accent-amber">Integración API</strong></td>
+      <td>Jest + Supertest</td>
+      <td>Endpoints Express con Sequelize</td>
+    </tr>
+    <tr>
+      <td><strong class="accent-red">End-to-End</strong></td>
+      <td>Playwright / Cypress</td>
+      <td>Flujos completos atravesando frontend + backend + BD</td>
+    </tr>
+    <tr>
+      <td><strong class="accent-blue">Exploración</strong></td>
+      <td>Postman</td>
+      <td>Pruebas manuales mientras desarrollamos</td>
+    </tr>
+  </table>
+  <div class="footer-note">Cobertura sugerida: ≥ 80% del código, priorizando los caminos críticos del negocio.</div>
+</section>
+
+<!-- 25 PREGUNTAS PARA PENSAR -->
+<section class="slide" data-i="25">
+  <div class="eyebrow">Repaso</div>
+  <h2 class="stitle">Preguntas para pensar</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="ct">¿Por qué <code>.toBe()</code> falla al comparar dos objetos iguales?</div>
+      <div class="cd">Porque compara referencias en memoria, no contenido. Para objetos hay que usar <code>.toEqual()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Qué diferencia hay entre prueba de humo y prueba unitaria?</div>
+      <div class="cd">La de humo verifica que "prende"; la unitaria valida el comportamiento exacto de una unidad de código.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿En qué momento del ciclo TDD escribimos la implementación?</div>
+      <div class="cd">Después de tener un test que <strong>falla</strong>. Antes no: queremos ver el rojo primero.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Por qué necesitamos <code>skipFiles</code> con <code>node_modules</code>?</div>
+      <div class="cd">Para que el debugger no entre al código de las dependencias y nos mantenga enfocados en nuestro código.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Cuándo elijo Postman y cuándo Supertest?</div>
+      <div class="cd">Postman para explorar y armar colecciones manuales; Supertest para automatizar e integrar al CI.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Qué prueba más: un test que solo valida el status code, u otro que valida también el body?</div>
+      <div class="cd">El que valida el body. El status code solo es una prueba de humo: confirma que la API responde, pero no <em>qué</em> responde.</div>
+    </div>
+  </div>
+  <div class="footer-note">DDS · Testing · Pruebas funcionales, TDD, Jest, Supertest, Postman y debug en VSCode</div>
+</section>
+
+<!-- 26 CIERRE -->
+<section class="slide" data-i="26">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Qué se llevan hoy</h2>
+  <ul class="list">
+    <li>Testear no es un "extra" al final del proyecto: <strong>es una red de seguridad</strong> que te deja cambiar código sin miedo.</li>
+    <li>TDD invierte el flujo: <strong>primero el test, después el código</strong>. Te obliga a pensar en la interfaz antes que en la implementación.</li>
+    <li><strong>Jest</strong> + <strong>Supertest</strong> + <strong>Postman</strong> son herramientas complementarias, no sustitutas: cada una brilla en un momento del desarrollo.</li>
+    <li>Aprender a usar el <strong>debugger de VSCode</strong> con <code>skipFiles</code> bien configurado te ahorra horas de <code>console.log</code> a ciegas.</li>
+    <li>La próxima vez que arregles un bug: agregá un test que lo reproduzca <em>antes</em> de corregirlo. Así te asegurás de que nunca vuelva.</li>
+  </ul>
+  <div class="footer-note">Recursos sugeridos: docs oficiales de Jest, Supertest y Postman · Goldbergyoni / Testing Best Practices · MDN sobre debugging.</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">◀</button>
+  <div id="num">1 / 26</div>
+  <button id="next">▶</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let i = 0;
+const num = document.getElementById('num');
+const progress = document.getElementById('progress');
+
+function show(n){
+  slides.forEach((s, idx) => {
+    s.classList.remove('active','out');
+    if(idx < n) s.classList.add('out');
+    if(idx === n) s.classList.add('active');
+  });
+  i = n;
+  num.textContent = `${i+1} / ${slides.length}`;
+  progress.style.width = `${((i+1)/slides.length)*100}%`;
+}
+document.getElementById('prev').onclick = () => show((i-1+slides.length)%slides.length);
+document.getElementById('next').onclick = () => show((i+1)%slides.length);
+window.addEventListener('keydown', e => {
+  if(['ArrowRight',' ','PageDown'].includes(e.key)){ e.preventDefault(); show((i+1)%slides.length); }
+  if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); show((i-1+slides.length)%slides.length); }
+  if(e.key === 'Home') show(0);
+  if(e.key === 'End') show(slides.length-1);
+});
+show(0);
+</script>
+</body>
+</html>

