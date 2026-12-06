@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · JavaScript Asíncrono, DOM y SPA</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999;transition:width .3s}
+#deck{position:relative;width:100%;height:100vh}
+
+/* ── Slide base ─────────────────────────────────────────────── */
+.slide{
+  position:absolute; inset:0; padding:44px 60px 72px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .4s ease, transform .4s ease;
+}
+.slide.active{opacity:1;pointer-events:auto;transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+
+/* ── Portada ────────────────────────────────────────────────── */
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%,#0b1321 100%);
+}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:32px 32px;opacity:.38}
+.cover .h1{
+  position:relative;font-size:clamp(2.6rem,6.5vw,4.6rem);line-height:1.05;
+  font-weight:900;margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%,#56e0ff 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.badge{position:relative;display:inline-block;margin-bottom:24px;font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--cyan);border:1px solid rgba(86,224,255,.25);padding:5px 14px;border-radius:999px}
+.cover p{position:relative;color:var(--muted);font-size:1.05rem}
+.cover .meta{position:relative;margin-top:26px;color:var(--muted);font-family:var(--mono);font-size:11px}
+
+/* ── Tipografía de contenido ────────────────────────────────── */
+.eyebrow{font-family:var(--mono);color:var(--blue);text-transform:uppercase;letter-spacing:2px;font-size:11px;margin-bottom:10px}
+h2.stitle{font-size:2.1rem;line-height:1.14;margin-bottom:20px;font-weight:850}
+h2.stitle::after{content:"";display:block;width:54px;height:3px;margin-top:11px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:.97rem;color:var(--muted);line-height:1.65;max-width:960px;margin-bottom:16px}
+
+/* ── Grillas y cards ────────────────────────────────────────── */
+.grid{display:grid;gap:13px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:14px;padding:16px 17px}
+.card .ct{font-weight:800;margin-bottom:7px;font-size:.97rem}
+.card .cd{font-size:.85rem;color:var(--muted);line-height:1.55}
+.icon{font-size:1.35rem;margin-bottom:7px}
+
+/* ── Layout dos columnas ────────────────────────────────────── */
+.two-col{display:flex;gap:22px;align-items:stretch;width:100%}
+.col{flex:1;min-width:0}
+
+/* ── Código ─────────────────────────────────────────────────── */
+.code-tab{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surf2);border:1px solid var(--line);border-bottom:none;padding:5px 12px;border-radius:10px 10px 0 0}
+pre{width:100%;background:#0b1120;border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:16px;color:#dbeafe;overflow:auto;font-family:var(--mono);font-size:.81rem;line-height:1.65}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#6b7d9e}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}.o{color:#56e0ff}
+
+/* ── Componentes varios ─────────────────────────────────────── */
+.list{display:flex;flex-direction:column;gap:10px;font-size:.94rem;color:var(--txt)}
+.list li{margin-left:20px;line-height:1.55}
+.pill{display:inline-block;padding:3px 10px;font-size:11px;border-radius:999px;font-family:var(--mono);margin:2px 5px 0 0;border:1px solid var(--line);color:var(--muted)}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare .box{border-radius:14px;padding:17px;border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.07)}
+.compare .box.right{background:rgba(34,197,94,.07)}
+.table{width:100%;border-collapse:separate;border-spacing:0 7px;font-size:.86rem}
+.table th{font-family:var(--mono);text-transform:uppercase;color:var(--muted);font-size:10.5px;text-align:left;padding:0 12px 5px}
+.table td{background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 12px}
+.table td:first-child{border-left:1px solid var(--line);border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line);border-radius:0 12px 12px 0}
+.quote{padding:16px 18px;border-left:4px solid var(--cyan);background:rgba(86,224,255,.07);border-radius:0 13px 13px 0;color:#d6f8ff;line-height:1.65;font-size:.9rem}
+.footer-note{margin-top:14px;color:var(--muted);font-size:.78rem}
+
+/* ── Badges de estado de Promise ────────────────────────────── */
+.badge-inline{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-family:var(--mono);font-weight:700;margin-right:7px}
+.badge-pending {background:rgba(245,158,11,.18);color:var(--amber);border:1px solid rgba(245,158,11,.3)}
+.badge-fulfill {background:rgba(34,197,94,.18);color:var(--green);border:1px solid rgba(34,197,94,.3)}
+.badge-reject  {background:rgba(239,68,68,.18);color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.badge-settled {background:rgba(77,163,255,.18);color:var(--blue);border:1px solid rgba(77,163,255,.3)}
+
+/* ── Pirámide de doom ───────────────────────────────────────── */
+.pyramid{font-family:var(--mono);font-size:.78rem;line-height:2;color:#dbeafe;background:#0b1120;border:1px solid var(--line);border-radius:13px;padding:16px 20px;overflow:auto}
+.pyramid .l0{color:#f9a8d4}
+.pyramid .l1{color:#fdba74;padding-left:1.8em}
+.pyramid .l2{color:#86efac;padding-left:3.6em}
+.pyramid .l3{color:#93c5fd;padding-left:5.4em}
+.pyramid .l4{color:#56e0ff;padding-left:7.2em}
+.pyramid .lc{color:#6b7d9e}
+
+/* ── Nav ────────────────────────────────────────────────────── */
+#nav{
+  position:fixed;bottom:18px;left:50%;transform:translateX(-50%);
+  display:flex;gap:14px;align-items:center;background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18);border-radius:999px;padding:9px 18px;z-index:1000;
+}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--cyan)}
+#num{font-family:var(--mono);color:var(--muted);min-width:42px;text-align:center;font-size:11px}
+
+/* ── Utilidades ─────────────────────────────────────────────── */
+.accent-blue{color:var(--blue)}.accent-cyan{color:var(--cyan)}.accent-green{color:var(--green)}
+.accent-amber{color:var(--amber)}.accent-violet{color:var(--violet)}.accent-red{color:var(--red)}
+.small{font-size:.82rem;color:var(--muted)}
+.mt{margin-top:14px}
+
+@media(max-width:1100px){
+  .g4,.g3,.g2,.compare{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  h2.stitle{font-size:1.75rem}
+  .slide{padding:32px 26px 78px}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- ══════════════════════════════════════════════════════════════
+     01 · PORTADA
+════════════════════════════════════════════════════════════════ -->
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">JavaScript<br>Asíncrono, DOM &amp; SPA</div>
+  <p>Callbacks · Promises · Async/Await · Manipulación del DOM · Single Page Application</p>
+  <div class="meta">DDS · Cátedra Desarrollo de Software · Material basado en Apunte08</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     02 · AGENDA
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta de la clase</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">⏱</div><div class="ct">1. Síncrono vs Asíncrono</div><div class="cd">El modelo de ejecución de JS y por qué la asincronía es indispensable.</div></div>
+    <div class="card"><div class="icon">🔄</div><div class="ct">2. Single Thread y asincronía</div><div class="cd">Cómo JS ejecuta código con un único hilo y el mecanismo que hace posible la asincronía.</div></div>
+    <div class="card"><div class="icon">📞</div><div class="ct">3. Callbacks</div><div class="cd">Primer mecanismo asíncrono y el problema del Callback Hell.</div></div>
+    <div class="card"><div class="icon">🤝</div><div class="ct">4. Promises</div><div class="cd">Objeto con estados. Encadenamiento y fetch para consumir APIs.</div></div>
+    <div class="card"><div class="icon">✨</div><div class="ct">5. Async / Await</div><div class="cd">Sintaxis moderna que hace al código asíncrono parecer síncrono.</div></div>
+    <div class="card"><div class="icon">🌳</div><div class="ct">6. DOM y SPA</div><div class="cd">Árbol DOM, manipulación con JS y arquitectura Single Page Application.</div></div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     03 · SINCRONO VS ASINCRONO — diagrama comparativo
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Fundamentos</div>
+  <h2 class="stitle">Programación síncrona vs asíncrona</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">Síncrono — bloqueante</div>
+      <p class="cd" style="margin-bottom:14px">Cada operación espera a que la anterior termine. El hilo queda <strong>bloqueado</strong> mientras espera la respuesta.</p>
+      <!-- timeline lineal -->
+      <svg viewBox="0 0 280 90" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:280px">
+        <line x1="10" y1="45" x2="270" y2="45" stroke="#334155" stroke-width="1.5"/>
+        <!-- tarea A -->
+        <rect x="10" y="28" width="65" height="34" rx="6" fill="rgba(77,163,255,.25)" stroke="#4da3ff" stroke-width="1"/>
+        <text x="42" y="49" text-anchor="middle" fill="#93c5fd" font-size="11" font-family="monospace">tarea A</text>
+        <!-- tarea B -->
+        <rect x="80" y="28" width="65" height="34" rx="6" fill="rgba(34,197,94,.25)" stroke="#22c55e" stroke-width="1"/>
+        <text x="112" y="49" text-anchor="middle" fill="#86efac" font-size="11" font-family="monospace">tarea B</text>
+        <!-- tarea C -->
+        <rect x="150" y="28" width="65" height="34" rx="6" fill="rgba(86,224,255,.25)" stroke="#56e0ff" stroke-width="1"/>
+        <text x="182" y="49" text-anchor="middle" fill="#56e0ff" font-size="11" font-family="monospace">tarea C</text>
+        <!-- tiempo -->
+        <text x="10" y="85" fill="#475569" font-size="9.5" font-family="monospace">0ms</text>
+        <text x="82" y="85" fill="#475569" font-size="9.5" font-family="monospace">A fin</text>
+        <text x="152" y="85" fill="#475569" font-size="9.5" font-family="monospace">B fin</text>
+        <text x="222" y="85" fill="#475569" font-size="9.5" font-family="monospace">C fin</text>
+      </svg>
+      <span class="small">Total: tiempo A + B + C</span>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">Asíncrono — no bloqueante</div>
+      <p class="cd" style="margin-bottom:14px">Se delegan al entorno las operaciones que requieren espera (timers, peticiones de red, lectura de archivos). El hilo <strong>sigue ejecutando</strong> mientras tanto y atiende el resultado cuando llega.</p>
+      <!-- timeline paralelo -->
+      <svg viewBox="0 0 280 90" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:280px">
+        <!-- fila A -->
+        <text x="4" y="25" fill="#94a3b8" font-size="9" font-family="monospace">A</text>
+        <rect x="16" y="14" width="65" height="18" rx="5" fill="rgba(77,163,255,.25)" stroke="#4da3ff" stroke-width="1"/>
+        <text x="48" y="27" text-anchor="middle" fill="#93c5fd" font-size="10" font-family="monospace">tarea A</text>
+        <!-- fila B -->
+        <text x="4" y="48" fill="#94a3b8" font-size="9" font-family="monospace">B</text>
+        <rect x="16" y="37" width="40" height="18" rx="5" fill="rgba(34,197,94,.25)" stroke="#22c55e" stroke-width="1"/>
+        <text x="36" y="50" text-anchor="middle" fill="#86efac" font-size="10" font-family="monospace">tarea B</text>
+        <!-- fila C -->
+        <text x="4" y="72" fill="#94a3b8" font-size="9" font-family="monospace">C</text>
+        <rect x="16" y="61" width="52" height="18" rx="5" fill="rgba(86,224,255,.25)" stroke="#56e0ff" stroke-width="1"/>
+        <text x="42" y="74" text-anchor="middle" fill="#56e0ff" font-size="10" font-family="monospace">tarea C</text>
+        <!-- linea vertical A termina -->
+        <line x1="81" y1="10" x2="81" y2="85" stroke="#4da3ff" stroke-width="1" stroke-dasharray="3,3"/>
+        <text x="83" y="85" fill="#475569" font-size="9" font-family="monospace">fin A (más lenta)</text>
+      </svg>
+      <span class="small">Total: tiempo de la tarea más larga</span>
+    </div>
+  </div>
+  <div class="quote mt">JavaScript es <strong>single-threaded</strong>: un solo hilo de ejecución. Para no bloquear ese hilo, JS delega ciertas operaciones al entorno (navegador o Node.js) y las atiende cuando terminan. ¿Cómo lo logra? Lo veremos en los próximos slides.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     04 · JS SINCRONO — código ejemplo del PDF
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">JavaScript Síncrono</div>
+  <h2 class="stitle">Ejecución bloqueante: una instrucción a la vez</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Cada operación se hace de una vez, <strong>bloqueando el flujo</strong> de ejecución. El hilo espera la respuesta, la procesa, y recién entonces pasa a la siguiente operación.</p>
+      <span class="code-tab">sincrono.js</span>
+      <pre><span class="k">console</span>.<span class="g">log</span>(<span class="v">"Inicio proceso"</span>);
+
+<span class="k">function</span> <span class="g">procesoSecundario</span>() {
+  <span class="k">console</span>.<span class="g">log</span>(<span class="v">"Etapa 2 del proceso"</span>);
+}
+
+<span class="k">function</span> <span class="g">procesoPrincipal</span>() {
+  <span class="k">console</span>.<span class="g">log</span>(<span class="v">"Etapa 1 del proceso"</span>);
+  <span class="g">procesoSecundario</span>(); <span class="c">// llamada síncrona</span>
+  <span class="k">console</span>.<span class="g">log</span>(<span class="v">"Etapa 3 del proceso"</span>);
+}
+
+<span class="g">procesoPrincipal</span>();
+<span class="k">console</span>.<span class="g">log</span>(<span class="v">"Fin"</span>);</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:13px">
+        <div class="ct">Salida en consola</div>
+        <pre style="border-radius:10px;margin-top:8px"><span class="g">Inicio proceso</span>
+<span class="g">Etapa 1 del proceso</span>
+<span class="g">Etapa 2 del proceso</span>
+<span class="g">Etapa 3 del proceso</span>
+<span class="g">Fin</span></pre>
+      </div>
+      <div class="card">
+        <div class="ct">Orden de ejecución</div>
+        <div class="cd">Cada llamada a función se apila y se ejecuta de forma completa antes de continuar. <code>procesoSecundario</code> finaliza dentro de <code>procesoPrincipal</code> antes de seguir con la línea siguiente. El orden de salida es siempre el mismo y predecible.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     05 · MODEL SINGLE THREAD
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Modelo de ejecución</div>
+  <h2 class="stitle">JavaScript y su modelo de un solo hilo (Single Thread)</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><strong>Single Thread</strong>: solo un conjunto de instrucciones se ejecuta a la vez en un único hilo de ejecución.</p>
+      <ul class="list">
+        <li><strong>Características:</strong>
+          <ul style="margin-left:18px;margin-top:6px;display:flex;flex-direction:column;gap:6px">
+            <li>JavaScript es un lenguaje de programación <em>single-threaded</em></li>
+            <li>Opera en un único hilo en el entorno de ejecución (navegador o Node.js)</li>
+            <li>Las tareas se ejecutan secuencialmente y no en paralelo</li>
+          </ul>
+        </li>
+        <li class="mt">El <strong>Event Loop</strong> es el mecanismo utilizado para manejar tareas asíncronas y eventos</li>
+        <li>Procesa tareas en la <strong>Call Stack</strong> y en la <strong>Task Queue</strong></li>
+        <li>Permite manejar operaciones asíncronas <strong>sin bloquear el hilo principal</strong></li>
+      </ul>
+    </div>
+    <div class="col">
+      <div class="card" style="border-color:rgba(77,163,255,.3)">
+        <div class="ct accent-blue">¿Cómo puede ser asíncrono si tiene un solo hilo?</div>
+        <div class="cd" style="margin-top:8px;line-height:1.7">
+          JS <em>delega</em> operaciones que implican espera (timers, peticiones HTTP, lectura de archivos) al <strong>entorno de ejecución</strong> (navegador o Node.js).<br><br>
+          El entorno las procesa por su cuenta. Cuando terminan, pone el resultado en una <strong>cola de espera</strong>.<br><br>
+          Un mecanismo llamado <strong>Event Loop</strong> mueve esos resultados al hilo de JS solo cuando está disponible. Lo veremos en detalle en el próximo slide.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     06 · EVENT LOOP — gráfico detallado
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Event Loop</div>
+  <h2 class="stitle">El Event Loop: cómo JS maneja la asincronía</h2>
+  <div class="two-col">
+    <!-- GRÁFICO SVG DEL EVENT LOOP -->
+    <div class="col" style="display:flex;align-items:center;justify-content:center">
+      <svg viewBox="0 0 340 280" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:340px">
+        <!-- Fondo sutil -->
+        <rect x="0" y="0" width="340" height="280" rx="14" fill="rgba(16,26,43,.6)" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+
+        <!-- ── Call Stack ──────────────────────────── -->
+        <rect x="14" y="14" width="88" height="140" rx="9" fill="rgba(77,163,255,.08)" stroke="#4da3ff" stroke-width="1.2"/>
+        <text x="58" y="32" text-anchor="middle" fill="#4da3ff" font-size="10" font-weight="700" font-family="monospace">CALL STACK</text>
+        <rect x="22" y="40"  width="72" height="22" rx="5" fill="rgba(77,163,255,.2)" stroke="#4da3ff" stroke-width=".8"/>
+        <text x="58" y="55" text-anchor="middle" fill="#93c5fd" font-size="9.5" font-family="monospace">fn principal</text>
+        <rect x="22" y="66"  width="72" height="22" rx="5" fill="rgba(77,163,255,.12)" stroke="#4da3ff" stroke-width=".8"/>
+        <text x="58" y="81" text-anchor="middle" fill="#93c5fd" font-size="9.5" font-family="monospace">fn secundaria</text>
+        <rect x="22" y="92"  width="72" height="22" rx="5" fill="rgba(77,163,255,.06)" stroke="rgba(77,163,255,.3)" stroke-width=".8" stroke-dasharray="3,2"/>
+        <text x="58" y="107" text-anchor="middle" fill="#475569" font-size="9.5" font-family="monospace">...</text>
+        <text x="58" y="145" text-anchor="middle" fill="#4da3ff" font-size="8.5" font-family="monospace">← un frame = una fn</text>
+
+        <!-- ── Event Loop (círculo central) ─────────── -->
+        <circle cx="170" cy="84" r="44" fill="rgba(86,224,255,.06)" stroke="#56e0ff" stroke-width="1.5"/>
+        <text x="170" y="80" text-anchor="middle" fill="#56e0ff" font-size="11" font-weight="700" font-family="monospace">EVENT</text>
+        <text x="170" y="94" text-anchor="middle" fill="#56e0ff" font-size="11" font-weight="700" font-family="monospace">LOOP</text>
+        <!-- flecha del loop que gira (decorativa) -->
+        <path d="M148,50 A30,30 0 1,1 148,118" fill="none" stroke="#56e0ff" stroke-width="1.2" stroke-dasharray="4,3" opacity=".5"/>
+        <polygon points="148,118 143,110 153,110" fill="#56e0ff" opacity=".5"/>
+
+        <!-- ── Web APIs / Entorno ─────────────────── -->
+        <rect x="238" y="14" width="88" height="140" rx="9" fill="rgba(34,197,94,.07)" stroke="#22c55e" stroke-width="1.2"/>
+        <text x="282" y="32" text-anchor="middle" fill="#22c55e" font-size="9.5" font-weight="700" font-family="monospace">WEB APIs</text>
+        <text x="282" y="44" text-anchor="middle" fill="#22c55e" font-size="8" font-family="monospace">(entorno)</text>
+        <rect x="246" y="52" width="68" height="18" rx="4" fill="rgba(34,197,94,.15)" stroke="#22c55e" stroke-width=".7"/>
+        <text x="280" y="65" text-anchor="middle" fill="#86efac" font-size="9" font-family="monospace">setTimeout</text>
+        <rect x="246" y="74" width="68" height="18" rx="4" fill="rgba(34,197,94,.10)" stroke="#22c55e" stroke-width=".7"/>
+        <text x="280" y="87" text-anchor="middle" fill="#86efac" font-size="9" font-family="monospace">fetch / XHR</text>
+        <rect x="246" y="96" width="68" height="18" rx="4" fill="rgba(34,197,94,.07)" stroke="#22c55e" stroke-width=".7"/>
+        <text x="280" y="109" text-anchor="middle" fill="#86efac" font-size="9" font-family="monospace">File System</text>
+        <rect x="246" y="118" width="68" height="18" rx="4" fill="rgba(34,197,94,.04)" stroke="rgba(34,197,94,.3)" stroke-width=".7"/>
+        <text x="280" y="131" text-anchor="middle" fill="#86efac" font-size="9" font-family="monospace">DOM Events</text>
+
+        <!-- ── Task Queue ─────────────────────────── -->
+        <rect x="14" y="175" width="312" height="46" rx="9" fill="rgba(245,158,11,.07)" stroke="#f59e0b" stroke-width="1.2"/>
+        <text x="30" y="195" fill="#f59e0b" font-size="10" font-weight="700" font-family="monospace">TASK QUEUE (Callback Queue)</text>
+        <rect x="26" y="202" width="58" height="12" rx="3" fill="rgba(245,158,11,.2)" stroke="#f59e0b" stroke-width=".6"/>
+        <text x="55" y="212" text-anchor="middle" fill="#fde68a" font-size="8" font-family="monospace">cb A</text>
+        <rect x="88" y="202" width="58" height="12" rx="3" fill="rgba(245,158,11,.12)" stroke="rgba(245,158,11,.4)" stroke-width=".6"/>
+        <text x="117" y="212" text-anchor="middle" fill="#fde68a" font-size="8" font-family="monospace">cb B</text>
+        <rect x="150" y="202" width="58" height="12" rx="3" fill="rgba(245,158,11,.06)" stroke="rgba(245,158,11,.25)" stroke-width=".6"/>
+        <text x="179" y="212" text-anchor="middle" fill="#fde68a" font-size="8" font-family="monospace">cb C ...</text>
+
+        <!-- ── Flechas ─────────────────────────────── -->
+        <!-- Call Stack → Web APIs (delegar) -->
+        <path d="M102,60 Q170,30 238,60" fill="none" stroke="#22c55e" stroke-width="1.3" marker-end="url(#arr-g)"/>
+        <text x="170" y="28" text-anchor="middle" fill="#22c55e" font-size="8.5" font-family="monospace">① delega (timer, HTTP, archivo…)</text>
+
+        <!-- Web APIs → Task Queue (operación completa) -->
+        <path d="M282,154 L282,175" fill="none" stroke="#f59e0b" stroke-width="1.3" marker-end="url(#arr-a)"/>
+        <text x="300" y="167" fill="#f59e0b" font-size="8" font-family="monospace">② fin</text>
+
+        <!-- Event Loop → Call Stack (mover callback) -->
+        <path d="M126,175 Q80,160 80,154" fill="none" stroke="#56e0ff" stroke-width="1.3" marker-end="url(#arr-c)"/>
+        <text x="58" y="168" text-anchor="middle" fill="#56e0ff" font-size="8" font-family="monospace">③ mueve cb</text>
+        <text x="58" y="178" text-anchor="middle" fill="#56e0ff" font-size="7.5" font-family="monospace">si stack vacío</text>
+
+        <!-- Defs de marcadores de flecha -->
+        <defs>
+          <marker id="arr-g" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <polygon points="0,0 6,3 0,6" fill="#22c55e"/>
+          </marker>
+          <marker id="arr-a" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <polygon points="0,0 6,3 0,6" fill="#f59e0b"/>
+          </marker>
+          <marker id="arr-c" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <polygon points="0,0 6,3 0,6" fill="#56e0ff"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <div class="col">
+      <div class="grid">
+        <div class="card">
+          <div class="ct">① Call Stack ejecuta</div>
+          <div class="cd">El código síncrono se apila y ejecuta uno a uno. Cuando encuentra una operación que requiere espera (un timer, una petición HTTP), la <strong>delega al entorno</strong> (Web APIs) y continúa.</div>
+        </div>
+        <div class="card">
+          <div class="ct">② Web APIs trabajan en paralelo</div>
+          <div class="cd">El timer, la petición HTTP o la lectura de archivo se procesan fuera del hilo de JS. Cuando finalizan, su callback va a la <strong>Task Queue</strong>.</div>
+        </div>
+        <div class="card">
+          <div class="ct">③ Event Loop mueve callbacks</div>
+          <div class="cd">El Event Loop monitorea constantemente: si el Call Stack está <strong>vacío</strong>, toma el primer callback de la cola y lo ejecuta.</div>
+        </div>
+      </div>
+      <div class="quote mt" style="font-size:.82rem">El hilo nunca se bloquea esperando: mientras el entorno procesa un timer o una petición, el Call Stack sigue ejecutando código síncrono. El Event Loop conecta ambos mundos.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     07 · setTimeout
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Web APIs · Función asíncrona</div>
+  <h2 class="stitle">setTimeout: la primera función asíncrona</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><code>setTimeout</code> es una función global que permite ejecutar una función o bloque de código <strong>después de un período de tiempo especificado</strong>.</p>
+      <span class="code-tab">sintaxis</span>
+      <pre><span class="k">let</span> id = <span class="g">setTimeout</span>(funcion [, retraso]);</pre>
+      <div class="grid" style="margin-top:13px">
+        <div class="card"><div class="ct">Argumentos</div><div class="cd">Una función <em>(callback)</em> y un tiempo de espera en <strong>milisegundos</strong>. Si se omite, el retraso es 0.</div></div>
+        <div class="card"><div class="ct">Valor de retorno</div><div class="cd">Devuelve un <code>id</code> numérico que permite cancelar el timer con <code>clearTimeout(id)</code>.</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <span class="code-tab">ejemplo.js</span>
+      <pre><span class="k">function</span> <span class="g">mensaje</span>() {
+  <span class="k">console</span>.<span class="g">log</span>(
+    <span class="v">'Proceso asíncrono ejecutado a las '</span>
+    + (<span class="k">new</span> <span class="o">Date</span>()).<span class="g">toLocaleTimeString</span>()
+  );
+}
+
+<span class="k">console</span>.<span class="g">log</span>(<span class="v">"Inicio a las "</span>
+  + (<span class="k">new</span> <span class="o">Date</span>()).<span class="g">toLocaleTimeString</span>());
+
+<span class="g">setTimeout</span>(mensaje, <span class="m">2000</span>); <span class="c">// delega al entorno</span>
+
+<span class="k">console</span>.<span class="g">log</span>(<span class="v">"Fin a las "</span>
+  + (<span class="k">new</span> <span class="o">Date</span>()).<span class="g">toLocaleTimeString</span>());</pre>
+      <div class="quote mt" style="font-size:.83rem">
+        <strong>Salida:</strong><br>
+        Inicio a las 10:00:00<br>
+        Fin a las 10:00:00 &nbsp;← el hilo no esperó<br>
+        Proceso asíncrono ejecutado a las 10:00:02
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     08 · JS ASINCRONO — panorama
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">JavaScript Asíncrono</div>
+  <h2 class="stitle">Asincronía: ventajas y mecanismos</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">La programación asíncrona permite que el hilo principal <strong>no quede bloqueado</strong> esperando respuestas externas (peticiones HTTP, timers, lectura de archivos), mejorando el rendimiento y la experiencia del usuario.</p>
+      <div class="card" style="margin-bottom:13px">
+        <div class="ct">Situaciones que requieren asincronía</div>
+        <div class="cd">
+          <ul style="margin-left:16px;margin-top:6px;display:flex;flex-direction:column;gap:5px">
+            <li>Solicitudes a APIs (HTTP/fetch)</li>
+            <li>Lectura y escritura de archivos</li>
+            <li>Acceso a bases de datos</li>
+            <li>Temporizadores y animaciones</li>
+            <li>Eventos del usuario (click, teclado)</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" style="border-color:rgba(86,224,255,.25);margin-bottom:13px">
+        <div class="ct accent-cyan">Mecanismos asíncronos en JavaScript</div>
+      </div>
+      <div class="grid">
+        <div class="card" style="border-color:rgba(245,158,11,.25)">
+          <div class="ct accent-amber">Callbacks</div>
+          <div class="cd">Función pasada como argumento. Primer mecanismo histórico.</div>
+        </div>
+        <div class="card" style="border-color:rgba(34,197,94,.25)">
+          <div class="ct accent-green">Promises</div>
+          <div class="cd">Objeto con estado que representa un resultado futuro.</div>
+        </div>
+        <div class="card" style="border-color:rgba(77,163,255,.25)">
+          <div class="ct accent-blue">Async / Await</div>
+          <div class="cd">Sintaxis moderna sobre Promises. Código más legible.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     09 · CALLBACKS
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Mecanismo asíncrono 1 / 3</div>
+  <h2 class="stitle">Callbacks: funciones que se llaman cuando algo termina</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Un <strong>callback</strong> es una función que se pasa como argumento a otra función y se ejecuta una vez que se completa una tarea.</p>
+      <span class="code-tab">callback.js</span>
+      <pre><span class="k">function</span> <span class="g">leerArchivo</span>(callback) {
+  <span class="c">// Simulando lectura de archivo</span>
+  <span class="g">setTimeout</span>(() => {
+    <span class="k">const</span> resultado = <span class="v">'Contenido del archivo'</span>;
+    callback(resultado); <span class="c">// ← realizamos el callback</span>
+  }, <span class="m">1000</span>);
+}
+
+<span class="c">// Pasamos una arrow function como parámetro</span>
+<span class="g">leerArchivo</span>((contenido) => {
+  <span class="k">console</span>.<span class="g">log</span>(contenido);
+});</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:13px">
+        <div class="ct">¿Por qué funciona?</div>
+        <div class="cd">En JS las funciones son <em>ciudadanos de primera clase</em>: se pueden pasar como argumentos, retornar y asignar a variables. El callback es solo una función que la función receptora llama cuando considera oportuno.</div>
+      </div>
+      <div class="card" style="margin-bottom:13px">
+        <div class="ct">✅ Ventajas</div>
+        <div class="cd">Simple y directo. Nativo en JS desde sus orígenes. No requiere sintaxis especial.</div>
+      </div>
+      <div class="card" style="border-color:rgba(239,68,68,.25)">
+        <div class="ct accent-red">⚠ Problema</div>
+        <div class="cd">Al encadenar múltiples operaciones asíncronas, los callbacks se anidan: <strong>Callback Hell</strong>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     10 · CALLBACK HELL
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Mecanismo asíncrono 1 / 3 · Problema</div>
+  <h2 class="stitle">Callback Hell: la Pirámide de la Perdición</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><strong>Callback Hell</strong>: anidamiento profundo y excesivo de funciones callback que resulta en un código difícil de leer, mantener y depurar.</p>
+      <!-- pirámide visual de código en español -->
+      <div class="pyramid">
+        <div class="l0"><span class="g">verificarUsuario</span>(<span class="v">'ana'</span>, <span class="k">function</span>(usuario) {</div>
+        <div class="l1"><span class="g">  obtenerPermisos</span>(usuario, <span class="k">function</span>(permisos) {</div>
+        <div class="l2"><span class="g">    cargarConfiguracion</span>(permisos, <span class="k">function</span>(config) {</div>
+        <div class="l3"><span class="g">      guardarSesion</span>(config, <span class="k">function</span>(ok) {</div>
+        <div class="l4"><span class="g">        redirigir</span>(ok); <span class="lc">← 4 niveles de anidamiento</span></div>
+        <div class="l3">      });</div>
+        <div class="l2">    });</div>
+        <div class="l1">  });</div>
+        <div class="l0">});</div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:13px">
+        <div class="ct">Causas</div>
+        <div class="cd">
+          <ul style="margin-left:16px;margin-top:5px;display:flex;flex-direction:column;gap:5px">
+            <li>Encadenar varias operaciones asíncronas donde cada una depende del resultado de la anterior</li>
+            <li>Manejo de errores en cada nivel de anidamiento por separado</li>
+            <li>Falta de estructuración del código</li>
+          </ul>
+        </div>
+      </div>
+      <div class="card" style="border-color:rgba(86,224,255,.25)">
+        <div class="ct accent-cyan">Solución: Promises</div>
+        <div class="cd">El mismo flujo puede escribirse de forma <strong>lineal</strong> con <code>.then()</code> encadenados. El manejo de error se centraliza en un único <code>.catch()</code>.</div>
+      </div>
+      <div class="quote mt" style="font-size:.82rem">El código que crece hacia la <em>derecha</em> es una señal de alarma: refactorizar a Promises o async/await.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     11 · PROMESAS — concepto y estados
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Mecanismo asíncrono 2 / 3</div>
+  <h2 class="stitle">Promesas: un objeto que representa un resultado futuro</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Una <strong>Promise</strong> es un objeto que representa el resultado eventual de una operación asíncrona. Permite organizar callbacks de manera más estructurada y legible, facilitando el manejo de errores y el control del flujo.</p>
+
+      <!-- diagrama de estados SVG -->
+      <svg viewBox="0 0 300 130" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:300px;margin-top:10px">
+        <!-- Pending -->
+        <ellipse cx="150" cy="28" rx="55" ry="20" fill="rgba(245,158,11,.12)" stroke="#f59e0b" stroke-width="1.3"/>
+        <text x="150" y="33" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700" font-family="monospace">Pending</text>
+        <!-- flecha → Fulfilled -->
+        <line x1="110" y1="48" x2="70" y2="88" stroke="#22c55e" stroke-width="1.2" marker-end="url(#arr-p1)"/>
+        <!-- flecha → Rejected -->
+        <line x1="190" y1="48" x2="230" y2="88" stroke="#ef4444" stroke-width="1.2" marker-end="url(#arr-p2)"/>
+        <!-- Settled contenedor -->
+        <ellipse cx="150" cy="115" rx="135" ry="16" fill="rgba(77,163,255,.06)" stroke="#4da3ff" stroke-width="1" stroke-dasharray="5,3"/>
+        <text x="150" y="120" text-anchor="middle" fill="#4da3ff" font-size="9.5" font-family="monospace">Settled</text>
+        <!-- Fulfilled -->
+        <ellipse cx="68" cy="100" rx="55" ry="20" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1.3"/>
+        <text x="68" y="105" text-anchor="middle" fill="#22c55e" font-size="11" font-weight="700" font-family="monospace">Fulfilled</text>
+        <!-- Rejected -->
+        <ellipse cx="232" cy="100" rx="55" ry="20" fill="rgba(239,68,68,.12)" stroke="#ef4444" stroke-width="1.3"/>
+        <text x="232" y="105" text-anchor="middle" fill="#ef4444" font-size="11" font-weight="700" font-family="monospace">Rejected</text>
+        <defs>
+          <marker id="arr-p1" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><polygon points="0,0 5,3 0,6" fill="#22c55e"/></marker>
+          <marker id="arr-p2" markerWidth="7" markerHeight="7" refX="5" refY="3" orient="auto"><polygon points="0,0 5,3 0,6" fill="#ef4444"/></marker>
+        </defs>
+      </svg>
+    </div>
+    <div class="col">
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge-inline badge-pending">Pending</span><span class="small">La operación aún no finalizó</span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge-inline badge-fulfill">Fulfilled</span><span class="small">Resolvió con éxito → <code>.then()</code></span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge-inline badge-reject">Rejected</span><span class="small">Falló → <code>.catch()</code></span></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="badge-inline badge-settled">Settled</span><span class="small">Ya resuelta o rechazada (irreversible)</span></div>
+      </div>
+      <span class="code-tab mt" style="display:block;margin-top:14px">ejemplo</span>
+      <pre><span class="k">function</span> <span class="g">leerArchivo</span>() {
+  <span class="k">return new</span> <span class="o">Promise</span>((resolve, reject) => {
+    <span class="g">setTimeout</span>(() => {
+      <span class="k">const</span> resultado = <span class="v">'Contenido'</span>;
+      <span class="g">resolve</span>(resultado); <span class="c">// → Fulfilled</span>
+    }, <span class="m">1000</span>);
+  });
+}
+
+<span class="g">leerArchivo</span>()
+  .<span class="g">then</span>(cont  => <span class="k">console</span>.<span class="g">log</span>(cont))
+  .<span class="g">catch</span>(err   => <span class="k">console</span>.<span class="g">error</span>(err));</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     12 · fetch + HTTP
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Mecanismo asíncrono 2 / 3 · HTTP</div>
+  <h2 class="stitle">Consumir datos de un servidor: fetch y HTTP GET</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead"><strong>fetch</strong> es la API moderna de JS para realizar solicitudes HTTP basada en Promises. Reemplaza a <code>XMLHttpRequest</code>.</p>
+      <div class="grid" style="margin-bottom:13px">
+        <div class="card"><div class="ct">HTTP GET</div><div class="cd">Solicita datos de un recurso. Seguro e idempotente: no modifica el estado del servidor. Los parámetros van en la URL.</div></div>
+        <div class="card"><div class="ct">⚠ fetch y errores HTTP</div><div class="cd"><code>fetch</code> <strong>no lanza error</strong> en respuestas 4xx o 5xx. Solo falla en errores de red. Hay que verificar <code>res.ok</code> manualmente.</div></div>
+      </div>
+      <span class="code-tab">fetch-pokemon.js</span>
+      <pre><span class="k">let</span> pokemones = <span class="g">fetch</span>(
+  <span class="v">"https://pokeapi.co/api/v2/pokemon/1"</span>
+);
+
+pokemones
+  .<span class="g">then</span>(res => {
+    <span class="k">if</span> (res.ok) <span class="k">return</span> res.<span class="g">json</span>();
+    <span class="k">else throw new</span> <span class="o">Error</span>(<span class="v">`HTTP ${res.status}`</span>);
+  })
+  .<span class="g">then</span>(data  => <span class="k">console</span>.<span class="g">log</span>(data.name))
+  .<span class="g">catch</span>(err   => <span class="k">console</span>.<span class="g">log</span>(<span class="v">`Error: ${err}`</span>));</pre>
+    </div>
+    <div class="col">
+      <p class="lead" style="margin-bottom:13px">Llamadas encadenadas: el resultado de cada <code>.then()</code> alimenta al siguiente, sin pirámides.</p>
+      <span class="code-tab">fetch-encadenado.js</span>
+      <pre><span class="k">function</span> <span class="g">obtener_pokemon</span>(id) {
+  <span class="k">let</span> url = <span class="v">"https://pokeapi.co/api/v2/pokemon/"</span> + id;
+  <span class="k">return</span> <span class="g">fetch</span>(url).<span class="g">then</span>(res => res.<span class="g">json</span>());
+}
+
+<span class="g">obtener_pokemon</span>(<span class="m">1</span>).<span class="g">then</span>(data => {
+  <span class="k">console</span>.<span class="g">log</span>(data.name);
+  <span class="k">return</span> <span class="g">obtener_pokemon</span>(<span class="m">2</span>); <span class="c">// encadenado</span>
+}).<span class="g">then</span>(data => {
+  <span class="k">console</span>.<span class="g">log</span>(data.name);
+  <span class="k">return</span> <span class="g">obtener_pokemon</span>(<span class="m">3</span>);
+}).<span class="g">then</span>(data => {
+  <span class="k">console</span>.<span class="g">log</span>(data.name);
+});</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     13 · ASYNC / AWAIT
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Mecanismo asíncrono 3 / 3</div>
+  <h2 class="stitle">Async / Await: código asíncrono que se lee como síncrono</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="grid" style="margin-bottom:13px">
+        <div class="card" style="border-color:rgba(77,163,255,.3)">
+          <div class="ct"><code>async</code></div>
+          <div class="cd">Palabra clave que declara una función asíncrona. Indica que la función <strong>siempre devuelve una Promise</strong>. Habilita el uso de <code>await</code> dentro de ella.</div>
+        </div>
+        <div class="card" style="border-color:rgba(86,224,255,.3)">
+          <div class="ct"><code>await</code></div>
+          <div class="cd">Pausa la ejecución de la función <code>async</code> hasta que la Promise resuelva. Vuelve el código asíncrono <strong>legible como síncrono</strong>. Solo puede usarse dentro de funciones <code>async</code>.</div>
+        </div>
+      </div>
+      <div class="quote" style="font-size:.82rem"><code>await</code> <strong>no bloquea el hilo principal</strong>: solo pausa la función <code>async</code> actual. El Event Loop sigue atendiendo otras tareas.</div>
+    </div>
+    <div class="col">
+      <span class="code-tab">async-await.js</span>
+      <pre><span class="k">async function</span> <span class="g">fetchData</span>(url) {
+  <span class="k">try</span> {
+    <span class="k">const</span> response = <span class="k">await</span> <span class="g">fetch</span>(url);
+
+    <span class="k">if</span> (!response.ok) {
+      <span class="k">throw new</span> <span class="o">Error</span>(
+        <span class="v">`Error: ${response.status}`</span>
+      );
+    }
+
+    <span class="k">const</span> data = <span class="k">await</span> response.<span class="g">json</span>();
+    <span class="k">console</span>.<span class="g">log</span>(<span class="v">'Datos recibidos:'</span>, data);
+
+  } <span class="k">catch</span> (error) {
+    <span class="k">console</span>.<span class="g">error</span>(<span class="v">'Error:'</span>, error);
+  }
+}
+
+<span class="g">fetchData</span>(<span class="v">'https://pokeapi.co/api/v2/pokemon/'</span>);</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     14 · COMPARATIVA
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Síntesis</div>
+  <h2 class="stitle">Callbacks · Promises · Async/Await: ¿cuál usar?</h2>
+  <table class="table">
+    <thead>
+      <tr><th>Mecanismo</th><th>Sintaxis clave</th><th>Manejo de errores</th><th>Legibilidad</th><th>Cuándo usarlo</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><span class="badge-inline badge-pending" style="font-size:11px">Callback</span></td>
+        <td><code>fn(datos, cb)</code></td>
+        <td>Manual en cada nivel</td>
+        <td class="accent-amber">Baja en cadenas</td>
+        <td>APIs de Node antiguas, timers simples</td>
+      </tr>
+      <tr>
+        <td><span class="badge-inline badge-fulfill" style="font-size:11px">Promise</span></td>
+        <td><code>.then().catch()</code></td>
+        <td>Un solo <code>.catch()</code></td>
+        <td class="accent-blue">Media-alta</td>
+        <td>Encadenar ops, <code>Promise.all()</code></td>
+      </tr>
+      <tr>
+        <td><span class="badge-inline badge-settled" style="font-size:11px">Async/Await</span></td>
+        <td><code>await fn()</code></td>
+        <td><code>try / catch</code></td>
+        <td class="accent-green">Alta — parece síncrono</td>
+        <td>Todo código nuevo, preferida siempre</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="quote mt"><strong>Async/Await es azúcar sintáctica sobre Promises.</strong> Internamente son lo mismo. Conocer los tres es esencial para leer y mantener código existente. Para código nuevo: siempre async/await.</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     15 · QUE ES EL DOM
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">DOM</div>
+  <h2 class="stitle">¿Qué es el DOM?</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Las siglas <strong>DOM</strong> significan <em>Document Object Model</em>: la estructura del documento HTML representada como un árbol de objetos que JavaScript puede leer y modificar.</p>
+      <ul class="list" style="margin-bottom:14px">
+        <li>HTML/CSS solo permiten páginas <strong>estáticas</strong></li>
+        <li>Con JavaScript + DOM se crean páginas <strong>dinámicas</strong></li>
+        <li>El DOM es una <strong>API de programación</strong> estándar para documentos HTML</li>
+        <li>Los programas pueden acceder y modificar el <strong>contenido, estructura y estilo</strong> en tiempo real</li>
+        <li>Las tareas se pueden automatizar en respuesta a <strong>acciones del usuario</strong></li>
+      </ul>
+      <div class="card" style="border-color:rgba(86,224,255,.2)">
+        <div class="ct"><code>HTMLElement</code> y <code>Node</code></div>
+        <div class="cd">Cada etiqueta tiene un tipo específico: <code>HTMLDivElement</code>, <code>HTMLImageElement</code>, etc. Todos heredan de <code>HTMLElement</code> → <code>Node</code>.</div>
+      </div>
+    </div>
+    <div class="col">
+      <!-- árbol DOM SVG -->
+      <svg viewBox="0 0 300 220" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:300px">
+        <rect x="0" y="0" width="300" height="220" rx="12" fill="rgba(16,26,43,.5)" stroke="rgba(255,255,255,.06)" stroke-width="1"/>
+        <!-- html -->
+        <rect x="110" y="10" width="80" height="26" rx="6" fill="rgba(77,163,255,.2)" stroke="#4da3ff" stroke-width="1"/>
+        <text x="150" y="27" text-anchor="middle" fill="#93c5fd" font-size="11" font-family="monospace">&lt;html&gt;</text>
+        <!-- head -->
+        <rect x="30" y="60" width="80" height="26" rx="6" fill="rgba(86,224,255,.15)" stroke="#56e0ff" stroke-width="1"/>
+        <text x="70" y="77" text-anchor="middle" fill="#56e0ff" font-size="11" font-family="monospace">&lt;head&gt;</text>
+        <!-- body -->
+        <rect x="190" y="60" width="80" height="26" rx="6" fill="rgba(86,224,255,.15)" stroke="#56e0ff" stroke-width="1"/>
+        <text x="230" y="77" text-anchor="middle" fill="#56e0ff" font-size="11" font-family="monospace">&lt;body&gt;</text>
+        <!-- title -->
+        <rect x="10" y="115" width="70" height="24" rx="5" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1"/>
+        <text x="45" y="131" text-anchor="middle" fill="#86efac" font-size="10" font-family="monospace">&lt;title&gt;</text>
+        <!-- div -->
+        <rect x="165" y="115" width="55" height="24" rx="5" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1"/>
+        <text x="192" y="131" text-anchor="middle" fill="#86efac" font-size="10" font-family="monospace">&lt;div&gt;</text>
+        <!-- p -->
+        <rect x="228" y="115" width="55" height="24" rx="5" fill="rgba(34,197,94,.12)" stroke="#22c55e" stroke-width="1"/>
+        <text x="255" y="131" text-anchor="middle" fill="#86efac" font-size="10" font-family="monospace">&lt;p&gt;</text>
+        <!-- p bajo div -->
+        <rect x="165" y="165" width="55" height="24" rx="5" fill="rgba(245,158,11,.12)" stroke="#f59e0b" stroke-width="1"/>
+        <text x="192" y="181" text-anchor="middle" fill="#fde68a" font-size="10" font-family="monospace">&lt;p&gt;</text>
+        <!-- p bajo div 2 -->
+        <rect x="228" y="165" width="55" height="24" rx="5" fill="rgba(245,158,11,.12)" stroke="#f59e0b" stroke-width="1"/>
+        <text x="255" y="181" text-anchor="middle" fill="#fde68a" font-size="10" font-family="monospace">&lt;p&gt;</text>
+        <!-- líneas de árbol -->
+        <line x1="150" y1="36" x2="70"  y2="60" stroke="#334155" stroke-width="1"/>
+        <line x1="150" y1="36" x2="230" y2="60" stroke="#334155" stroke-width="1"/>
+        <line x1="70"  y1="86" x2="45"  y2="115" stroke="#334155" stroke-width="1"/>
+        <line x1="230" y1="86" x2="192" y2="115" stroke="#334155" stroke-width="1"/>
+        <line x1="230" y1="86" x2="255" y2="115" stroke="#334155" stroke-width="1"/>
+        <line x1="192" y1="139" x2="192" y2="165" stroke="#334155" stroke-width="1"/>
+        <line x1="255" y1="139" x2="255" y2="165" stroke="#334155" stroke-width="1"/>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     16 · SELECCION Y MANIPULACION
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">DOM · El objeto document</div>
+  <h2 class="stitle">Acceder y manipular elementos del DOM</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">En JavaScript se accede al DOM a través del objeto <code>document</code>, que representa la página completa.</p>
+      <span class="code-tab">manipulacion.js</span>
+      <pre><span class="c">// ── Seleccionar ─────────────────────────────</span>
+<span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">"Idiomas"</span>)
+<span class="k">document</span>.<span class="g">querySelector</span>(<span class="v">".tarjeta"</span>)
+<span class="k">document</span>.<span class="g">querySelectorAll</span>(<span class="v">"p"</span>)
+
+<span class="c">// ── Leer / escribir ──────────────────────────</span>
+<span class="k">const</span> el = <span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">"titulo"</span>);
+el.<span class="s">textContent</span> = <span class="v">"Nuevo título"</span>;
+el.<span class="s">style</span>.color = <span class="v">"#56e0ff"</span>;
+
+<span class="c">// Equivalente a: Objeto.propiedad = valor;</span>
+
+<span class="c">// ── Crear e insertar nodos ───────────────────</span>
+<span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">"Idiomas"</span>)
+  .innerHTML += <span class="v">"&lt;li&gt;Portugués&lt;/li&gt;"</span>;
+
+<span class="k">const</span> li = <span class="k">document</span>.<span class="g">createElement</span>(<span class="v">"li"</span>);
+li.<span class="s">textContent</span> = <span class="v">"Japonés"</span>;
+<span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">"Idiomas"</span>)
+  .<span class="g">appendChild</span>(li);</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct"><code>getElementById</code></div><div class="cd">Selecciona por atributo <code>id</code>. Devuelve un único elemento o <code>null</code>.</div></div>
+        <div class="card"><div class="ct"><code>querySelector</code></div><div class="cd">Acepta cualquier selector CSS. Devuelve el <em>primero</em> que coincide.</div></div>
+        <div class="card"><div class="ct"><code>innerHTML</code> vs <code>textContent</code></div><div class="cd"><code>innerHTML</code> interpreta HTML. <code>textContent</code> trata todo como texto plano (más seguro con datos del usuario).</div></div>
+        <div class="card"><div class="ct"><code>createElement</code> + <code>appendChild</code></div><div class="cd">Crear un nodo nuevo e insertarlo en el árbol. Más seguro que concatenar <code>innerHTML</code>.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     17 · EVENTOS
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">DOM · Eventos</div>
+  <h2 class="stitle">Eventos: reaccionar a las acciones del usuario</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Los <strong>eventos</strong> representan la interacción del usuario con la computadora. Cuando ocurren, los <em>event handlers</em> responden.</p>
+      <span class="code-tab">eventos.js</span>
+      <pre><span class="c">// Forma 1: atributo HTML (no recomendada)</span>
+<span class="c">// &lt;div onClick="miFuncion('bar')"&gt;...&lt;/div&gt;</span>
+
+<span class="c">// Forma 2: propiedad del elemento</span>
+<span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">"midiv"</span>)
+  .onclick = hazAlgo;
+
+<span class="c">// Forma 3: addEventListener (recomendada)</span>
+<span class="c">// objeto.addEventListener(evento, funcion, momento)</span>
+<span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">"midiv"</span>)
+  .<span class="g">addEventListener</span>(<span class="v">"click"</span>, hazAlgo, <span class="k">false</span>);
+
+<span class="c">// false = burbujeo (fase más común)</span>
+<span class="c">// true  = captura</span></pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct">Propagación del evento</div><div class="cd">
+          Un evento nace en el elemento y se propaga:<br>
+          <code style="font-size:.78rem;display:block;margin-top:6px;color:var(--cyan)">
+            Ventana → Document → HTML → BODY → DIV → DESTINO
+          </code>
+        </div></div>
+        <div class="card"><div class="ct">Fases</div><div class="cd">
+          <strong>Captura</strong>: el evento viaja hacia el destino.<br>
+          <strong>Blanco</strong>: llega al elemento objetivo.<br>
+          <strong>Burbujeo</strong>: el evento "regresa" hacia arriba.
+        </div></div>
+        <div class="card"><div class="ct"><code>addEventListener</code></div><div class="cd">Permite registrar múltiples listeners en el mismo elemento sin sobrescribir los anteriores. Tercer argumento indica la fase.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     18 · DOM + FETCH + TABLA (caso práctico)
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">DOM · Caso práctico integrador</div>
+  <h2 class="stitle">Cargar datos de una API y renderizarlos en una tabla</h2>
+  <div class="two-col">
+    <div class="col" style="flex:1.15">
+      <span class="code-tab">tabla-api.js</span>
+      <pre><span class="k">async function</span> <span class="g">cargarPokemones</span>() {
+  <span class="k">const</span> tbody = <span class="k">document</span>.<span class="g">getElementById</span>(<span class="v">'tbody'</span>);
+
+  <span class="c">// 1. Feedback inmediato al usuario</span>
+  tbody.innerHTML =
+    <span class="v">'&lt;tr&gt;&lt;td colspan="3"&gt;Cargando...&lt;/td&gt;&lt;/tr&gt;'</span>;
+
+  <span class="k">try</span> {
+    <span class="c">// 2. Fetch + await → JSON</span>
+    <span class="k">const</span> res  = <span class="k">await</span> <span class="g">fetch</span>(
+      <span class="v">'https://pokeapi.co/api/v2/pokemon?limit=10'</span>
+    );
+    <span class="k">const</span> data = <span class="k">await</span> res.<span class="g">json</span>();
+
+    <span class="c">// 3. Limpiar y renderizar filas</span>
+    tbody.innerHTML = <span class="v">''</span>;
+    data.results.<span class="g">forEach</span>((p, i) => {
+      <span class="k">const</span> tr = <span class="k">document</span>.<span class="g">createElement</span>(<span class="v">'tr'</span>);
+      tr.innerHTML = <span class="v">`&lt;td&gt;${i+1}&lt;/td&gt;
+        &lt;td&gt;${p.name}&lt;/td&gt;&lt;td&gt;${p.url}&lt;/td&gt;`</span>;
+      tbody.<span class="g">appendChild</span>(tr);
+    });
+
+  } <span class="k">catch</span> (err) {
+    <span class="c">// 4. Siempre mostrar error en la UI</span>
+    tbody.innerHTML =
+      <span class="v">`&lt;tr&gt;&lt;td&gt;Error: ${err}&lt;/td&gt;&lt;/tr&gt;`</span>;
+  }
+}
+
+<span class="g">cargarPokemones</span>();</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card" style="border-color:rgba(86,224,255,.25)">
+          <div class="ct accent-cyan">Patrón completo</div>
+          <div class="cd">fetch → json → forEach → createElement → appendChild. Es la base de toda tabla dinámica que consuma una API.</div>
+        </div>
+        <div class="card"><div class="ct">Feedback de carga</div><div class="cd">Siempre mostrar estado "Cargando..." antes del fetch y limpiarlo al obtener datos. Mejora la experiencia del usuario.</div></div>
+        <div class="card"><div class="ct">Manejo de errores en la UI</div><div class="cd">El <code>catch</code> debe mostrar el error en el DOM, no solo en consola. El usuario tiene que saber qué pasó.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     19 · SPA — solo teoría
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">SPA</div>
+  <h2 class="stitle">Single Page Application (SPA)</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Una <strong>SPA</strong> es una aplicación web que carga el HTML una sola vez. Toda la navegación ocurre <strong>intercambiando contenido dinámicamente</strong> en el DOM mediante JavaScript, sin recargar la página.</p>
+      <div class="grid">
+        <div class="card"><div class="ct">Varias vistas, no varias páginas</div><div class="cd">A ojos del usuario hay múltiples "páginas" que cargan muy rápido, pero en realidad son <strong>vistas</strong> dentro de la misma página. El navegador nunca hace una nueva petición al servidor de HTML completo.</div></div>
+        <div class="card"><div class="ct">Contenido dinámico con AJAX</div><div class="cd">La SPA puede cargar contenido adicional mediante <strong>peticiones asíncronas</strong> sin recargar la página. Solo viajan <em>datos</em> (generalmente JSON), no HTML completo.</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card" style="border-color:rgba(245,158,11,.25)">
+          <div class="ct accent-amber">Rutas con Hash URL</div>
+          <div class="cd">El <strong>hash</strong> de la URL (<code>#</code>) no se envía al servidor. JS puede leerlo y reaccionar al evento <code>hashchange</code> para cambiar la vista sin recargar. El historial del navegador funciona correctamente.</div>
+        </div>
+        <div class="card">
+          <div class="ct">¿En qué lenguaje se hacen?</div>
+          <div class="cd">Siempre en <strong>JavaScript</strong>: es el único lenguaje que ejecuta el navegador. El backend es <strong>totalmente independiente</strong>; solo expone una API (generalmente REST/JSON).</div>
+        </div>
+        <div class="card">
+          <div class="ct">Frameworks y librerías SPA</div>
+          <div class="cd"><strong>React</strong>, Vue, Angular, Ember, Polymer — automatizan la gestión del DOM y las rutas. La próxima unidad de la asignatura aborda <strong>React</strong>.</div>
+        </div>
+        <div class="card" style="border-color:rgba(239,68,68,.2)">
+          <div class="ct accent-red">Consideración: SEO</div>
+          <div class="cd">El HTML de una SPA suele estar vacío para los rastreadores de buscadores. Se mitiga con <strong>SSR</strong> (Server Side Rendering) o <strong>SSG</strong> (Static Site Generators).</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     20 · REPASO
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Repaso</div>
+  <h2 class="stitle">Preguntas para pensar</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="ct">¿Por qué JS puede ser asíncrono si tiene un solo hilo?</div>
+      <div class="cd">El entorno (navegador o Node.js) ejecuta operaciones como timers, peticiones HTTP o lectura de archivos fuera del hilo de JS. El <strong>Event Loop</strong> devuelve los resultados al hilo cuando este está disponible.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Qué hace <code>setTimeout</code> con el Event Loop?</div>
+      <div class="cd">Delega el timer al entorno. Cuando expira, el callback se pone en la Task Queue. El Event Loop lo mueve al Call Stack solo cuando el stack está vacío.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Cuál es la diferencia entre un callback y una Promise?</div>
+      <div class="cd">El callback es solo una función que se pasa. La Promise es un objeto con estado que permite encadenar con <code>.then()</code> y centralizar errores con <code>.catch()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Qué hace <code>await</code> realmente?</div>
+      <div class="cd">Pausa la función <code>async</code> hasta que la Promise resuelva, sin bloquear el hilo principal. Es azúcar sintáctica sobre <code>.then()</code>.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Para qué sirve el hash en una URL de SPA?</div>
+      <div class="cd">Para cambiar la "ruta" visible sin recargar la página. JS escucha el evento <code>hashchange</code> y muestra la vista correspondiente manipulando el DOM.</div>
+    </div>
+    <div class="card">
+      <div class="ct">¿Por qué hay que verificar <code>res.ok</code> después de un <code>fetch</code>?</div>
+      <div class="cd">Porque <code>fetch</code> no lanza error automáticamente ante respuestas 4xx o 5xx. Solo falla con errores de red. La verificación es manual y obligatoria.</div>
+    </div>
+  </div>
+  <div class="footer-note">DDS · JavaScript Asíncrono, DOM y SPA</div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════════════
+     21 · CIERRE
+════════════════════════════════════════════════════════════════ -->
+<section class="slide">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">Qué se llevan hoy</h2>
+  <ul class="list">
+    <li>JS es <strong>single-threaded</strong>: el <strong>Event Loop</strong> y las Web APIs del entorno hacen posible la asincronía delegando timers, peticiones y lecturas de archivos fuera del hilo principal.</li>
+    <li><code>setTimeout</code> delega el timer al entorno; el callback vuelve al stack solo cuando está vacío.</li>
+    <li>Los <strong>callbacks</strong> son el primer paso asíncrono, pero el Callback Hell los hace impracticables en cadenas largas.</li>
+    <li>Las <strong>Promises</strong> organizan el flujo de forma lineal con <code>.then()</code> y centralizan el error en <code>.catch()</code>.</li>
+    <li><strong>Async/Await</strong> es la sintaxis moderna y más legible; internamente sigue siendo Promises.</li>
+    <li>El <strong>DOM</strong> es la API que permite leer y modificar el HTML desde JS: seleccionar, crear, modificar, eliminar y escuchar eventos.</li>
+    <li>El patrón <em>fetch → json → forEach → DOM</em> es la base de toda tabla o lista que consume una API.</li>
+    <li>Una <strong>SPA</strong> intercambia contenido en el DOM sin recargar, usando el hash de la URL como sistema de rutas.</li>
+  </ul>
+  <div class="footer-note">Recursos: MDN Web Docs — Promises, Fetch API, Using the DOM · rickandmortyapi.com · pokeapi.co</div>
+</section>
+
+</div><!-- /deck -->
+
+<div id="nav">
+  <button id="prev">◀</button>
+  <div id="num">1 / 21</div>
+  <button id="next">▶</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let i = 0;
+const num      = document.getElementById('num');
+const progress = document.getElementById('progress');
+
+function show(n) {
+  slides.forEach((s, idx) => {
+    s.classList.remove('active', 'out');
+    if (idx < n) s.classList.add('out');
+    if (idx === n) s.classList.add('active');
+  });
+  i = n;
+  num.textContent   = `${i + 1} / ${slides.length}`;
+  progress.style.width = `${((i + 1) / slides.length) * 100}%`;
+}
+
+document.getElementById('prev').onclick = () => show((i - 1 + slides.length) % slides.length);
+document.getElementById('next').onclick = () => show((i + 1) % slides.length);
+window.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === ' ') show((i + 1) % slides.length);
+  if (e.key === 'ArrowLeft')                   show((i - 1 + slides.length) % slides.length);
+});
+</script>
+</body>
+</html>

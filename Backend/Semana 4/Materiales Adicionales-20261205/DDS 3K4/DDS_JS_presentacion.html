@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DDS — JavaScript: Funciones, Arrays y Objetos</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --orange:#fb923c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--amber),var(--orange));width:0;z-index:999;transition:width .3s ease}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute;inset:0;padding:46px 62px 74px;
+  display:flex;flex-direction:column;justify-content:center;
+  opacity:0;pointer-events:none;transform:translateX(50px);
+  transition:opacity .4s ease,transform .4s ease;
+}
+.slide.active{opacity:1;pointer-events:auto;transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%,rgba(251,146,60,.18),transparent 22%),
+    radial-gradient(circle at 80% 35%,rgba(245,158,11,.12),transparent 25%),
+    linear-gradient(180deg,#08101d 0%,#0b1321 100%);
+}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:32px 32px;opacity:.38}
+.cover .h1{
+  position:relative;font-size:clamp(2.4rem,6vw,4.2rem);line-height:1.05;
+  font-weight:900;margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#fde68a 48%,#fb923c 100%);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.badge{position:relative;display:inline-block;margin-bottom:24px;font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);border:1px solid rgba(245,158,11,.3);padding:5px 14px;border-radius:999px}
+.cover p{position:relative;color:var(--muted);font-size:1.06rem}
+.cover .meta{position:relative;margin-top:26px;color:var(--muted);font-family:var(--mono);font-size:11px}
+.eyebrow{font-family:var(--mono);color:var(--amber);text-transform:uppercase;letter-spacing:2px;font-size:11px;margin-bottom:10px}
+h2.stitle{font-size:2.1rem;line-height:1.14;margin-bottom:22px;font-weight:850}
+h2.stitle::after{content:"";display:block;width:54px;height:3px;margin-top:12px;border-radius:2px;background:linear-gradient(90deg,var(--amber),var(--orange))}
+p.lead{font-size:1rem;color:var(--muted);line-height:1.6;max-width:1000px;margin-bottom:18px}
+.grid{display:grid;gap:14px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;}
+.card .ct{font-weight:800;margin-bottom:8px;font-size:1rem}
+.card .cd{font-size:.87rem;color:var(--muted);line-height:1.55}
+.icon{font-size:1.45rem;margin-bottom:8px}
+.two-col{display:flex;gap:24px;align-items:stretch;width:100%}
+.col{flex:1;min-width:0}
+.code-tab{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surf2);border:1px solid var(--line);border-bottom:none;padding:6px 12px;border-radius:10px 10px 0 0}
+pre{width:100%;background:#0b1120;border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:18px;color:#dbeafe;overflow:auto;font-family:var(--mono);font-size:.82rem;line-height:1.65;}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#6b7a8f;font-style:italic}.g{color:#86efac}.m{color:#f9a8d4}.o{color:#fb923c}
+.list{display:flex;flex-direction:column;gap:10px;font-size:.95rem;color:var(--txt)}
+.list li{margin-left:20px;line-height:1.5}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare .box{border-radius:16px;padding:18px;border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:.86rem}
+.table th{font-family:var(--mono);text-transform:uppercase;color:var(--muted);font-size:10px;text-align:left;padding:0 12px 4px}
+.table td{background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 12px}
+.table td:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.table td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.table code{font-family:var(--mono);color:var(--amber);font-size:.82rem}
+.quote{padding:16px;border-left:4px solid var(--amber);background:rgba(245,158,11,.07);border-radius:0 14px 14px 0;color:#fef3c7;line-height:1.6;font-size:.93rem}
+.footer-note{margin-top:14px;color:var(--muted);font-size:.78rem}
+#nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(9,15,28,.92);border:1px solid rgba(245,158,11,.18);border-radius:999px;padding:9px 18px;z-index:1000;}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--amber)}
+#num{font-family:var(--mono);color:var(--muted);min-width:48px;text-align:center;font-size:11px}
+.small{font-size:.82rem;color:var(--muted)}
+.accent-blue{color:var(--blue)}.accent-cyan{color:var(--cyan)}.accent-green{color:var(--green)}.accent-amber{color:var(--amber)}.accent-violet{color:var(--violet)}.accent-orange{color:var(--orange)}.accent-red{color:var(--red)}
+.tag-yes{color:var(--green);font-size:.85rem;font-weight:700}
+.tag-no{color:var(--red);font-size:.85rem;font-weight:700}
+.chip{display:inline-block;font-family:var(--mono);font-size:.75rem;padding:3px 9px;border-radius:6px;margin-right:6px;margin-bottom:4px}
+.chip-blue{background:rgba(77,163,255,.15);color:var(--blue);border:1px solid rgba(77,163,255,.25)}
+.chip-amber{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.25)}
+.chip-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+.chip-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+@media(max-width:1100px){
+  .g4,.g3,.g2,.compare{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  h2.stitle{font-size:1.75rem}
+  .slide{padding:34px 28px 80px}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- 1. COVER -->
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">JavaScript ES6<br>Funciones, Arrays<br>&amp; Objetos</div>
+  <p>Modularización, estructuras de datos y primeros pasos con POO en JS</p>
+  <div class="meta">DDS · Cátedra Desarrollo de Software · Material basado en Apuntes 06 y 07</div>
+</section>
+
+<!-- 2. AGENDA -->
+<section class="slide">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta de la clase</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">🔤</div><div class="ct">1. Variables y Tipos</div><div class="cd">Repaso activo: <code>let</code>, <code>const</code>, tipado dinámico, <code>typeof</code> y conversiones.</div></div>
+    <div class="card"><div class="icon">🔁</div><div class="ct">2. Estructuras de Control</div><div class="cd"><code>if/switch</code>, <code>for/while/do-while</code>, operador ternario y valores falsy.</div></div>
+    <div class="card"><div class="icon">🧩</div><div class="ct">3. Funciones</div><div class="cd">Declaradas, expresión, anónimas, flecha (arrow), IIFE y cuándo usar cada una.</div></div>
+    <div class="card"><div class="icon">📦</div><div class="ct">4. Arrays</div><div class="cd">Creación, iteración clásica vs funcional: <code>forEach</code>, <code>map</code>, <code>filter</code>, <code>reduce</code>.</div></div>
+    <div class="card"><div class="icon">🏗️</div><div class="ct">5. Objetos y Clases</div><div class="cd">Notación literal, constructores, clases ES6, <code>prototype</code> y código limpio.</div></div>
+    <div class="card"><div class="icon">🌐</div><div class="ct">6. JS en el Browser</div><div class="cd">Cómo conectar lo aprendido con HTML: inline, bloque <code>&lt;script&gt;</code> y archivo externo.</div></div>
+  </div>
+</section>
+
+<!-- 3. OBJETIVO -->
+<section class="slide">
+  <div class="eyebrow">Objetivo</div>
+  <h2 class="stitle">No memorizamos: aprendemos a leer, entender y mejorar código</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">Antes se esperaba</div>
+      <ul class="list" style="margin-top:10px">
+        <li>Memorizar toda la sintaxis de memoria.</li>
+        <li>Escribir código perfecto sin ayuda.</li>
+        <li>Resolver problemas en soledad.</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">Ahora el valor está en</div>
+      <ul class="list" style="margin-top:10px">
+        <li>Entender código que no escribimos.</li>
+        <li>Detectar errores y proponer mejoras.</li>
+        <li>Iterar con IA como copiloto.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">El criterio para decidir si una solución es correcta, eficiente y mantenible: eso es lo que diferencia a un desarrollador.</div>
+</section>
+
+<!-- 4. VARIABLES -->
+<section class="slide">
+  <div class="eyebrow">Variables</div>
+  <h2 class="stitle">Tres formas de declarar: <code>let</code>, <code>const</code> y el legado <code>var</code></h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">variables.js</span>
+      <pre><span class="c">// let → mutable, scope de bloque</span>
+<span class="k">let</span> edad = <span class="v">22</span>;
+edad = <span class="v">23</span>;             <span class="c">// ✓ OK</span>
+
+<span class="c">// const → inmutable, debe inicializarse</span>
+<span class="k">const</span> PI = <span class="v">3.14159</span>;
+<span class="c">// PI = 3; → Error!</span>
+
+<span class="c">// Tipado dinámico: el tipo lo asigna el motor</span>
+<span class="k">let</span> x = <span class="v">42</span>;           <span class="c">// number</span>
+x = <span class="v">"hola"</span>;          <span class="c">// ahora string</span>
+console.<span class="g">log</span>(<span class="k">typeof</span> x); <span class="c">// "string"</span>
+
+<span class="c">// Variables no inicializadas → undefined</span>
+<span class="k">let</span> z;
+console.<span class="g">log</span>(z);       <span class="c">// undefined</span>
+console.<span class="g">log</span>(z + <span class="v">1</span>);   <span class="c">// NaN</span></pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card">
+          <div class="ct">Tipado dinámico</div>
+          <div class="cd">No declaramos tipos: el motor JS los infiere en tiempo de ejecución. Una variable puede cambiar de tipo (aunque rara vez es buena idea).</div>
+        </div>
+        <div class="card">
+          <div class="ct">Buenas prácticas de nombres</div>
+          <div class="cd">Usar <strong>camelCase</strong>: <code>estadoCivil</code>, <code>fechaDeAlta</code>. Constantes globales en UPPER_CASE. Evitar nombres genéricos: <code>data</code>, <code>val</code>, <code>obj</code>.</div>
+        </div>
+        <div class="card">
+          <div class="ct accent-amber">⚠ <code>var</code> tiene alcance de función</div>
+          <div class="cd">Evitarlo en código nuevo. Sus diferencias con <code>let</code> (hoisting, scope) son fuente histórica de bugs.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 6. TIPOS DE DATOS -->
+<section class="slide">
+  <div class="eyebrow">Tipos de datos</div>
+  <h2 class="stitle">7 primitivos + Object: el mapa completo de tipos en JS</h2>
+  <table class="table">
+    <thead><tr><th>Tipo</th><th>Ejemplo</th><th>typeof devuelve</th><th>Detalle clave</th></tr></thead>
+    <tbody>
+      <tr><td><code>number</code></td><td><code>42, 3.14, NaN, Infinity</code></td><td><code>"number"</code></td><td>Flotante de 64 bits. NaN ≠ NaN (usar <code>Number.isNaN()</code>)</td></tr>
+      <tr><td><code>string</code></td><td><code>"Hola", 'JS', `template`</code></td><td><code>"string"</code></td><td>Inmutables. Template literals con <code>${expr}</code></td></tr>
+      <tr><td><code>boolean</code></td><td><code>true, false</code></td><td><code>"boolean"</code></td><td>Atención a valores <em>falsy</em>: 0, "", null, undefined, NaN</td></tr>
+      <tr><td><code>undefined</code></td><td><code>let x;</code></td><td><code>"undefined"</code></td><td>Variable declarada sin inicializar</td></tr>
+      <tr><td><code>null</code></td><td><code>let x = null;</code></td><td><code class="accent-red">"object" ⚠</code></td><td>Bug histórico de JS (1995). Comparar con <code>=== null</code></td></tr>
+      <tr><td><code>bigint</code></td><td><code>9007199254740991n</code></td><td><code>"bigint"</code></td><td>Para enteros fuera del rango seguro de number</td></tr>
+      <tr><td><code>symbol</code></td><td><code>Symbol('id')</code></td><td><code>"symbol"</code></td><td>Valor único e inmutable, útil como clave de objeto</td></tr>
+      <tr><td><code>object</code></td><td><code>{ nombre: "Ana" }, [1,2,3]</code></td><td><code>"object"</code></td><td>Arrays también son objetos. Usar <code>Array.isArray()</code></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- 7. OPERADORES Y FALSY -->
+<section class="slide">
+  <div class="eyebrow">Operadores</div>
+  <h2 class="stitle">Igualdad estricta y valores falsy: dos trampas clásicas de JS</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">operadores.js</span>
+      <pre><span class="c">// == coerción de tipo (evitar!)</span>
+<span class="v">0</span> == <span class="v">false</span>    <span class="c">// true ← trampa!</span>
+<span class="v">""</span> == <span class="v">false</span>   <span class="c">// true ← trampa!</span>
+<span class="v">null</span> == <span class="v">undefined</span> <span class="c">// true</span>
+
+<span class="c">// === sin coerción (siempre usar esto)</span>
+<span class="v">0</span> === <span class="v">false</span>   <span class="c">// false ✓</span>
+<span class="v">"3"</span> === <span class="v">3</span>    <span class="c">// false ✓</span>
+
+<span class="c">// Operador ternario</span>
+<span class="k">const</span> status = edad >= <span class="v">18</span>
+  ? <span class="v">"mayor"</span>
+  : <span class="v">"menor"</span>;
+
+<span class="c">// Nullish coalescing (ES2020)</span>
+<span class="k">const</span> nombre = input ?? <span class="v">"Anónimo"</span>;</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct">Valores <em>Falsy</em> en JS</div>
+        <div class="cd" style="margin-top:8px">
+          <span class="chip chip-red">false</span><span class="chip chip-red">0</span><span class="chip chip-red">-0</span><span class="chip chip-red">0n</span><span class="chip chip-red">""</span><span class="chip chip-red">null</span><span class="chip chip-red">undefined</span><span class="chip chip-red">NaN</span>
+          <p style="margin-top:10px">Todo lo demás evalúa como <strong class="accent-green">truthy</strong>, incluyendo <code>[]</code> y <code>{}</code>.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">Regla de oro</div>
+        <div class="cd">Usar siempre <code>===</code> y <code>!==</code>. El doble igual <code>==</code> hace conversión de tipos implícita y genera bugs difíciles de depurar.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. FUNCIONES: PANORAMA -->
+<section class="slide">
+  <div class="eyebrow">Funciones</div>
+  <h2 class="stitle">Hay muchas formas de definir una función. No son intercambiables.</h2>
+  <table class="table">
+    <thead><tr><th>Tipo</th><th>Sintaxis</th><th>this propio</th><th>Hoisting</th><th>Uso recomendado</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Declarada</strong></td><td><code>function f() {}</code></td><td><span class="tag-yes">✓ Sí</span></td><td><span class="tag-yes">✓ Sí</span></td><td>Funciones reutilizables, métodos de objeto</td></tr>
+      <tr><td><strong>Expresión (anónima)</strong></td><td><code>const f = function() {}</code></td><td><span class="tag-yes">✓ Sí</span></td><td><span class="tag-no">✗ No</span></td><td>Callbacks, asignación a variable</td></tr>
+      <tr><td><strong>Flecha (arrow)</strong></td><td><code>const f = () => {}</code></td><td><span class="tag-no">✗ No</span></td><td><span class="tag-no">✗ No</span></td><td>Callbacks, funciones pequeñas, métodos funcionales</td></tr>
+      <tr><td><strong>IIFE</strong></td><td><code>(function() {})()</code></td><td><span class="tag-yes">✓ Sí</span></td><td>—</td><td>Encapsular scope, inicialización de módulos</td></tr>
+    </tbody>
+  </table>
+  <div class="quote" style="margin-top:16px">En JS las funciones son objetos de primera clase: se pueden asignar a variables, pasar como argumentos y retornar desde otras funciones.</div>
+</section>
+
+<!-- 9. FUNCIONES: CÓDIGO -->
+<section class="slide">
+  <div class="eyebrow">Funciones en detalle</div>
+  <h2 class="stitle">Declarada, expresión y flecha: código comparativo</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">funciones-declarada.js</span>
+      <pre><span class="c">// Declarada: disponible antes de definirla (hoisting)</span>
+<span class="g">saludar</span>(); <span class="c">// ✓ Funciona por hoisting</span>
+
+<span class="k">function</span> <span class="g">saludar</span>(nombre = <span class="v">"amigo"</span>) {
+  console.<span class="g">log</span>(`Hola, ${nombre}!`);
+}
+
+<span class="k">function</span> <span class="g">multiplicar</span>(x, y) {
+  <span class="k">return</span> x * y;
+}
+
+<span class="c">// Variadic: cantidad variable de parámetros</span>
+<span class="k">function</span> <span class="g">promedio</span>(...nums) {
+  <span class="k">return</span> nums.<span class="g">reduce</span>((a, b) => a + b, <span class="v">0</span>) / nums.length;
+}
+<span class="g">promedio</span>(<span class="v">4</span>, <span class="v">6</span>, <span class="v">8</span>, <span class="v">10</span>); <span class="c">// 7</span></pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">funciones-arrow.js</span>
+      <pre><span class="c">// Expresión anónima</span>
+<span class="k">const</span> despedir = <span class="k">function</span>(nombre) {
+  console.<span class="g">log</span>(`Chau, ${nombre}!`);
+};
+
+<span class="c">// Arrow: return implícito si el body es 1 expresión</span>
+<span class="k">const</span> sumar = (a, b) => a + b;
+<span class="k">const</span> cuadrado = a => a * a;    <span class="c">// 1 param: sin ()</span>
+
+<span class="c">// Arrow con cuerpo completo</span>
+<span class="k">const</span> dividir = (x, y) => {
+  <span class="k">if</span> (y === <span class="v">0</span>) <span class="k">return</span> <span class="v">0</span>;
+  <span class="k">return</span> x / y;
+};
+
+<span class="c">// IIFE: se ejecuta inmediatamente</span>
+(<span class="k">function</span> main() {
+  console.<span class="g">log</span>(<span class="g">sumar</span>(<span class="v">3</span>, <span class="v">4</span>));
+  console.<span class="g">log</span>(<span class="g">cuadrado</span>(<span class="v">5</span>));
+})();</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 10. ARRAYS: CREACIÓN -->
+<section class="slide">
+  <div class="eyebrow">Arrays</div>
+  <h2 class="stitle">Creación y métodos esenciales: el toolkit básico</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">arrays-creacion.js</span>
+      <pre><span class="c">// Literal estático</span>
+<span class="k">const</span> colores = [<span class="v">'rojo'</span>, <span class="v">'verde'</span>, <span class="v">'azul'</span>];
+
+<span class="c">// Vacío + push</span>
+<span class="k">const</span> nums = [];
+nums.<span class="g">push</span>(<span class="v">10</span>);
+nums.<span class="g">push</span>(<span class="v">20</span>);
+nums.<span class="g">pop</span>();    <span class="c">// quita el último → 20</span>
+
+<span class="c">// Funcional con Array.from</span>
+<span class="k">const</span> aleatorios = Array.<span class="g">from</span>(
+  { length: <span class="v">5</span> },
+  () => Math.<span class="g">floor</span>(Math.<span class="g">random</span>() * <span class="v">100</span>)
+);
+
+<span class="c">// Propiedades útiles</span>
+colores.length;              <span class="c">// 3</span>
+colores.<span class="g">includes</span>(<span class="v">'rojo'</span>);  <span class="c">// true</span>
+colores.<span class="g">indexOf</span>(<span class="v">'verde'</span>); <span class="c">// 1</span>
+colores.<span class="g">join</span>(<span class="v">' | '</span>);     <span class="c">// "rojo | verde | azul"</span>
+colores.<span class="g">slice</span>(<span class="v">0</span>, <span class="v">2</span>);     <span class="c">// ['rojo', 'verde']</span></pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct">for clásico</div><div class="cd">Índice disponible. Usar cuando necesitás control total o modificar el índice manualmente.</div><div style="margin-top:8px"><span class="chip chip-blue">índice ✓</span><span class="chip chip-blue">valor ✓</span></div></div>
+        <div class="card"><div class="ct">for…of</div><div class="cd">Iterar valores directamente. Más legible cuando no necesitás el índice.</div><div style="margin-top:8px"><span class="chip chip-amber">índice ✗</span><span class="chip chip-blue">valor ✓</span></div></div>
+        <div class="card"><div class="ct">forEach / map / filter</div><div class="cd">Estilo funcional moderno. Más expresivo y menos propenso a errores de índice.</div><div style="margin-top:8px"><span class="chip chip-green">recomendado</span></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. ARRAYS: MÉTODOS FUNCIONALES -->
+<section class="slide">
+  <div class="eyebrow">Arrays funcionales</div>
+  <h2 class="stitle"><code>map</code>, <code>filter</code>, <code>reduce</code>: el núcleo del estilo moderno</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">arrays-funcional.js</span>
+      <pre><span class="k">const</span> nums = [<span class="v">1</span>, <span class="v">2</span>, <span class="v">3</span>, <span class="v">4</span>, <span class="v">5</span>, <span class="v">6</span>, <span class="v">7</span>, <span class="v">8</span>];
+
+<span class="c">// map → transforma cada elemento</span>
+<span class="k">const</span> dobles = nums.<span class="g">map</span>(n => n * <span class="v">2</span>);
+<span class="c">// [2, 4, 6, 8, 10, 12, 14, 16]</span>
+
+<span class="c">// filter → solo los que cumplen la condición</span>
+<span class="k">const</span> pares = nums.<span class="g">filter</span>(n => n % <span class="v">2</span> === <span class="v">0</span>);
+<span class="c">// [2, 4, 6, 8]</span>
+
+<span class="c">// reduce → acumula un resultado</span>
+<span class="k">const</span> suma = nums.<span class="g">reduce</span>((acc, n) => acc + n, <span class="v">0</span>);
+<span class="c">// 36</span>
+
+<span class="c">// find → primer elemento que cumple</span>
+<span class="k">const</span> primero = nums.<span class="g">find</span>(n => n > <span class="v">5</span>); <span class="c">// 6</span>
+
+<span class="c">// Encadenamiento: pares al cuadrado</span>
+<span class="k">const</span> res = nums
+  .<span class="g">filter</span>(n => n % <span class="v">2</span> === <span class="v">0</span>)
+  .<span class="g">map</span>(n => n ** <span class="v">2</span>);
+<span class="c">// [4, 16, 36, 64]</span></pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct accent-amber">forEach</div><div class="cd">Itera sin retornar nada. Solo para efectos secundarios (console.log, mutar estado externo).</div></div>
+        <div class="card"><div class="ct accent-blue">map</div><div class="cd">Retorna un nuevo array del mismo largo. Cada elemento transformado por la función.</div></div>
+        <div class="card"><div class="ct accent-green">filter</div><div class="cd">Retorna un nuevo array con los elementos para los que la función retorna <code>true</code>.</div></div>
+        <div class="card"><div class="ct accent-violet">reduce</div><div class="cd">Aplica la función acumulativamente. Retorna un único valor (suma, objeto, string…).</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. OBJETOS: CREACIÓN -->
+<section class="slide">
+  <div class="eyebrow">Objetos</div>
+  <h2 class="stitle">Tres formas de crear objetos: literal, <code>new</code> y constructor</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">objetos.js</span>
+      <pre><span class="c">// 1. Notación literal (más común)</span>
+<span class="k">const</span> juan = {
+  nombre: <span class="v">'Juan'</span>,
+  correo: <span class="v">'<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="4f253a2e210f28222e2623612c2022">[email&#160;protected]</a>'</span>,
+  profesion: <span class="v">'Comerciante'</span>,
+  saludar() {
+    console.<span class="g">log</span>(`Hola, soy ${<span class="k">this</span>.nombre}`);
+  }
+};
+juan.nombre;         <span class="c">// 'Juan' (dot notation)</span>
+juan[<span class="v">'correo'</span>];     <span class="c">// '<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="315b44505f71565c50585d1f525e5c">[email&#160;protected]</a>' (bracket)</span>
+juan.saludar();      <span class="c">// Hola, soy Juan</span>
+juan.pais = <span class="v">'Argentina'</span>; <span class="c">// agregar en runtime</span>
+juan.edad;           <span class="c">// undefined (sin error)</span></pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">constructor.js</span>
+      <pre><span class="c">// 2. Función constructora (pre-ES6)</span>
+<span class="k">function</span> <span class="o">Persona</span>(nombre, correo) {
+  <span class="k">this</span>.nombre = nombre;
+  <span class="k">this</span>.correo = correo;
+  <span class="k">this</span>.saludar = <span class="k">function</span>() {
+    console.<span class="g">log</span>(`Hola, soy ${<span class="k">this</span>.nombre}`);
+  };
+}
+<span class="k">const</span> ana = <span class="k">new</span> <span class="o">Persona</span>(<span class="v">'Ana'</span>, <span class="v">'<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="a7c6c9c6e7cac6cecb89c4c8ca">[email&#160;protected]</a>'</span>);
+
+<span class="c">// Agregar método a TODAS las instancias</span>
+<span class="o">Persona</span>.prototype.presentarse = <span class="k">function</span>() {
+  <span class="k">return</span> `Soy ${<span class="k">this</span>.nombre}, ${<span class="k">this</span>.correo}`;
+};</pre>
+    </div>
+  </div>
+</section>
+
+<!-- 13. OBJETOS: CLASES ES6 -->
+<section class="slide">
+  <div class="eyebrow">Objetos ES6</div>
+  <h2 class="stitle">La sintaxis <code>class</code> de ES6: azúcar sintáctica sobre prototipos</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">persona-es6.js</span>
+      <pre><span class="k">class</span> <span class="o">Persona</span> {
+  <span class="k">constructor</span>(nombre, correo, fechaNac) {
+    <span class="k">this</span>.nombre = nombre;
+    <span class="k">this</span>.correo = correo;
+    <span class="k">this</span>.fechaNac = fechaNac;
+  }
+
+  saludar() {
+    console.<span class="g">log</span>(`Hola, soy ${<span class="k">this</span>.nombre}`);
+  }
+
+  edad() {
+    <span class="k">const</span> hoy = <span class="k">new</span> Date();
+    <span class="k">return</span> hoy.<span class="g">getFullYear</span>() - <span class="k">this</span>.fechaNac.<span class="g">getFullYear</span>();
+  }
+}
+
+<span class="c">// Instanciar: OBLIGATORIO usar new con class</span>
+<span class="k">const</span> maria = <span class="k">new</span> <span class="o">Persona</span>(<span class="v">'María'</span>, <span class="v">'<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="a2cfe2cfc3cbce8cc1cdcf">[email&#160;protected]</a>'</span>,
+                <span class="k">new</span> Date(<span class="v">2000</span>, <span class="v">5</span>, <span class="v">15</span>));
+maria.saludar();
+console.<span class="g">log</span>(maria.edad());</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct">¿Qué cambia respecto al constructor?</div><div class="cd">Nada internamente: JS sigue usando prototipos. ES6 solo provee una sintaxis más legible y familiar.</div></div>
+        <div class="card"><div class="ct">Cadena de prototipos</div><div class="cd"><code>maria → Persona.prototype → Object.prototype → null</code>. Al acceder a una propiedad, JS sube por esta cadena buscando.</div></div>
+        <div class="card"><div class="ct accent-amber">⚠ Sin <code>new</code> → error</div><div class="cd">A diferencia de las funciones constructoras, llamar a una clase sin <code>new</code> lanza <code>TypeError</code> inmediatamente.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14. JSON -->
+<section class="slide">
+  <div class="eyebrow">JSON</div>
+  <h2 class="stitle">JSON: el formato de intercambio de datos más usado en la web</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">personas.json</span>
+      <pre>[
+  {
+    <span class="k">"Id"</span>: <span class="v">1</span>,
+    <span class="k">"nombre"</span>: <span class="v">"María"</span>,
+    <span class="k">"correo"</span>: <span class="v">"<a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="650804170c042508040c094b060a08">[email&#160;protected]</a>"</span>,
+    <span class="k">"profesion"</span>: <span class="v">"Médico clínico"</span>,
+    <span class="k">"fechaNacimiento"</span>: <span class="v">"1990-03-15"</span>,
+    <span class="k">"tienePasaporte"</span>: <span class="v">true</span>
+  },
+  {
+    <span class="k">"Id"</span>: <span class="v">2</span>,
+    <span class="k">"nombre"</span>: <span class="v">"Luis"</span>,
+    <span class="k">"correo"</span>: <span class="v">null</span>,
+    <span class="k">"profesiones"</span>: [
+      { <span class="k">"id"</span>: <span class="v">3</span>, <span class="k">"nombre"</span>: <span class="v">"Médico"</span> },
+      { <span class="k">"id"</span>: <span class="v">4</span>, <span class="k">"nombre"</span>: <span class="v">"Superhéroe"</span> }
+    ]
+  }
+]</pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">leer-json.js</span>
+      <pre><span class="c">// ES Modules (package.json type: "module")</span>
+<span class="k">import</span> personas <span class="k">from</span> <span class="v">'./personas.json'</span>
+  <span class="k">assert</span> { type: <span class="v">'json'</span> };
+
+<span class="c">// CommonJS (default de Node)</span>
+<span class="k">const</span> personas = <span class="g">require</span>(<span class="v">'./personas.json'</span>);
+
+<span class="c">// Serialize / deserialize</span>
+<span class="k">const</span> str = JSON.<span class="g">stringify</span>(personas, <span class="k">null</span>, <span class="v">2</span>);
+<span class="k">const</span> obj = JSON.<span class="g">parse</span>(str);
+
+<span class="c">// Acceder a propiedades</span>
+personas[<span class="v">0</span>].nombre;   <span class="c">// "María"</span>
+personas[<span class="v">1</span>].correo;   <span class="c">// null</span></pre>
+      <div class="quote" style="margin-top:12px">JSON solo admite: string, number, boolean, null, array y object. No acepta funciones ni undefined.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 15. CÓDIGO LIMPIO -->
+<section class="slide">
+  <div class="eyebrow">Código limpio</div>
+  <h2 class="stitle">Nombres significativos y programación defensiva</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">nombres.js</span>
+      <pre><span class="c">// ✗ No representativo</span>
+<span class="k">const</span> array = [<span class="v">1</span>, <span class="v">35</span>, <span class="v">6</span>, <span class="v">54</span>];
+
+<span class="c">// ✗ Redundante</span>
+<span class="k">const</span> listaNumeros = [<span class="v">1</span>, <span class="v">35</span>, <span class="v">6</span>, <span class="v">54</span>];
+
+<span class="c">// ✓ OK</span>
+<span class="k">const</span> calificaciones = [<span class="v">1</span>, <span class="v">35</span>, <span class="v">6</span>, <span class="v">54</span>];
+
+<span class="c">// ✗ Genérico</span>
+<span class="k">function</span> <span class="g">procesar</span>(data, val) { ... }
+
+<span class="c">// ✓ Autodescriptivo + defensivo</span>
+<span class="k">function</span> <span class="g">filtrarMayoresDeEdad</span>(personas, edadMin) {
+  <span class="k">if</span> (!Array.<span class="g">isArray</span>(personas)) {
+    console.<span class="g">warn</span>(<span class="v">'personas debe ser un array'</span>);
+    <span class="k">return</span> [];
+  }
+  <span class="k">return</span> personas.<span class="g">filter</span>(p =>
+    <span class="k">typeof</span> p.edad === <span class="v">'number'</span> && p.edad >= edadMin
+  );
+}</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct">Checklist de programación defensiva</div>
+        <ul class="list" style="margin-top:8px">
+          <li>¿Qué pasa si el array llega <code>null</code> o <code>undefined</code>?</li>
+          <li>¿Qué pasa si una propiedad tiene un tipo inesperado?</li>
+          <li>¿El código avisa con <code>console.warn</code> en lugar de explotar?</li>
+          <li>¿Probé el caso borde con array vacío <code>[]</code>?</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ct accent-green">Casos de prueba mínimos</div>
+        <div class="cd"><code>undefined</code> → warn + [] · <code>[]</code> → [] · datos válidos → resultado esperado · tipos incorrectos → warn + skip</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- JS EN EL BROWSER -->
+<section class="slide">
+  <div class="eyebrow">JS en el Browser</div>
+  <h2 class="stitle">Tres formas de incluir JavaScript en una página HTML</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">index.html</span>
+      <pre><span class="c">&lt;!-- 1. Inline: directamente en el atributo del elemento --&gt;</span>
+&lt;<span class="k">button</span> <span class="v">onclick</span>=<span class="m">"alert('¡Hola desde inline!')"</span>&gt;
+  Saludar
+&lt;/<span class="k">button</span>&gt;
+
+&lt;<span class="k">button</span> <span class="v">onclick</span>=<span class="m">"alert('Edad: ' + prompt('¿Cuántos años tenés?'))"</span>&gt;
+  Preguntar edad
+&lt;/<span class="k">button</span>&gt;
+
+<span class="c">&lt;!-- 2. Bloque script: dentro del mismo HTML --&gt;</span>
+&lt;<span class="k">script</span>&gt;
+  <span class="k">function</span> <span class="g">saludar</span>() {
+    <span class="k">const</span> nombre = <span class="g">prompt</span>(<span class="v">"¿Cómo te llamás?"</span>);
+    <span class="g">alert</span>(<span class="v">`Hola, ${nombre}! Bienvenido.`</span>);
+  }
+&lt;/<span class="k">script</span>&gt;
+&lt;<span class="k">button</span> <span class="v">onclick</span>=<span class="m">"saludar()"</span>&gt;Saludar con función&lt;/<span class="k">button</span>&gt;
+
+<span class="c">&lt;!-- 3. Archivo externo: la forma recomendada --&gt;</span>
+&lt;<span class="k">script</span> <span class="v">src</span>=<span class="m">"app.js"</span> <span class="v">defer</span>&gt;&lt;/<span class="k">script</span>&gt;</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card">
+          <div class="ct accent-red">1. Inline <code>onclick="..."</code></div>
+          <div class="cd">Mezcla estructura y comportamiento. Solo para demos rápidos. Difícil de mantener y no reutilizable en proyectos reales.</div>
+        </div>
+        <div class="card">
+          <div class="ct accent-amber">2. Bloque <code>&lt;script&gt;</code></div>
+          <div class="cd">El código vive dentro del HTML. Mejor que inline para lógica multilínea, pero sigue mezclando HTML y JS en el mismo archivo.</div>
+        </div>
+        <div class="card">
+          <div class="ct accent-green">3. Archivo externo <code>.js</code> + <code>defer</code></div>
+          <div class="cd">Separación de responsabilidades. Cacheable por el browser. <code>defer</code> garantiza que el DOM está cargado antes de ejecutar el script.</div>
+        </div>
+        <div class="card">
+          <div class="ct">Funciones de diálogo del browser</div>
+          <div class="cd"><code>alert(msg)</code> → muestra mensaje · <code>prompt(msg)</code> → pide texto, retorna string · <code>confirm(msg)</code> → retorna true/false.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PREGUNTAS PARA PENSAR -->
+<section class="slide">
+  <div class="eyebrow">Repaso</div>
+  <h2 class="stitle">Preguntas para consolidar</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">¿Cuándo uso <code>const</code> y cuándo <code>let</code>?</div><div class="cd">Empezar siempre con <code>const</code>. Solo cambiar a <code>let</code> si necesitás reasignar. <code>var</code> queda reservado para leer código legado.</div></div>
+    <div class="card"><div class="ct">¿Qué diferencia hay entre <code>==</code> y <code>===</code>?</div><div class="cd">El doble igual coerciona tipos antes de comparar. El triple es estricto: mismo valor y mismo tipo. Siempre preferir <code>===</code>.</div></div>
+    <div class="card"><div class="ct">¿Cuándo usar arrow function vs function declaration?</div><div class="cd">Arrow para callbacks y funciones pequeñas. Declaration para funciones reutilizables y métodos que necesitan su propio <code>this</code>.</div></div>
+    <div class="card"><div class="ct">¿Qué ventaja tiene <code>map</code> sobre un <code>for</code> clásico?</div><div class="cd">Es declarativo: expresa el qué, no el cómo. Retorna un array nuevo sin mutar el original. Más legible y menos propenso a errores de índice.</div></div>
+  </div>
+  <div class="footer-note">DDS · JavaScript: Funciones, Arrays y Objetos</div>
+</section>
+
+<!-- 17. CIERRE -->
+<section class="slide">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">¿Qué se llevan hoy?</h2>
+  <ul class="list" style="max-width:820px;font-size:1.05rem">
+    <li><code>let/const</code> + tipado dinámico: JS es flexible, pero esa flexibilidad exige criterio.</li>
+    <li>Cuatro formas de función: declarada, anónima, arrow e IIFE. Cada una tiene su momento.</li>
+    <li>Arrays + métodos funcionales: <code>map</code>, <code>filter</code>, <code>reduce</code> son el lenguaje del día a día en JS moderno.</li>
+    <li>Objetos y clases ES6: la sintaxis cambia, el mecanismo de prototipos subyace siempre.</li>
+    <li>JSON es el pegamento entre frontend, backend y APIs.</li>
+    <li>JS en HTML: inline es el primer paso, archivo externo con <code>defer</code> es la forma correcta.</li>
+    <li>Código limpio y defensivo no es opcional: es lo que distingue código que funciona de código que sobrevive.</li>
+  </ul>
+  <div class="footer-note" style="margin-top:20px">Próxima clase: integración JS + DOM + primer acercamiento a Node.js como entorno backend.</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">◀</button>
+  <div id="num">1 / 16</div>
+  <button id="next">▶</button>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let i=0;
+const num=document.getElementById('num');
+const progress=document.getElementById('progress');
+function show(n){
+  slides.forEach((s,idx)=>{
+    s.classList.remove('active','out');
+    if(idx<n)s.classList.add('out');
+    if(idx===n)s.classList.add('active');
+  });
+  i=n;
+  num.textContent=`${i+1} / ${slides.length}`;
+  progress.style.width=`${((i+1)/slides.length)*100}%`;
+}
+document.getElementById('prev').onclick=()=>show((i-1+slides.length)%slides.length);
+document.getElementById('next').onclick=()=>show((i+1)%slides.length);
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ')show((i+1)%slides.length);
+  if(e.key==='ArrowLeft')show((i-1+slides.length)%slides.length);
+});
+</script>
+</body>
+</html>
