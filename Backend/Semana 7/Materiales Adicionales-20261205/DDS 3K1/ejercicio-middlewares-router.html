@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DDS · Ejercicio — Router, Middlewares y PUT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#080d18;--surf:#0f1829;--surf2:#172035;--bd:rgba(255,255,255,.07);
+  --acc:#3b82f6;--acc2:#22d3ee;--acc3:#f59e0b;
+  --green:#10b981;--red:#ef4444;--purple:#a78bfa;
+  --txt:#e2e8f0;--muted:#64748b;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;padding-bottom:80px}
+.container{max-width:980px;margin:0 auto;padding:0 32px}
+code{font-family:var(--mono)}
+
+.hero{background:linear-gradient(135deg,rgba(59,130,246,.08),rgba(34,211,238,.05));border-bottom:1px solid var(--bd);padding:40px 0 32px}
+.hero-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc2);margin-bottom:12px}
+.hero h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;background:linear-gradient(135deg,#93c5fd,#e2e8f0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px}
+.hero p{color:var(--muted);font-size:.93rem;max-width:640px;line-height:1.65}
+.hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pc{background:rgba(34,211,238,.15);color:#67e8f9;border:1px solid rgba(34,211,238,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+
+.objectives{background:var(--surf);border:1px solid rgba(59,130,246,.25);border-radius:12px;padding:20px 24px;margin:32px 0}
+.obj-title{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:2px;color:var(--acc2);margin-bottom:14px}
+.obj-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.obj-item{display:flex;align-items:flex-start;gap:10px;font-size:.82rem;line-height:1.5}
+.obj-check{color:var(--acc2);flex-shrink:0;margin-top:2px}
+
+.context-box{background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.2);border-radius:12px;padding:18px 22px;margin:0 0 32px}
+.context-title{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:2px;color:var(--acc3);margin-bottom:10px}
+.context-text{font-size:.84rem;color:var(--txt);line-height:1.65}
+
+.section-title{font-size:.88rem;font-weight:700;color:var(--acc2);margin:40px 0 20px;font-family:var(--mono);text-transform:uppercase;letter-spacing:2px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+
+.task{margin-bottom:44px}
+.task-header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.task-num{min-width:38px;height:38px;border-radius:10px;background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:.85rem;color:var(--acc);flex-shrink:0}
+.task-title{font-size:1.08rem;font-weight:700}
+.task-sub{font-size:.79rem;color:var(--muted);margin-top:2px}
+
+.code-wrap{border-radius:12px;overflow:hidden;border:1px solid var(--bd);margin-bottom:14px}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--surf2);padding:9px 16px;border-bottom:1px solid var(--bd)}
+.code-filename{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.code-lang{font-family:var(--mono);font-size:.65rem;color:var(--acc);text-transform:uppercase;letter-spacing:1px}
+pre{background:#0d1117;padding:20px;font-family:var(--mono);font-size:.77rem;line-height:1.85;color:#c9d1d9;overflow-x:auto;tab-size:2}
+pre .k{color:#ff7b72} pre .s{color:#a5d6ff} pre .c{color:#8b949e}
+pre .t{color:#7ee787} pre .a{color:#79c0ff} pre .v{color:#ffa657}
+pre .fn{color:#d2a8ff}
+pre .todo{background:rgba(59,130,246,.2);color:#93c5fd;border-radius:3px;padding:0 4px;font-weight:700}
+pre .todo-line{background:rgba(59,130,246,.07);display:block;margin:0 -20px;padding:0 20px;border-left:3px solid var(--acc)}
+
+.callout{border-radius:10px;padding:13px 17px;margin-bottom:14px;font-size:.82rem;line-height:1.6;display:flex;gap:12px}
+.ci-info{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2)}
+.ci-tip{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2)}
+.ci-warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25)}
+.ci-question{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.25)}
+.ci-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+.callout b{color:var(--txt)}
+
+.checkpoint{background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:14px 18px;margin-top:16px}
+.cp-title{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--green);margin-bottom:10px}
+.cp-list{display:flex;flex-direction:column;gap:5px;font-size:.82rem}
+.cp-item{display:flex;align-items:center;gap:8px}
+.cp-item::before{content:"□";color:var(--green);font-family:var(--mono)}
+
+.tree{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:18px 20px;font-family:var(--mono);font-size:.78rem;line-height:2;margin-bottom:16px;white-space:pre;overflow-x:auto}
+.tree .dir{color:#7ee787} .tree .file{color:#a5d6ff} .tree .cmt{color:#8b949e} .tree .new{color:#ffa657}
+
+.extra-box{background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2);border-radius:12px;padding:20px 24px;margin-top:40px}
+.extra-title{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:2px;color:var(--purple);margin-bottom:14px}
+.extra-list{display:flex;flex-direction:column;gap:8px}
+.extra-item{display:flex;align-items:flex-start;gap:10px;font-size:.83rem;padding:11px 14px;background:rgba(167,139,250,.04);border-radius:8px;line-height:1.55}
+.extra-star{color:var(--purple);flex-shrink:0;font-weight:700}
+
+.diff-table{width:100%;border-collapse:collapse;font-size:.8rem;margin-bottom:14px}
+.diff-table th{font-family:var(--mono);font-size:.68rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);padding:7px 14px;border-bottom:1px solid var(--bd);text-align:left}
+.diff-table td{padding:8px 14px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:top}
+.diff-table .before{color:#fca5a5} .diff-table .after{color:#6ee7b7}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="container">
+    <div class="hero-badge">DDS · Ejercicio · Clases 14 &amp; 15</div>
+    <h1>Refactoring: Router,<br>Middlewares y PUT</h1>
+    <p>Tomás la API de Clientes del ejercicio anterior y la organizás con Express Router, agregás un middleware de logging propio, un handler global de errores y la operación PUT de modificación.</p>
+    <div class="hero-tags">
+      <span class="pill pa">Refactoring guiado</span>
+      <span class="pill pb">Express Router</span>
+      <span class="pill pc">Middleware</span>
+      <span class="pill pg">Error Handler</span>
+      <span class="pill pp">PUT</span>
+      <span class="pill pb">Static Files</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <div class="objectives">
+    <div class="obj-title">🎯 Al terminar este ejercicio vas a poder...</div>
+    <div class="obj-list">
+      <div class="obj-item"><span class="obj-check">◆</span>Separar rutas en un archivo Router independiente</div>
+      <div class="obj-item"><span class="obj-check">◆</span>Escribir un middleware de logging propio con timestamp</div>
+      <div class="obj-item"><span class="obj-check">◆</span>Centralizar el manejo de errores con un handler global (4 args)</div>
+      <div class="obj-item"><span class="obj-check">◆</span>Implementar PUT /api/clientes/:id para modificar un recurso</div>
+      <div class="obj-item"><span class="obj-check">◆</span>Usar next(error) correctamente en rutas asíncronas</div>
+      <div class="obj-item"><span class="obj-check">◆</span>Servir el front estático desde Express con express.static()</div>
+    </div>
+  </div>
+
+  <!-- CONTEXTO -->
+  <div class="context-box">
+    <div class="context-title">📋 Contexto — ¿qué tenés del ejercicio anterior?</div>
+    <div class="context-text">
+      Ya tenés una API de clientes funcionando con Express + Sequelize + SQLite. El backend tiene los endpoints GET (todos y por ID), POST y DELETE en un único <code>index.js</code>. El front es un HTML con Bootstrap que consume la API.<br><br>
+      <strong>Este ejercicio no arranca de cero.</strong> Vas a refactorizar ese código existente: mover rutas a un Router, agregar middlewares propios y completar el CRUD con PUT.
+    </div>
+  </div>
+
+  <!-- ESTRUCTURA -->
+  <div class="section-title">🗂️ Estructura objetivo del proyecto</div>
+
+  <div class="tree"><span class="dir">ejercicio-clientes/</span>
+├── <span class="dir">back/</span>
+│   ├── <span class="file">package.json</span>
+│   ├── <span class="file">db.js</span>              <span class="cmt">← sin cambios</span>
+│   ├── <span class="file">index.js</span>           <span class="cmt">← refactorizar: solo config + montar</span>
+│   ├── <span class="dir new">middlewares/</span>       <span class="new">← NUEVO</span>
+│   │   ├── <span class="new">logger.js</span>          <span class="new">← NUEVO: middleware de logging</span>
+│   │   └── <span class="new">errorHandler.js</span>    <span class="new">← NUEVO: handler global de errores</span>
+│   ├── <span class="dir new">routes/</span>            <span class="new">← NUEVO</span>
+│   │   └── <span class="new">clientes.js</span>        <span class="new">← NUEVO: todas las rutas de clientes</span>
+│   └── <span class="dir">models/</span>
+│       └── <span class="file">Cliente.js</span>         <span class="cmt">← sin cambios</span>
+└── <span class="dir">front/</span>
+    └── <span class="file">index.html</span>             <span class="cmt">← agregar botón Editar (bonus T5)</span></div>
+
+  <!-- ══════════ PARTE 1 ══════════ -->
+  <div class="section-title">🔧 Parte 1 — Extraer las rutas al Router</div>
+
+  <!-- T1 -->
+  <div class="task">
+    <div class="task-header">
+      <div class="task-num">T1</div>
+      <div>
+        <div class="task-title">Crear routes/clientes.js con el Router</div>
+        <div class="task-sub">Mover todas las rutas existentes del index.js a este archivo y agregar el PUT.</div>
+      </div>
+    </div>
+
+    <div class="callout ci-question">
+      <span class="ci-icon">🤔</span>
+      <div><b>Antes de escribir:</b> ¿Qué diferencia hay entre <code>app.get()</code> y <code>router.get()</code>? ¿El router sabe en qué URL está montado?</div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-filename">📄 back/routes/clientes.js — completar los TODO</span>
+        <span class="code-lang">javascript</span>
+      </div>
+      <pre><span class="c">// TODO 1.1: importar Router desde 'express' y el modelo Cliente</span>
+<span class="todo-line"><span class="k">import</span> { <span class="todo">/* TODO: Router */</span> } <span class="k">from</span> <span class="s">'express'</span>;</span>
+<span class="todo-line"><span class="k">import</span> Cliente <span class="k">from</span> <span class="todo">/* TODO: ruta al modelo */</span>;</span>
+
+<span class="k">const</span> router = <span class="fn">Router</span>();
+
+<span class="c">// GET /api/clientes — devolver todos (mover del index.js)</span>
+router.<span class="fn">get</span>(<span class="s">'/api/clientes'</span>, <span class="k">async</span> (req, res, next) => {
+  <span class="k">try</span> {
+    <span class="k">const</span> clientes = <span class="k">await</span> Cliente.<span class="fn">findAll</span>();
+    res.<span class="fn">json</span>(clientes);
+  } <span class="k">catch</span> (err) {
+    <span class="c">// TODO 1.2: propagar el error al handler global con next()</span>
+    <span class="todo-line">    <span class="todo">/* TODO */</span></span>
+  }
+});
+
+<span class="c">// GET /api/clientes/:id — devolver uno (mover del index.js)</span>
+router.<span class="fn">get</span>(<span class="s">'/api/clientes/:id'</span>, <span class="k">async</span> (req, res, next) => {
+  <span class="k">try</span> {
+    <span class="k">const</span> c = <span class="k">await</span> Cliente.<span class="fn">findByPk</span>(req.params.id);
+    <span class="k">if</span> (!c) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">404</span>).<span class="fn">json</span>({ error: <span class="s">'No encontrado'</span> });
+    res.<span class="fn">json</span>(c);
+  } <span class="k">catch</span> (err) { <span class="fn">next</span>(err); }
+});
+
+<span class="c">// POST /api/clientes — crear (mover del index.js)</span>
+router.<span class="fn">post</span>(<span class="s">'/api/clientes'</span>, <span class="k">async</span> (req, res, next) => {
+  <span class="k">try</span> {
+    <span class="k">const</span> { nombre, email, ciudad } = req.body;
+    <span class="k">const</span> nuevo = <span class="k">await</span> Cliente.<span class="fn">create</span>({ nombre, email, ciudad });
+    res.<span class="fn">status</span>(<span class="v">201</span>).<span class="fn">json</span>(nuevo);
+  } <span class="k">catch</span> (err) { <span class="fn">next</span>(err); }
+});
+
+<span class="c">// TODO 1.3: implementar PUT /api/clientes/:id — modificar un cliente</span>
+<span class="c">//   · buscar con Cliente.findByPk(req.params.id)</span>
+<span class="c">//   · si no existe → 404</span>
+<span class="c">//   · leer { nombre, email, ciudad } de req.body</span>
+<span class="c">//   · actualizar con cliente.update({ nombre, email, ciudad })</span>
+<span class="c">//   · responder 200 con el objeto actualizado</span>
+<span class="c">//   · catch → next(err)</span>
+<span class="todo-line">router.<span class="fn">put</span>(<span class="s">'/api/clientes/:id'</span>, <span class="k">async</span> (req, res, next) => {
+  <span class="todo">/* TODO 1.3 */</span>
+});</span>
+
+<span class="c">// DELETE /api/clientes/:id — eliminar (mover del index.js)</span>
+router.<span class="fn">delete</span>(<span class="s">'/api/clientes/:id'</span>, <span class="k">async</span> (req, res, next) => {
+  <span class="k">try</span> {
+    <span class="k">const</span> c = <span class="k">await</span> Cliente.<span class="fn">findByPk</span>(req.params.id);
+    <span class="k">if</span> (!c) <span class="k">return</span> res.<span class="fn">status</span>(<span class="v">404</span>).<span class="fn">json</span>({ error: <span class="s">'No encontrado'</span> });
+    <span class="k">await</span> c.<span class="fn">destroy</span>();
+    res.<span class="fn">status</span>(<span class="v">204</span>).<span class="fn">send</span>();
+  } <span class="k">catch</span> (err) { <span class="fn">next</span>(err); }
+});
+
+<span class="c">// TODO 1.4: exportar el router como default export</span>
+<span class="todo-line"><span class="todo">/* TODO */</span></span></pre>
+    </div>
+  </div>
+
+  <!-- ══════════ PARTE 2 ══════════ -->
+  <div class="section-title">📝 Parte 2 — Middlewares propios</div>
+
+  <!-- T2 -->
+  <div class="task">
+    <div class="task-header">
+      <div class="task-num">T2</div>
+      <div>
+        <div class="task-title">Crear middlewares/logger.js</div>
+        <div class="task-sub">Registra timestamp, método, URL y código de respuesta para cada petición.</div>
+      </div>
+    </div>
+
+    <div class="callout ci-info">
+      <span class="ci-icon">💡</span>
+      <div><b>Tip clave:</b> el statusCode definitivo no está disponible <em>cuando el middleware se ejecuta</em>, sino cuando la respuesta termina de enviarse. Usá el evento <code>res.on('finish', () => {...})</code> para leerlo en el momento correcto.</div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-filename">📄 back/middlewares/logger.js — completar los TODO</span>
+        <span class="code-lang">javascript</span>
+      </div>
+      <pre><span class="c">// TODO 2.1: completar la función logger</span>
+<span class="c">//   Debe registrar: [timestamp] MÉTODO URL STATUS (Xms)</span>
+<span class="c">//   Tip: usá res.on('finish', callback) para leer el statusCode</span>
+<span class="c">//   Tip: Date.now() antes y después para calcular el tiempo</span>
+
+<span class="k">function</span> <span class="fn">logger</span>(req, res, next) {
+  <span class="k">const</span> inicio = Date.<span class="fn">now</span>();
+
+  res.<span class="fn">on</span>(<span class="s">'finish'</span>, () => {
+    <span class="c">// TODO 2.1 ↓ — construir y mostrar el log</span>
+    <span class="todo-line">    <span class="todo">/* TODO: const ms = ..., status = ..., console.log(...) */</span></span>
+  });
+
+  <span class="c">// TODO 2.2: llamar next() para continuar la cadena</span>
+  <span class="todo-line">  <span class="todo">/* TODO */</span></span>
+}
+
+<span class="k">export default</span> logger;</pre>
+    </div>
+
+    <div class="checkpoint">
+      <div class="cp-title">✅ Verificar logger</div>
+      <div class="cp-list">
+        <div class="cp-item">Al hacer <code>GET /api/clientes</code> aparece una línea en la consola del servidor</div>
+        <div class="cp-item">La línea incluye el método HTTP, la URL y el código 200</div>
+        <div class="cp-item">Una petición a <code>/ruta-inexistente</code> muestra código 404</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- T3 -->
+  <div class="task">
+    <div class="task-header">
+      <div class="task-num">T3</div>
+      <div>
+        <div class="task-title">Crear middlewares/errorHandler.js</div>
+        <div class="task-sub">Handler global de errores con firma de 4 parámetros. Siempre al final del index.js.</div>
+      </div>
+    </div>
+
+    <div class="callout ci-warn">
+      <span class="ci-icon">⚠️</span>
+      <div><b>Clave:</b> Express identifica un middleware como handler de errores <strong>únicamente por la firma de 4 parámetros</strong>: <code>(err, req, res, next)</code>. Con 3 parámetros es un middleware normal y los errores no llegan a él.</div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-filename">📄 back/middlewares/errorHandler.js — completar los TODO</span>
+        <span class="code-lang">javascript</span>
+      </div>
+      <pre><span class="c">// TODO 3.1: implementar el handler global de errores</span>
+<span class="c">//   · loguear el stack del error en consola con console.error</span>
+<span class="c">//   · responder con status 500 (o err.status si lo tiene)</span>
+<span class="c">//   · body JSON: { error: err.message }</span>
+
+<span class="todo-line"><span class="k">function</span> <span class="fn">errorHandler</span>(<span class="todo">/* TODO: 4 parámetros */</span>) {
+  <span class="todo">/* TODO 3.1 */</span>
+}</span>
+
+<span class="k">export default</span> errorHandler;</pre>
+    </div>
+  </div>
+
+  <!-- ══════════ PARTE 3 ══════════ -->
+  <div class="section-title">⚙️ Parte 3 — Refactorizar index.js</div>
+
+  <!-- T4 -->
+  <div class="task">
+    <div class="task-header">
+      <div class="task-num">T4</div>
+      <div>
+        <div class="task-title">Refactorizar index.js — solo configuración</div>
+        <div class="task-sub">El index.js nuevo no tiene rutas. Solo monta middlewares y routers en el orden correcto.</div>
+      </div>
+    </div>
+
+    <div class="callout ci-question">
+      <span class="ci-icon">🤔</span>
+      <div><b>Pregunta previa:</b> ¿Por qué el errorHandler debe ir <em>después</em> del router y no antes? ¿Qué pasaría si lo montamos primero?</div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-filename">📄 back/index.js — completar los TODO</span>
+        <span class="code-lang">javascript</span>
+      </div>
+      <pre><span class="k">import</span> express    <span class="k">from</span> <span class="s">'express'</span>;
+<span class="k">import</span> cors       <span class="k">from</span> <span class="s">'cors'</span>;
+<span class="k">import</span> sequelize  <span class="k">from</span> <span class="s">'./db.js'</span>;
+<span class="k">import</span> Cliente    <span class="k">from</span> <span class="s">'./models/Cliente.js'</span>;
+
+<span class="c">// TODO 4.1: importar logger, errorHandler y clientesRouter</span>
+<span class="todo-line"><span class="k">import</span> logger         <span class="k">from</span> <span class="todo">/* TODO */</span>;</span>
+<span class="todo-line"><span class="k">import</span> errorHandler   <span class="k">from</span> <span class="todo">/* TODO */</span>;</span>
+<span class="todo-line"><span class="k">import</span> clientesRouter <span class="k">from</span> <span class="todo">/* TODO */</span>;</span>
+
+<span class="k">const</span> app  = <span class="fn">express</span>();
+<span class="k">const</span> PORT = <span class="v">3000</span>;
+
+<span class="c">// ── 1. Middlewares globales (orden importa) ────────────────</span>
+app.<span class="fn">use</span>(<span class="fn">cors</span>({ origin: <span class="s">'*'</span> }));
+app.<span class="fn">use</span>(express.<span class="fn">json</span>());
+
+<span class="c">// TODO 4.2: montar el logger</span>
+<span class="todo-line">app.<span class="fn">use</span>(<span class="todo">/* TODO */</span>);</span>
+
+<span class="c">// ── 2. Rutas ──────────────────────────────────────────────</span>
+<span class="c">// TODO 4.3: montar el clientesRouter</span>
+<span class="todo-line">app.<span class="fn">use</span>(<span class="todo">/* TODO */</span>);</span>
+
+<span class="c">// ── 3. 404 catch-all ──────────────────────────────────────</span>
+app.<span class="fn">use</span>((req, res) =>
+  res.<span class="fn">status</span>(<span class="v">404</span>).<span class="fn">json</span>({ error: <span class="s">'Ruta no encontrada'</span> })
+);
+
+<span class="c">// ── 4. Error handler — SIEMPRE ÚLTIMO ─────────────────────</span>
+<span class="c">// TODO 4.4: montar el errorHandler</span>
+<span class="todo-line">app.<span class="fn">use</span>(<span class="todo">/* TODO */</span>);</span>
+
+<span class="c">// ── Arrancar ──────────────────────────────────────────────</span>
+<span class="k">async function</span> <span class="fn">iniciar</span>() {
+  <span class="k">await</span> sequelize.<span class="fn">sync</span>({ force: <span class="k">false</span> });
+
+  <span class="k">const</span> count = <span class="k">await</span> Cliente.<span class="fn">count</span>();
+  <span class="k">if</span> (count === <span class="v">0</span>) {
+    <span class="k">await</span> Cliente.<span class="fn">bulkCreate</span>([
+      { nombre: <span class="s">'Ana Gómez'</span>,   email: <span class="s">'ana@mail.com'</span>,    ciudad: <span class="s">'Córdoba'</span>     },
+      { nombre: <span class="s">'Luis Pérez'</span>,  email: <span class="s">'luis@mail.com'</span>,   ciudad: <span class="s">'Rosario'</span>     },
+      { nombre: <span class="s">'María López'</span>, email: <span class="s">'maria@mail.com'</span>,  ciudad: <span class="s">'Mendoza'</span>     },
+      { nombre: <span class="s">'Carlos Ruiz'</span>, email: <span class="s">'carlos@mail.com'</span>, ciudad: <span class="s">'Buenos Aires'</span> },
+    ]);
+  }
+
+  app.<span class="fn">listen</span>(PORT, () =>
+    console.<span class="fn">log</span>(<span class="s">`🚀 http://localhost:<span class="v">${PORT}</span>`</span>)
+  );
+}
+
+<span class="fn">iniciar</span>();</pre>
+    </div>
+
+    <div class="checkpoint">
+      <div class="cp-title">✅ Checkpoint final — verificar todo junto</div>
+      <div class="cp-list">
+        <div class="cp-item"><code>node index.js</code> arranca sin errores</div>
+        <div class="cp-item">Cada petición muestra una línea de log en la consola</div>
+        <div class="cp-item"><code>GET /api/clientes</code> → JSON con los clientes</div>
+        <div class="cp-item"><code>PUT /api/clientes/1</code> con body JSON → devuelve el cliente actualizado</div>
+        <div class="cp-item"><code>GET /api/clientes/999</code> → <code>{"error":"No encontrado"}</code> con status 404</div>
+        <div class="cp-item"><code>GET /ruta-rara</code> → <code>{"error":"Ruta no encontrada"}</code> con status 404</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ PARTE 4 ══════════ -->
+  <div class="section-title">🧪 Parte 4 — Probar con Postman</div>
+
+  <div class="task">
+    <div class="task-header">
+      <div class="task-num">T5</div>
+      <div>
+        <div class="task-title">Verificar el PUT con Postman</div>
+        <div class="task-sub">El PUT es el único endpoint nuevo — los demás ya los probaste en el ejercicio anterior.</div>
+      </div>
+    </div>
+
+    <div class="callout ci-tip">
+      <span class="ci-icon">💡</span>
+      <div>En Postman: seleccionar método <b>PUT</b>, URL <code>http://localhost:3000/api/clientes/1</code>, tab <b>Body → raw → JSON</b>.</div>
+    </div>
+
+    <div class="code-wrap">
+      <div class="code-header">
+        <span class="code-filename">📤 PUT /api/clientes/1 — body de prueba</span>
+        <span class="code-lang">json</span>
+      </div>
+      <pre>{
+  "nombre": "Ana Gómez Modificada",
+  "email": "ana-nueva@mail.com",
+  "ciudad": "Villa Carlos Paz"
+}</pre>
+    </div>
+
+    <div class="callout ci-warn">
+      <span class="ci-icon">⚠️</span>
+      <div><b>Diferencia PUT vs PATCH:</b> PUT reemplaza el recurso completo (hay que enviar todos los campos). PATCH modifica solo los campos enviados. En este ejercicio implementamos PUT — si no mandás <code>email</code>, Sequelize usará el valor existente (ya que no es requerido en el update).</div>
+    </div>
+  </div>
+
+  <!-- BONUS -->
+  <div class="extra-box">
+    <div class="extra-title">⭐ Desafíos adicionales (bonus)</div>
+    <div class="extra-list">
+      <div class="extra-item">
+        <span class="extra-star">★</span>
+        <div><b>express.static():</b> Mové el <code>front/index.html</code> dentro de <code>back/public/</code> y configurá <code>express.static(path.join(__dirname, 'public'))</code> en el index.js. Verificá que <code>http://localhost:3000/</code> sirve el HTML directamente, sin abrir el archivo.</div>
+      </div>
+      <div class="extra-item">
+        <span class="extra-star">★★</span>
+        <div><b>Botón Editar en el front:</b> Agregá un botón "Editar" en la tabla Bootstrap que abra un modal con los datos del cliente pre-cargados. Al confirmar, hace un <code>fetch</code> con método PUT al endpoint que implementaste.</div>
+      </div>
+      <div class="extra-item">
+        <span class="extra-star">★★</span>
+        <div><b>Log en archivo:</b> Modificá <code>logger.js</code> para que, además de mostrar en consola, escriba cada línea en un archivo <code>requests.log</code> usando <code>fs.appendFile</code> del módulo nativo <code>node:fs/promises</code>.</div>
+      </div>
+      <div class="extra-item">
+        <span class="extra-star">★★★</span>
+        <div><b>express-async-errors:</b> Instalá el paquete y eliminá todos los bloques <code>try/catch</code> de las rutas del Router. Verificá que los errores asíncronos siguen llegando al handler global. Leé la documentación del paquete para entender cómo funciona.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /container -->
+</body>
+</html>

@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDS · Ejercicio — API de Clientes</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#080d18;--surf:#0f1829;--surf2:#172035;--bd:rgba(255,255,255,.07);
+  --acc:#3b82f6;--acc2:#22d3ee;--acc3:#f59e0b;
+  --green:#10b981;--red:#ef4444;--purple:#a78bfa;
+  --txt:#e2e8f0;--muted:#64748b;
+  --mono:'JetBrains Mono',monospace;--sans:'Sora',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--txt);font-family:var(--sans);min-height:100vh;padding-bottom:80px}
+.container{max-width:980px;margin:0 auto;padding:0 32px}
+.hero{background:linear-gradient(135deg,rgba(245,158,11,.08),rgba(59,130,246,.05));border-bottom:1px solid var(--bd);padding:40px 0 32px}
+.hero-badge{font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:3px;color:var(--acc3);margin-bottom:12px}
+.hero h1{font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;background:linear-gradient(135deg,#fcd34d,#e2e8f0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:10px}
+.hero p{color:var(--muted);font-size:.95rem;max-width:620px;line-height:1.6}
+.hero-tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.pill{display:inline-block;font-family:var(--mono);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px;text-transform:uppercase;letter-spacing:.5px}
+.pa{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3)}
+.pb{background:rgba(59,130,246,.15);color:#93c5fd;border:1px solid rgba(59,130,246,.3)}
+.pg{background:rgba(16,185,129,.15);color:#6ee7b7;border:1px solid rgba(16,185,129,.3)}
+.pr{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+.pp{background:rgba(167,139,250,.15);color:#c4b5fd;border:1px solid rgba(167,139,250,.3)}
+.objectives{background:var(--surf);border:1px solid rgba(245,158,11,.25);border-radius:12px;padding:20px 24px;margin:32px 0}
+.obj-title{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:2px;color:var(--acc3);margin-bottom:14px}
+.obj-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.obj-item{display:flex;align-items:flex-start;gap:10px;font-size:.83rem;line-height:1.5}
+.obj-check{color:var(--acc3);flex-shrink:0;margin-top:2px}
+.section-title{font-size:.9rem;font-weight:700;color:var(--acc2);margin:40px 0 20px;font-family:var(--mono);text-transform:uppercase;letter-spacing:2px;padding-bottom:8px;border-bottom:1px solid var(--bd)}
+.task{margin-bottom:44px}
+.task-header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.task-num{min-width:38px;height:38px;border-radius:10px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.3);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:.85rem;color:var(--acc3);flex-shrink:0}
+.task-title{font-size:1.1rem;font-weight:700}
+.task-sub{font-size:.8rem;color:var(--muted);margin-top:2px}
+.code-wrap{border-radius:12px;overflow:hidden;border:1px solid var(--bd);margin-bottom:14px}
+.code-header{display:flex;align-items:center;justify-content:space-between;background:var(--surf2);padding:9px 16px;border-bottom:1px solid var(--bd)}
+.code-filename{font-family:var(--mono);font-size:.72rem;color:var(--muted)}
+.code-lang{font-family:var(--mono);font-size:.65rem;color:var(--acc);text-transform:uppercase;letter-spacing:1px}
+pre{background:#0d1117;padding:20px;font-family:var(--mono);font-size:.78rem;line-height:1.85;color:#c9d1d9;overflow-x:auto;tab-size:2}
+pre .k{color:#ff7b72} pre .s{color:#a5d6ff} pre .c{color:#8b949e}
+pre .t{color:#7ee787} pre .a{color:#79c0ff} pre .v{color:#ffa657}
+pre .fn{color:#d2a8ff}
+pre .todo{background:rgba(245,158,11,.2);color:#fcd34d;border-radius:3px;padding:0 4px;font-weight:700}
+pre .todo-line{background:rgba(245,158,11,.07);display:block;margin:0 -20px;padding:0 20px;border-left:3px solid var(--acc3)}
+.callout{border-radius:10px;padding:13px 17px;margin-bottom:14px;font-size:.82rem;line-height:1.6;display:flex;gap:12px}
+.ci-info{background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2)}
+.ci-tip{background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2)}
+.ci-warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.25)}
+.ci-question{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.25)}
+.ci-icon{font-size:1rem;flex-shrink:0;margin-top:1px}
+.callout b{color:var(--txt)}
+.checkpoint{background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.2);border-radius:10px;padding:14px 18px;margin-top:16px}
+.cp-title{font-family:var(--mono);font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--green);margin-bottom:10px}
+.cp-list{display:flex;flex-direction:column;gap:5px;font-size:.82rem}
+.cp-item{display:flex;align-items:center;gap:8px}
+.cp-item::before{content:'□';color:var(--green);font-family:var(--mono)}
+.tree{background:#0d1117;border:1px solid var(--bd);border-radius:10px;padding:18px 20px;font-family:var(--mono);font-size:.8rem;line-height:2;margin-bottom:16px}
+.tree .dir{color:#7ee787} .tree .file{color:#a5d6ff} .tree .cmt{color:#8b949e}
+.extra-box{background:rgba(167,139,250,.06);border:1px solid rgba(167,139,250,.2);border-radius:12px;padding:20px 24px;margin-top:40px}
+.extra-title{font-family:var(--mono);font-size:.7rem;text-transform:uppercase;letter-spacing:2px;color:var(--purple);margin-bottom:14px}
+.extra-item{display:flex;align-items:flex-start;gap:10px;font-size:.84rem;padding:12px 14px;background:rgba(167,139,250,.04);border-radius:8px;line-height:1.55}
+.extra-star{color:var(--purple);flex-shrink:0;font-weight:700;font-size:1rem}
+.endpoint-row{background:var(--surf);border:1px solid var(--bd);border-radius:8px;padding:11px 16px;display:flex;align-items:center;gap:14px;font-size:.82rem;margin-bottom:8px}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="container">
+    <div class="hero-badge">DDS · Ejercicio · Clase 12/13</div>
+    <h1>Tu primera Web API REST<br>con Express</h1>
+    <p>Construís paso a paso una API de clientes con Express + Sequelize + SQLite, y un frontend Bootstrap que la consume. El backend tiene TODOs numerados a completar; el frontend ya es funcional.</p>
+    <div class="hero-tags">
+      <span class="pill pa">Ejercicio guiado</span>
+      <span class="pill pb">Express</span>
+      <span class="pill pb">cors</span>
+      <span class="pill pp">Sequelize</span>
+      <span class="pill pg">SQLite</span>
+      <span class="pill pb">Bootstrap 5</span>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+<div class="objectives">
+  <div class="obj-title">🎯 Al terminar este ejercicio vas a poder...</div>
+  <div class="obj-list">
+    <div class="obj-item"><span class="obj-check">◆</span>Crear un servidor Express con middlewares</div>
+    <div class="obj-item"><span class="obj-check">◆</span>Definir rutas REST con distintos verbos HTTP</div>
+    <div class="obj-item"><span class="obj-check">◆</span>Conectar Express con Sequelize + SQLite</div>
+    <div class="obj-item"><span class="obj-check">◆</span>Retornar JSON con el código de estado correcto</div>
+    <div class="obj-item"><span class="obj-check">◆</span>Configurar CORS con la librería <code style="font-family:var(--mono)">cors</code></div>
+    <div class="obj-item"><span class="obj-check">◆</span>Vincular una función JS al ciclo de vida de la página</div>
+  </div>
+</div>
+
+<!-- ESTRUCTURA -->
+<div class="section-title">🗂️ Estructura del proyecto</div>
+
+<div class="tree">
+<span class="dir">ejercicio-clientes/</span>
+├── <span class="dir">back/</span>                       <span class="cmt">← servidor Express</span>
+│   ├── <span class="file">package.json</span>
+│   ├── <span class="file">index.js</span>              <span class="cmt">← punto de entrada (completar TODOs)</span>
+│   ├── <span class="file">db.js</span>                 <span class="cmt">← conexión Sequelize + SQLite (copiar)</span>
+│   └── <span class="dir">models/</span>
+│       └── <span class="file">Cliente.js</span>        <span class="cmt">← modelo ORM (copiar sin cambios)</span>
+└── <span class="dir">front/</span>                      <span class="cmt">← cliente HTML</span>
+    └── <span class="file">index.html</span>            <span class="cmt">← tabla Bootstrap (2 TODOs)</span>
+</div>
+
+<!-- ══════════════════════ PARTE 1 — BACKEND ══════════════════════ -->
+<div class="section-title">⚙️ Parte 1 — Backend con Express</div>
+
+<!-- T1 -->
+<div class="task">
+  <div class="task-header">
+    <div class="task-num">T1</div>
+    <div>
+      <div class="task-title">Inicializar el proyecto</div>
+      <div class="task-sub">Crear la carpeta back/, inicializar npm e instalar las dependencias.</div>
+    </div>
+  </div>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-filename">📟 Terminal</span><span class="code-lang">bash</span></div>
+    <pre><span class="c"># Desde la raíz del proyecto</span>
+mkdir ejercicio-clientes && cd ejercicio-clientes
+mkdir back && cd back
+
+npm init -y
+npm install express sequelize sqlite3 cors</pre>
+  </div>
+  <div class="callout ci-warn">
+    <span class="ci-icon">⚠️</span>
+    <div><b>TODO 1.1:</b> En el <b>package.json</b> generado, agregá <code style="font-family:var(--mono)">"type": "module"</code> para poder usar <code>import/export</code> de ES6.</div>
+  </div>
+</div>
+
+<!-- T2 -->
+<div class="task">
+  <div class="task-header">
+    <div class="task-num">T2</div>
+    <div>
+      <div class="task-title">Crear db.js — copiar sin cambios</div>
+      <div class="task-sub">Conexión Sequelize con SQLite. Ya lo conocemos.</div>
+    </div>
+  </div>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-filename">📄 back/db.js</span><span class="code-lang">javascript</span></div>
+    <pre><span class="k">import</span> { Sequelize } <span class="k">from</span> <span class="s">'sequelize'</span>;
+
+<span class="k">const</span> sequelize = <span class="k">new</span> <span class="fn">Sequelize</span>({
+  dialect: <span class="s">'sqlite'</span>,
+  storage: <span class="s">'./db.sqlite'</span>,  <span class="c">// se crea automáticamente</span>
+  logging: <span class="k">false</span>,
+});
+
+<span class="k">export default</span> sequelize;</pre>
+  </div>
+</div>
+
+<!-- T3 -->
+<div class="task">
+  <div class="task-header">
+    <div class="task-num">T3</div>
+    <div>
+      <div class="task-title">Crear Cliente.js — copiar sin cambios</div>
+      <div class="task-sub">Modelo Sequelize que ya conocemos. La novedad es que hoy lo exponemos via HTTP.</div>
+    </div>
+  </div>
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-filename">📄 back/models/Cliente.js</span><span class="code-lang">javascript</span></div>
+    <pre><span class="k">import</span> { DataTypes, Model } <span class="k">from</span> <span class="s">'sequelize'</span>;
+<span class="k">import</span> sequelize <span class="k">from</span> <span class="s">'../db.js'</span>;
+
+<span class="k">class</span> <span class="t">Cliente</span> <span class="k">extends</span> Model {}
+
+Cliente.<span class="fn">init</span>(
+  {
+    id:     { type: DataTypes.INTEGER, autoIncrement: <span class="k">true</span>, primaryKey: <span class="k">true</span> },
+    nombre: { type: DataTypes.STRING,  allowNull: <span class="k">false</span> },
+    email:  { type: DataTypes.STRING,  allowNull: <span class="k">false</span>, validate: { isEmail: <span class="k">true</span> } },
+    ciudad: { type: DataTypes.STRING,  allowNull: <span class="k">true</span>  },
+  },
+  { sequelize, modelName: <span class="s">'Cliente'</span>, tableName: <span class="s">'clientes'</span>, timestamps: <span class="k">false</span> }
+);
+
+<span class="k">export default</span> Cliente;</pre>
+  </div>
+</div>
+
+<!-- T4 -->
+<div class="task">
+  <div class="task-header">
+    <div class="task-num">T4</div>
+    <div>
+      <div class="task-title">Crear index.js — completar los TODO</div>
+      <div class="task-sub">El servidor Express principal. Seguí los TODOs numerados en orden.</div>
+    </div>
+  </div>
+
+  <div class="callout ci-question">
+    <span class="ci-icon">🤔</span>
+    <div><b>Antes de escribir, respondé:</b> ¿Para qué sirve <code style="font-family:var(--mono)">express.json()</code>? ¿Qué pasaría en un POST si lo quitamos?</div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-filename">📄 back/index.js — completar los TODO</span><span class="code-lang">javascript</span></div>
+    <pre><span class="c">// TODO 4.1: importar express</span>
+<span class="todo-line"><span class="k">import</span> <span class="todo">/* TODO */</span> <span class="k">from</span> <span class="s">'express'</span>;</span>
+
+<span class="c">// TODO 4.2: importar cors desde el paquete 'cors'</span>
+<span class="todo-line"><span class="k">import</span> <span class="todo">/* TODO */</span> <span class="k">from</span> <span class="s">'cors'</span>;</span>
+
+<span class="c">// TODO 4.3: importar sequelize y el modelo Cliente</span>
+<span class="todo-line"><span class="k">import</span> sequelize <span class="k">from</span> <span class="todo">/* TODO: './db.js' */</span>;</span>
+<span class="todo-line"><span class="k">import</span> Cliente   <span class="k">from</span> <span class="todo">/* TODO: './models/Cliente.js' */</span>;</span>
+
+<span class="k">const</span> app  = <span class="fn">express</span>();
+<span class="k">const</span> PORT = <span class="v">3000</span>;
+
+<span class="c">// ── Middlewares ───────────────────────────────────────────────────</span>
+
+<span class="c">// TODO 4.4: habilitar CORS con la librería cors, opción origin '*'</span>
+<span class="c">//           Nota: en producción se restringe a dominios específicos.</span>
+<span class="c">//           Veremos configuraciones avanzadas de CORS más adelante.</span>
+<span class="todo-line">app.<span class="fn">use</span>(<span class="fn">cors</span>(<span class="todo">/* TODO: { origin: '*' } */</span>));</span>
+
+<span class="c">// TODO 4.5: habilitar parsing de JSON en el body de las peticiones</span>
+<span class="todo-line">app.<span class="fn">use</span>(<span class="todo">/* TODO: express.json() */</span>);</span>
+
+<span class="c">// ── Rutas ─────────────────────────────────────────────────────────</span>
+
+<span class="c">// TODO 4.6: GET /api/clientes → devolver todos los clientes</span>
+<span class="c">//   · Cliente.findAll() dentro de try/catch</span>
+<span class="c">//   · status 200 con json si ok · status 500 si error</span>
+<span class="todo-line">app.<span class="fn">get</span>(<span class="s">'/api/clientes'</span>, <span class="k">async</span> (req, res) => {
+  <span class="todo">/* TODO */</span>
+});</span>
+
+<span class="c">// TODO 4.7: GET /api/clientes/:id → devolver un cliente por ID</span>
+<span class="c">//   · Cliente.findByPk(req.params.id)</span>
+<span class="c">//   · si no existe → 404</span>
+<span class="todo-line">app.<span class="fn">get</span>(<span class="s">'/api/clientes/:id'</span>, <span class="k">async</span> (req, res) => {
+  <span class="todo">/* TODO */</span>
+});</span>
+
+<span class="c">// TODO 4.8: POST /api/clientes → crear un cliente nuevo</span>
+<span class="c">//   · leer { nombre, email, ciudad } de req.body</span>
+<span class="c">//   · Cliente.create({...}) · status 201 con el objeto creado</span>
+<span class="todo-line">app.<span class="fn">post</span>(<span class="s">'/api/clientes'</span>, <span class="k">async</span> (req, res) => {
+  <span class="todo">/* TODO */</span>
+});</span>
+
+<span class="c">// TODO 4.9: DELETE /api/clientes/:id → eliminar un cliente</span>
+<span class="c">//   · si no existe → 404</span>
+<span class="c">//   · si se elimina → 204 sin cuerpo (res.status(204).send())</span>
+<span class="todo-line">app.<span class="fn">delete</span>(<span class="s">'/api/clientes/:id'</span>, <span class="k">async</span> (req, res) => {
+  <span class="todo">/* TODO */</span>
+});</span>
+
+<span class="c">// Catch-all 404 — no tocar</span>
+app.<span class="fn">use</span>((req, res) => res.<span class="fn">status</span>(<span class="v">404</span>).<span class="fn">json</span>({ error: <span class="s">'Ruta no encontrada'</span> }));
+
+<span class="c">// ── Arrancar ──────────────────────────────────────────────────────</span>
+<span class="k">async function</span> <span class="fn">iniciar</span>() {
+
+  <span class="c">// TODO 4.10: sincronizar la BD — sequelize.sync({ force: false })</span>
+  <span class="c">//            force: false → crea tablas si no existen, sin borrar datos</span>
+  <span class="todo-line">  <span class="k">await</span> sequelize.<span class="fn">sync</span>(<span class="todo">/* TODO */</span>);</span>
+
+  <span class="c">// Seed inicial — no tocar</span>
+  <span class="k">const</span> count = <span class="k">await</span> Cliente.<span class="fn">count</span>();
+  <span class="k">if</span> (count === <span class="v">0</span>) {
+    <span class="k">await</span> Cliente.<span class="fn">bulkCreate</span>([
+      { nombre: <span class="s">'Ana Gómez'</span>,   email: <span class="s">'ana@mail.com'</span>,    ciudad: <span class="s">'Córdoba'</span>    },
+      { nombre: <span class="s">'Luis Pérez'</span>,  email: <span class="s">'luis@mail.com'</span>,   ciudad: <span class="s">'Rosario'</span>    },
+      { nombre: <span class="s">'María López'</span>, email: <span class="s">'maria@mail.com'</span>,  ciudad: <span class="s">'Mendoza'</span>    },
+      { nombre: <span class="s">'Carlos Ruiz'</span>, email: <span class="s">'carlos@mail.com'</span>, ciudad: <span class="s">'Buenos Aires'</span> },
+    ]);
+    console.<span class="fn">log</span>(<span class="s">'✅ Datos de prueba sembrados'</span>);
+  }
+
+  <span class="c">// TODO 4.11: iniciar el servidor con app.listen(PORT, callback)</span>
+  <span class="c">//            mostrar en consola la URL del servidor</span>
+  <span class="todo-line">  app.<span class="fn">listen</span>(PORT, () => {
+    <span class="todo">/* TODO: console.log(...) */</span>
+  });</span>
+}
+
+<span class="fn">iniciar</span>();</pre>
+  </div>
+
+  <div class="checkpoint">
+    <div class="cp-title">✅ Checkpoint 1 — Verificar backend</div>
+    <div class="cp-list">
+      <div class="cp-item">Correr <code style="font-family:var(--mono)">node index.js</code> desde <b>back/</b> sin errores en consola</div>
+      <div class="cp-item"><code style="font-family:var(--mono)">http://localhost:3000/api/clientes</code> → JSON con 4 clientes</div>
+      <div class="cp-item"><code style="font-family:var(--mono)">http://localhost:3000/api/clientes/1</code> → un solo cliente</div>
+      <div class="cp-item"><code style="font-family:var(--mono)">http://localhost:3000/api/clientes/999</code> → <code style="font-family:var(--mono)">{"error":"No encontrado"}</code></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PARTE 2 — FRONTEND ══════════════════════ -->
+<div class="section-title">🖥️ Parte 2 — Frontend con Bootstrap</div>
+
+<!-- T5 -->
+<div class="task">
+  <div class="task-header">
+    <div class="task-num">T5</div>
+    <div>
+      <div class="task-title">Completar front/index.html — solo 2 TODOs</div>
+      <div class="task-sub">El HTML ya funciona con Bootstrap. Tu tarea: vincular cargarClientes() al ciclo de vida.</div>
+    </div>
+  </div>
+
+  <div class="callout ci-tip">
+    <span class="ci-icon">💡</span>
+    <div>La función <b>cargarClientes()</b> ya está implementada y funciona. Solo tenés que definir <b>cuándo y cómo</b> llamarla.</div>
+  </div>
+
+  <div class="callout ci-question">
+    <span class="ci-icon">🤔</span>
+    <div><b>Antes de los TODOs, respondé:</b> ¿Qué diferencia hay entre llamar <code style="font-family:var(--mono)">cargarClientes()</code> al final del <code>&lt;body&gt;</code> y usar el evento <code style="font-family:var(--mono)">DOMContentLoaded</code>?</div>
+  </div>
+
+  <div class="code-wrap">
+    <div class="code-header"><span class="code-filename">📄 front/index.html</span><span class="code-lang">html</span></div>
+    <pre><span class="k">&lt;!DOCTYPE html&gt;</span>
+<span class="t">&lt;html</span> <span class="a">lang</span>=<span class="s">"es"</span><span class="t">&gt;</span>
+<span class="t">&lt;head&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">charset</span>=<span class="s">"UTF-8"</span><span class="t">&gt;</span>
+  <span class="t">&lt;meta</span> <span class="a">name</span>=<span class="s">"viewport"</span> <span class="a">content</span>=<span class="s">"width=device-width, initial-scale=1"</span><span class="t">&gt;</span>
+  <span class="t">&lt;title&gt;</span>Clientes — DDS<span class="t">&lt;/title&gt;</span>
+  <span class="t">&lt;link</span>
+    <span class="a">href</span>=<span class="s">"https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"</span>
+    <span class="a">rel</span>=<span class="s">"stylesheet"</span><span class="t">&gt;</span>
+<span class="t">&lt;/head&gt;</span>
+<span class="t">&lt;body</span> <span class="a">class</span>=<span class="s">"bg-light"</span><span class="t">&gt;</span>
+
+<span class="t">&lt;div</span> <span class="a">class</span>=<span class="s">"container py-5"</span><span class="t">&gt;</span>
+
+  <span class="t">&lt;div</span> <span class="a">class</span>=<span class="s">"d-flex justify-content-between align-items-center mb-4"</span><span class="t">&gt;</span>
+    <span class="t">&lt;h1</span> <span class="a">class</span>=<span class="s">"h3 mb-0"</span><span class="t">&gt;</span>🧑‍💼 Clientes<span class="t">&lt;/h1&gt;</span>
+    <span class="c">&lt;!-- TODO 5.1: en el onclick de este botón, llamar a cargarClientes() --&gt;</span>
+<span class="todo-line">    <span class="t">&lt;button</span> <span class="a">class</span>=<span class="s">"btn btn-primary"</span> <span class="a">onclick</span>=<span class="s">"<span class="todo">/* TODO */</span>"</span><span class="t">&gt;</span>🔄 Actualizar<span class="t">&lt;/button&gt;</span></span>
+  <span class="t">&lt;/div&gt;</span>
+
+  <span class="t">&lt;div</span> <span class="a">id</span>=<span class="s">"alerta"</span> <span class="a">class</span>=<span class="s">"alert alert-danger d-none"</span> <span class="a">role</span>=<span class="s">"alert"</span><span class="t">&gt;&lt;/div&gt;</span>
+
+  <span class="t">&lt;div</span> <span class="a">class</span>=<span class="s">"card shadow-sm"</span><span class="t">&gt;</span>
+    <span class="t">&lt;div</span> <span class="a">class</span>=<span class="s">"card-body p-0"</span><span class="t">&gt;</span>
+      <span class="t">&lt;table</span> <span class="a">class</span>=<span class="s">"table table-hover mb-0"</span><span class="t">&gt;</span>
+        <span class="t">&lt;thead</span> <span class="a">class</span>=<span class="s">"table-dark"</span><span class="t">&gt;</span>
+          <span class="t">&lt;tr&gt;</span>
+            <span class="t">&lt;th&gt;</span>ID<span class="t">&lt;/th&gt;&lt;th&gt;</span>Nombre<span class="t">&lt;/th&gt;&lt;th&gt;</span>Email<span class="t">&lt;/th&gt;&lt;th&gt;</span>Ciudad<span class="t">&lt;/th&gt;</span>
+          <span class="t">&lt;/tr&gt;</span>
+        <span class="t">&lt;/thead&gt;</span>
+        <span class="t">&lt;tbody</span> <span class="a">id</span>=<span class="s">"cuerpo"</span><span class="t">&gt;</span>
+          <span class="t">&lt;tr&gt;&lt;td</span> <span class="a">colspan</span>=<span class="s">"4"</span> <span class="a">class</span>=<span class="s">"text-center text-muted py-4"</span><span class="t">&gt;</span>Cargando...<span class="t">&lt;/td&gt;&lt;/tr&gt;</span>
+        <span class="t">&lt;/tbody&gt;</span>
+      <span class="t">&lt;/table&gt;</span>
+    <span class="t">&lt;/div&gt;</span>
+  <span class="t">&lt;/div&gt;</span>
+
+<span class="t">&lt;/div&gt;</span>
+
+<span class="t">&lt;script</span> <span class="a">src</span>=<span class="s">"https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"</span><span class="t">&gt;&lt;/script&gt;</span>
+
+<span class="t">&lt;script&gt;</span>
+  <span class="k">const</span> API_URL = <span class="s">'http://localhost:3000/api/clientes'</span>;
+
+  <span class="c">// ── Función implementada — NO modificar ──────────────────────</span>
+  <span class="k">async function</span> <span class="fn">cargarClientes</span>() {
+    <span class="k">const</span> alerta = document.<span class="fn">getElementById</span>(<span class="s">'alerta'</span>);
+    <span class="k">const</span> tbody  = document.<span class="fn">getElementById</span>(<span class="s">'cuerpo'</span>);
+    alerta.classList.<span class="fn">add</span>(<span class="s">'d-none'</span>);
+    tbody.innerHTML =
+      <span class="s">'&lt;tr&gt;&lt;td colspan="4" class="text-center text-muted py-3"&gt;Cargando...&lt;/td&gt;&lt;/tr&gt;'</span>;
+    <span class="k">try</span> {
+      <span class="k">const</span> res      = <span class="k">await</span> <span class="fn">fetch</span>(API_URL);
+      <span class="k">if</span> (!res.ok) <span class="k">throw new</span> Error(<span class="s">`Error ${res.status}`</span>);
+      <span class="k">const</span> clientes = <span class="k">await</span> res.<span class="fn">json</span>();
+      tbody.innerHTML = clientes.<span class="fn">map</span>(c => <span class="s">`
+        &lt;tr&gt;
+          &lt;td&gt;${c.id}&lt;/td&gt;
+          &lt;td&gt;${c.nombre}&lt;/td&gt;
+          &lt;td&gt;${c.email}&lt;/td&gt;
+          &lt;td&gt;${c.ciudad || '—'}&lt;/td&gt;
+        &lt;/tr&gt;`</span>).<span class="fn">join</span>(<span class="s">''</span>);
+    } <span class="k">catch</span> (err) {
+      alerta.textContent = <span class="s">'❌ No se pudo conectar con la API. ¿Está corriendo el servidor?'</span>;
+      alerta.classList.<span class="fn">remove</span>(<span class="s">'d-none'</span>);
+      tbody.innerHTML = <span class="s">''</span>;
+    }
+  }
+
+  <span class="c">// TODO 5.2: llamar a cargarClientes() cuando el DOM esté listo</span>
+  <span class="c">//           usar el evento 'DOMContentLoaded' sobre document</span>
+<span class="todo-line">  <span class="todo">/* TODO */</span></span>
+<span class="t">&lt;/script&gt;</span>
+
+<span class="t">&lt;/body&gt;</span>
+<span class="t">&lt;/html&gt;</span></pre>
+  </div>
+
+  <div class="checkpoint">
+    <div class="cp-title">✅ Checkpoint 2 — Verificar frontend</div>
+    <div class="cp-list">
+      <div class="cp-item">Abrir <code style="font-family:var(--mono)">front/index.html</code> con el servidor corriendo → tabla carga automáticamente</div>
+      <div class="cp-item">El botón <b>🔄 Actualizar</b> vuelve a llamar a la API y refresca los datos</div>
+      <div class="cp-item">Detener el servidor → recargar la página → aparece la alerta roja de error</div>
+      <div class="cp-item">DevTools → pestaña <b>Network</b> → verificar la petición GET y el código 200</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════ PARTE 3 — POSTMAN ══════════════════════ -->
+<div class="section-title">🧪 Parte 3 — Probar la API con Postman</div>
+
+<div class="task">
+  <div class="task-header">
+    <div class="task-num">T6</div>
+    <div>
+      <div class="task-title">Crear una colección "DDS - Clientes API" en Postman</div>
+      <div class="task-sub">Probar todos los verbos y verificar los códigos de estado esperados.</div>
+    </div>
+  </div>
+  <div class="endpoint-row"><span class="pill pg" style="font-size:.65rem">GET</span><code style="font-family:var(--mono)">/api/clientes</code><span style="color:var(--muted);margin-left:auto">→ 200 OK + array</span></div>
+  <div class="endpoint-row"><span class="pill pg" style="font-size:.65rem">GET</span><code style="font-family:var(--mono)">/api/clientes/1</code><span style="color:var(--muted);margin-left:auto">→ 200 OK + un cliente</span></div>
+  <div class="endpoint-row"><span class="pill pg" style="font-size:.65rem">GET</span><code style="font-family:var(--mono)">/api/clientes/999</code><span style="color:var(--muted);margin-left:auto">→ 404 Not Found</span></div>
+  <div class="endpoint-row"><span class="pill pb" style="font-size:.65rem">POST</span><code style="font-family:var(--mono)">/api/clientes</code><span style="color:var(--muted);margin-left:auto">Body JSON → 201 Created</span></div>
+  <div class="endpoint-row"><span class="pill pr" style="font-size:.65rem">DELETE</span><code style="font-family:var(--mono)">/api/clientes/:id</code><span style="color:var(--muted);margin-left:auto">→ 204 No Content</span></div>
+  <div class="callout ci-info" style="margin-top:12px">
+    <span class="ci-icon">📋</span>
+    <div>Para el POST: body → <b>raw → JSON</b> → <code style="font-family:var(--mono)">{"nombre":"Tu nombre","email":"tu@mail.com","ciudad":"Córdoba"}</code></div>
+  </div>
+</div>
+
+<!-- DESAFÍO EXTRA -->
+<div class="extra-box">
+  <div class="extra-title">⭐ Desafío extra</div>
+  <div class="extra-item">
+    <span class="extra-star">★</span>
+    <div>
+      <strong>Columna "Eliminar" en la tabla HTML</strong><br>
+      Agregá una quinta columna <code style="font-family:var(--mono)">&lt;th&gt;Acciones&lt;/th&gt;</code>. En cada fila, incluí un botón Bootstrap que haga un <b>DELETE</b> al endpoint <code style="font-family:var(--mono)">/api/clientes/:id</code> y luego recargue la tabla llamando a <code style="font-family:var(--mono)">cargarClientes()</code>.
+      <div style="margin-top:10px;background:rgba(0,0,0,.25);border-radius:6px;padding:10px 14px;font-family:var(--mono);font-size:.71rem;color:#8b949e;line-height:1.8">
+        <span style="color:#ffa657">// Pista 1:</span> en el map del tbody, agregar la celda:<br>
+        &nbsp;&nbsp;<span style="color:#a5d6ff">`&lt;td&gt;&lt;button class="btn btn-danger btn-sm" onclick="eliminar(${c.id})"&gt;Eliminar&lt;/button&gt;&lt;/td&gt;`</span><br><br>
+        <span style="color:#ffa657">// Pista 2:</span> definir la función:<br>
+        &nbsp;&nbsp;<span style="color:#ff7b72">async function</span> <span style="color:#d2a8ff">eliminar</span>(id) {<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#ff7b72">await</span> fetch(<span style="color:#a5d6ff">`${API_URL}/${id}`</span>, { method: <span style="color:#a5d6ff">'DELETE'</span> });<br>
+        &nbsp;&nbsp;&nbsp;&nbsp;<span style="color:#d2a8ff">cargarClientes</span>();<br>
+        &nbsp;&nbsp;}
+      </div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /container -->
+</body>
+</html>
