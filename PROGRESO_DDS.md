@@ -1,6 +1,6 @@
 # Registro de progreso – Final DDS (reutilizable en otra conversación)
 
-**Inicio:** 2026-12-06 · **Fecha de examen:** (pendiente de confirmar) · **Horas diarias:** (pendiente)
+**Inicio:** 2026-12-06 · **Fecha de examen:** día 8 (a confirmar fecha exacta) · **Horas diarias:** 4-5 · **Stack del práctico:** Node + Express + Sequelize + SQLite + React
 **Instrucción para retomar:** pegar este archivo y decir "continuá como profesor de DDS desde el último registro". El plan está en `PLAN_DDS.md`.
 
 ## Tablero (se actualiza solo con evidencia de desempeño)
@@ -20,7 +20,7 @@ Preguntas correctas: 0/0 · Ejercicios resueltos: 0 · Promedio: –
 ## Registro de evaluaciones
 | Fecha | Tema | Tipo | Nota | Errores / refuerzo |
 |---|---|---|---|---|
-| – | – | – | – | – |
+| 2026-12-06 | Diagnóstico inicial (Q1-Q9) | Diagnóstico | 0/9 ("no sé" en todas) | Partir de cero: sync, params/query/body, middlewares, CORS, useEffect, props, axios |
 
 ## Dificultades detectadas
-(vacío hasta el diagnóstico)
+- Nivel de partida: bajo en todos los bloques. Plan de 7 días reordenado: D1 BD+Sequelize+sync, D2 Express por capas/filtros/CRUD, D3 middlewares/CORS/errores + React base, D4 hooks/props/forms, D5 Router/axios/integración, D6 finales cronometrados + oral, D7 simulacro, D8 examen. Testing/JWT: solo teoría, al final.
