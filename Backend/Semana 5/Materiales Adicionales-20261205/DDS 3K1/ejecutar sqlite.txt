@@ -1,0 +1,140 @@
+
+Para ejecutar sqlite, ir a la carpeta donde está instalado:
+cd c:/sqlite
+para ejecutar tipear "sqlite3"
+
+Use ".open FILENAME" to reopen on a persistent database.
+sqlite> .open c:/sqlite/bdd/ejemplo_sqlite.db
+sqlite> .tables
+clientes     pedido_detalle     pedidos     productos
+
+C:\sqlite>sqlite3
+SQLite version 3.53.0 2026-04-09 11:41:38
+Enter ".help" for usage hints.
+Connected to a transient in-memory database.
+Use ".open FILENAME" to reopen on a persistent database.
+sqlite> .open c:/sqlite/bdd/ejemplo_sqlite.db
+sqlite> .tables
+clientes     pedido_detalle     pedidos     productos
+sqlite> select * from clientes;
+╭────┬────────────┬───────────────────┬──────────────╮
+│ id │   nombre   │       email       │    ciudad    │
+╞════╪════════════╪═══════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com   │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com  │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com │ Rosario      │
+╰────┴────────────┴───────────────────┴──────────────╯
+sqlite> select * from productos;
+╭────┬──────────┬────────┬───────╮
+│ id │  nombre  │ precio │ stock │
+╞════╪══════════╪════════╪═══════╡
+│  1 │ Notebook │ 1200.0 │    10 │
+│  2 │ Mouse    │   25.5 │   100 │
+│  3 │ Teclado  │   45.9 │    50 │
+│  4 │ Monitor  │  280.0 │    20 │
+╰────┴──────────┴────────┴───────╯
+sqlite> select * from pedidos;
+╭────┬────────────┬────────────┬────────╮
+│ id │ cliente_id │   fecha    │ total  │
+╞════╪════════════╪════════════╪════════╡
+│  1 │          1 │ 2026-04-10 │ 1251.0 │
+│  2 │          2 │ 2026-04-11 │  351.8 │
+╰────┴────────────┴────────────┴────────╯
+sqlite> select * from pedido_detalle;
+╭────┬───────────┬─────────────┬──────────┬─────────────────╮
+│ id │ pedido_id │ producto_id │ cantidad │ precio_unitario │
+╞════╪═══════════╪═════════════╪══════════╪═════════════════╡
+│  1 │         1 │           1 │        1 │          1200.0 │
+│  2 │         1 │           2 │        2 │            25.5 │
+│  3 │         2 │           4 │        1 │           280.0 │
+│  4 │         2 │           3 │        1 │            45.9 │
+│  5 │         2 │           2 │        1 │            25.9 │
+╰────┴───────────┴─────────────┴──────────┴─────────────────╯
+sqlite> INSERT INTO CLIENTES (NOMBRE, EMAIL, CIUDAD) VALUES ("Soledad", "romeroma.soledad@gmail.com","Cordoba");
+Parse error near line 7: no such column: "Soledad" - should this be a string literal in single-quotes?
+  ERT INTO CLIENTES (NOMBRE, EMAIL, CIUDAD) VALUES ("Soledad", "romeroma.soledad
+                                      error here ---^
+sqlite> INSERT INTO CLIENTES (NOMBRE, EMAIL, CIUDAD) VALUES ('Soledad', 'romeroma.soledad@gmail.com','Cordoba');
+sqlite> select * clientes;
+Parse error near line 9: near "clientes": syntax error
+  select * clientes;
+           ^--- error here
+sqlite> select * from clientes;
+╭────┬────────────┬────────────────────────────┬──────────────╮
+│ id │   nombre   │           email            │    ciudad    │
+╞════╪════════════╪════════════════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com            │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com           │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com          │ Rosario      │
+│  4 │ Soledad    │ romeroma.soledad@gmail.com │ Cordoba      │
+╰────┴────────────┴────────────────────────────┴──────────────╯
+sqlite> update clientes set email='romeroma.soledad@frc.utn.edu.ar' where id=4;
+sqlite> select * from clientes;
+╭────┬────────────┬─────────────────────────────────┬──────────────╮
+│ id │   nombre   │              email              │    ciudad    │
+╞════╪════════════╪═════════════════════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com                 │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com                │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com               │ Rosario      │
+│  4 │ Soledad    │ romeroma.soledad@frc.utn.edu.ar │ Cordoba      │
+╰────┴────────────┴─────────────────────────────────┴──────────────╯
+sqlite> delete clientes where id=4;
+Parse error near line 13: near "clientes": syntax error
+  delete clientes where id=4;
+         ^--- error here
+sqlite> delete from clientes where id=4;
+sqlite> select * from clientes;
+╭────┬────────────┬───────────────────┬──────────────╮
+│ id │   nombre   │       email       │    ciudad    │
+╞════╪════════════╪═══════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com   │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com  │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com │ Rosario      │
+╰────┴────────────┴───────────────────┴──────────────╯
+sqlite> select * from clientes;
+╭────┬────────────┬───────────────────┬──────────────╮
+│ id │   nombre   │       email       │    ciudad    │
+╞════╪════════════╪═══════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com   │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com  │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com │ Rosario      │
+╰────┴────────────┴───────────────────┴──────────────╯
+sqlite> INSERT INTO CLIENTES (NOMBRE, EMAIL, CIUDAD) VALUES ('Soledad', 'romeroma.soledad@gmail.com','Cordoba');
+sqlite> select * from clientes;
+╭────┬────────────┬────────────────────────────┬──────────────╮
+│ id │   nombre   │           email            │    ciudad    │
+╞════╪════════════╪════════════════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com            │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com           │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com          │ Rosario      │
+│  5 │ Soledad    │ romeroma.soledad@gmail.com │ Cordoba      │
+╰────┴────────────┴────────────────────────────┴──────────────╯
+sqlite> update clientes set email='romero@frc.utn.edu.ar' where id=5;
+sqlite> select * from clientes;
+╭────┬────────────┬───────────────────────┬──────────────╮
+│ id │   nombre   │         email         │    ciudad    │
+╞════╪════════════╪═══════════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com       │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com      │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com     │ Rosario      │
+│  5 │ Soledad    │ romero@frc.utn.edu.ar │ Cordoba      │
+╰────┴────────────┴───────────────────────┴──────────────╯
+sqlite> delete from clientes where id=5;
+sqlite> select * from clientes;
+╭────┬────────────┬───────────────────┬──────────────╮
+│ id │   nombre   │       email       │    ciudad    │
+╞════╪════════════╪═══════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com   │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com  │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com │ Rosario      │
+╰────┴────────────┴───────────────────┴──────────────╯
+sqlite> INSERT INTO CLIENTES (NOMBRE, EMAIL, CIUDAD) VALUES ('Soledad', 'romeroma.soledad@gmail.com','Cordoba');
+sqlite> select * from clientes;
+╭────┬────────────┬────────────────────────────┬──────────────╮
+│ id │   nombre   │           email            │    ciudad    │
+╞════╪════════════╪════════════════════════════╪══════════════╡
+│  1 │ Ana Pérez  │ ana@example.com            │ Buenos Aires │
+│  2 │ Luis Gómez │ luis@example.com           │ Córdoba      │
+│  3 │ Carla Ruiz │ carla@example.com          │ Rosario      │
+│  6 │ Soledad    │ romeroma.soledad@gmail.com │ Cordoba      │
+╰────┴────────────

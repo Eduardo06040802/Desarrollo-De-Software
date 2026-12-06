@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>DDS — Introducción a Bases de Datos con SQLite + Node.js</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6; --orange:#fb923c;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: 'Segoe UI', system-ui, -apple-system, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--amber),var(--orange));width:0;z-index:999;transition:width .3s ease}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute;inset:0;padding:46px 62px 74px;
+  display:flex;flex-direction:column;justify-content:safe center;
+  opacity:0;pointer-events:none;transform:translateX(50px);
+  transition:opacity .4s ease,transform .4s ease;
+  overflow-y:auto;overflow-x:hidden;
+  scrollbar-width:thin;scrollbar-color:rgba(245,158,11,.4) transparent;
+}
+.slide::-webkit-scrollbar{width:10px}
+.slide::-webkit-scrollbar-track{background:transparent}
+.slide::-webkit-scrollbar-thumb{background:rgba(245,158,11,.35);border-radius:6px;border:2px solid transparent;background-clip:padding-box}
+.slide::-webkit-scrollbar-thumb:hover{background:rgba(245,158,11,.6);background-clip:padding-box;border:2px solid transparent}
+.slide.active{opacity:1;pointer-events:auto;transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%,rgba(251,146,60,.18),transparent 22%),
+    radial-gradient(circle at 80% 35%,rgba(245,158,11,.12),transparent 25%),
+    linear-gradient(180deg,#08101d 0%,#0b1321 100%);
+}
+.dot-bg{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1px);background-size:32px 32px;opacity:.38}
+.cover .h1{
+  position:relative;font-size:clamp(2.2rem,5.6vw,3.9rem);line-height:1.05;
+  font-weight:900;margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#fde68a 48%,#fb923c 100%);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.badge{position:relative;display:inline-block;margin-bottom:24px;font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--amber);border:1px solid rgba(245,158,11,.3);padding:5px 14px;border-radius:999px}
+.cover p{position:relative;color:var(--muted);font-size:1.06rem}
+.cover .meta{position:relative;margin-top:26px;color:var(--muted);font-family:var(--mono);font-size:11px}
+.eyebrow{font-family:var(--mono);color:var(--amber);text-transform:uppercase;letter-spacing:2px;font-size:11px;margin-bottom:10px}
+h2.stitle{font-size:2rem;line-height:1.14;margin-bottom:22px;font-weight:850}
+h2.stitle::after{content:"";display:block;width:54px;height:3px;margin-top:12px;border-radius:2px;background:linear-gradient(90deg,var(--amber),var(--orange))}
+p.lead{font-size:1rem;color:var(--muted);line-height:1.6;max-width:1000px;margin-bottom:18px}
+.grid{display:grid;gap:14px;width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:linear-gradient(180deg,rgba(255,255,255,.025),rgba(255,255,255,.01));border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;}
+.card .ct{font-weight:800;margin-bottom:8px;font-size:1rem}
+.card .cd{font-size:.87rem;color:var(--muted);line-height:1.55}
+.icon{font-size:1.45rem;margin-bottom:8px}
+.two-col{display:flex;gap:24px;align-items:stretch;width:100%}
+.col{flex:1;min-width:0}
+.code-tab{display:inline-block;font-family:var(--mono);font-size:11px;color:var(--muted);background:var(--surf2);border:1px solid var(--line);border-bottom:none;padding:6px 12px;border-radius:10px 10px 0 0}
+pre{width:100%;background:#0b1120;border:1px solid var(--line);border-radius:0 14px 14px 14px;padding:18px;color:#dbeafe;overflow:auto;font-family:var(--mono);font-size:.82rem;line-height:1.65;}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#6b7a8f;font-style:italic}.g{color:#86efac}.m{color:#f9a8d4}.o{color:#fb923c}
+.list{display:flex;flex-direction:column;gap:10px;font-size:.95rem;color:var(--txt)}
+.list li{margin-left:20px;line-height:1.5}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.compare .box{border-radius:16px;padding:18px;border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.table{width:100%;border-collapse:separate;border-spacing:0 8px;font-size:.86rem}
+.table th{font-family:var(--mono);text-transform:uppercase;color:var(--muted);font-size:10px;text-align:left;padding:0 12px 4px}
+.table td{background:var(--surf);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 12px}
+.table td:first-child{border-left:1px solid var(--line);border-radius:10px 0 0 10px}
+.table td:last-child{border-right:1px solid var(--line);border-radius:0 10px 10px 0}
+.table code{font-family:var(--mono);color:var(--amber);font-size:.82rem}
+.quote{padding:16px;border-left:4px solid var(--amber);background:rgba(245,158,11,.07);border-radius:0 14px 14px 0;color:#fef3c7;line-height:1.6;font-size:.93rem}
+.footer-note{margin-top:14px;color:var(--muted);font-size:.78rem}
+#nav{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:center;background:rgba(9,15,28,.92);border:1px solid rgba(245,158,11,.18);border-radius:999px;padding:9px 18px;z-index:1000;}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--amber)}
+#num{font-family:var(--mono);color:var(--muted);min-width:48px;text-align:center;font-size:11px}
+.small{font-size:.82rem;color:var(--muted)}
+.accent-blue{color:var(--blue)}.accent-cyan{color:var(--cyan)}.accent-green{color:var(--green)}.accent-amber{color:var(--amber)}.accent-violet{color:var(--violet)}.accent-orange{color:var(--orange)}.accent-red{color:var(--red)}
+.tag-yes{color:var(--green);font-size:.85rem;font-weight:700}
+.tag-no{color:var(--red);font-size:.85rem;font-weight:700}
+.chip{display:inline-block;font-family:var(--mono);font-size:.75rem;padding:3px 9px;border-radius:6px;margin-right:6px;margin-bottom:4px}
+.chip-blue{background:rgba(77,163,255,.15);color:var(--blue);border:1px solid rgba(77,163,255,.25)}
+.chip-amber{background:rgba(245,158,11,.15);color:var(--amber);border:1px solid rgba(245,158,11,.25)}
+.chip-green{background:rgba(34,197,94,.15);color:var(--green);border:1px solid rgba(34,197,94,.25)}
+.chip-red{background:rgba(239,68,68,.15);color:var(--red);border:1px solid rgba(239,68,68,.25)}
+.er{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.entity{background:var(--surf);border:1px solid var(--line);border-radius:12px;min-width:180px;overflow:hidden}
+.entity .eh{background:rgba(245,158,11,.15);color:var(--amber);padding:8px 12px;font-family:var(--mono);font-size:.78rem;letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--line)}
+.entity .er-row{padding:6px 12px;font-family:var(--mono);font-size:.78rem;color:var(--txt);border-bottom:1px dashed var(--line)}
+.entity .er-row:last-child{border-bottom:none}
+.entity .er-row .pk{color:var(--amber);font-weight:700}
+.entity .er-row .fk{color:var(--cyan)}
+.arrow{align-self:center;color:var(--muted);font-family:var(--mono);font-size:.78rem}
+@media(max-width:1100px){
+  .g4,.g3,.g2,.compare{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  h2.stitle{font-size:1.7rem}
+  .slide{padding:34px 28px 80px}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- 1. COVER -->
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">Introducción a<br>Bases de Datos<br>SQLite + Node.js</div>
+  <p>De cero al primer SELECT conectado desde JavaScript</p>
+  <div class="meta">DDS · Cátedra Desarrollo de Software · Clase de 90 minutos</div>
+</section>
+
+<!-- 2. AGENDA -->
+<section class="slide">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta: de la teoría al primer <code>SELECT</code> en Node</h2>
+  <div class="grid g3">
+    <div class="card"><div class="icon">🧠</div><div class="ct">1. Conceptos</div><div class="cd">Qué es una BD, por qué existen, modelos SQL vs NoSQL, motores más usados.</div></div>
+    <div class="card"><div class="icon">🗂️</div><div class="ct">2. Modelo Relacional</div><div class="cd">Tablas, filas, columnas, claves primarias y foráneas. Diagrama del dominio.</div></div>
+    <div class="card"><div class="icon">🧱</div><div class="ct">3. DDL</div><div class="cd"><code>CREATE TABLE</code>, tipos, restricciones, <code>AUTOINCREMENT</code>, relaciones.</div></div>
+    <div class="card"><div class="icon">✏️</div><div class="ct">4. DML</div><div class="cd"><code>INSERT</code>, <code>SELECT</code>, <code>UPDATE</code>, <code>DELETE</code>, <code>WHERE</code>, <code>ORDER BY</code>, <code>JOIN</code>.</div></div>
+    <div class="card"><div class="icon">📅</div><div class="ct">5. Fechas y agregaciones</div><div class="cd">Funciones de fecha, <code>COUNT</code>, <code>SUM</code>, <code>AVG</code>, <code>GROUP BY</code>.</div></div>
+    <div class="card"><div class="icon">🟢</div><div class="ct">6. Node.js + SQLite</div><div class="cd">Primera conexión, consultar una tabla y mostrarla en consola.</div></div>
+  </div>
+</section>
+
+<!-- 3. ¿QUÉ ES UNA BD? -->
+<section class="slide">
+  <div class="eyebrow">Concepto</div>
+  <h2 class="stitle">¿Qué es una base de datos y por qué la necesitamos?</h2>
+  <div class="two-col">
+    <div class="col">
+      <p class="lead">Una <strong>base de datos</strong> es un conjunto organizado de datos que se pueden <strong>almacenar, consultar, actualizar y relacionar</strong> de forma eficiente, concurrente y consistente.</p>
+      <p class="lead">Un <strong>SGBD</strong> (Sistema de Gestión de Bases de Datos) es el software que hace ese trabajo: se ocupa del <em>cómo</em>, para que nosotros nos ocupemos del <em>qué</em>.</p>
+      <div class="quote">Nadie guarda su sistema bancario en un Excel. Si el dato importa, va a una base de datos.</div>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct accent-amber">Integridad</div><div class="cd">Reglas que impiden estados inválidos (un pedido sin cliente, un stock negativo).</div></div>
+        <div class="card"><div class="ct accent-blue">Concurrencia</div><div class="cd">Muchos usuarios leyendo y escribiendo al mismo tiempo sin pisarse.</div></div>
+        <div class="card"><div class="ct accent-green">Persistencia</div><div class="cd">Si se corta la luz, los datos siguen ahí. Transacciones ACID.</div></div>
+        <div class="card"><div class="ct accent-violet">Consultas</div><div class="cd">SQL permite preguntar cosas complejas sin recorrer a mano los archivos.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4. ARCHIVO vs BD -->
+<section class="slide">
+  <div class="eyebrow">Motivación</div>
+  <h2 class="stitle">Archivo plano vs. base de datos: la diferencia no es el almacenamiento</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">Archivo (txt, csv, json)</div>
+      <ul class="list" style="margin-top:10px">
+        <li>Lectura/escritura secuencial.</li>
+        <li>Concurrencia: cada uno por su cuenta (bloqueos manuales).</li>
+        <li>Sin validaciones: guardás lo que quieras.</li>
+        <li>Buscar = recorrer TODO el archivo.</li>
+        <li>Relacionar datos = tu código lo resuelve.</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">Base de datos relacional</div>
+      <ul class="list" style="margin-top:10px">
+        <li>Acceso indexado (milisegundos aunque haya millones de filas).</li>
+        <li>Concurrencia gestionada por el motor.</li>
+        <li>Restricciones: tipos, <code>NOT NULL</code>, <code>UNIQUE</code>, <code>FOREIGN KEY</code>.</li>
+        <li>Consultas declarativas con SQL.</li>
+        <li>Relaciones nativas entre entidades.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:16px">La BD no es "donde se guardan los datos". Es una herramienta que te da garantías que el filesystem NO te da.</div>
+</section>
+
+<!-- 5. SQL vs NOSQL -->
+<section class="slide">
+  <div class="eyebrow">Modelos</div>
+  <h2 class="stitle">SQL (relacional) vs NoSQL: cuándo usar cada uno</h2>
+  <table class="table">
+    <thead><tr><th>Criterio</th><th>SQL / Relacional</th><th>NoSQL / Documental, K-V, Grafo…</th></tr></thead>
+    <tbody>
+      <tr><td>Estructura</td><td>Esquema fijo: tablas con columnas tipadas</td><td>Esquema flexible: documentos JSON, pares clave-valor</td></tr>
+      <tr><td>Lenguaje</td><td>SQL estándar (ANSI)</td><td>APIs propias por motor</td></tr>
+      <tr><td>Consistencia</td><td>ACID fuerte</td><td>Generalmente eventual (BASE)</td></tr>
+      <tr><td>Relaciones</td><td>Nativas (<code>JOIN</code>, FK)</td><td>Embebidas o manuales en el código</td></tr>
+      <tr><td>Ejemplos</td><td>SQLite, PostgreSQL, MySQL, Oracle, SQL Server</td><td>MongoDB, Redis, DynamoDB, Neo4j</td></tr>
+      <tr><td>Cuándo</td><td>Datos estructurados con integridad (facturación, inventario)</td><td>Datos semi-estructurados, altísima escala horizontal</td></tr>
+    </tbody>
+  </table>
+  <div class="quote" style="margin-top:14px">Empezá siempre con SQL. NoSQL se justifica cuando tenés un problema concreto que SQL no resuelve bien — no al revés.</div>
+</section>
+
+<!-- 6. MOTORES -->
+<section class="slide">
+  <div class="eyebrow">Motores</div>
+  <h2 class="stitle">Los motores que vas a ver en el mundo real</h2>
+  <div class="grid g4">
+    <div class="card"><div class="icon">🪶</div><div class="ct accent-amber">SQLite</div><div class="cd">Embebido, un solo archivo. Cero instalación, cero servidor. Ideal para aprender, apps móviles, prototipos y testing.</div></div>
+    <div class="card"><div class="icon">🐘</div><div class="ct accent-blue">PostgreSQL</div><div class="cd">Open source, robusto, estándar SQL riguroso. La elección por defecto para la mayoría de proyectos serios.</div></div>
+    <div class="card"><div class="icon">🐬</div><div class="ct accent-cyan">MySQL / MariaDB</div><div class="cd">Muy popular en LAMP y hosting compartido. Gemelo de PostgreSQL en términos de uso.</div></div>
+    <div class="card"><div class="icon">🏢</div><div class="ct accent-violet">Oracle / SQL Server</div><div class="cd">Entornos corporativos. Licencia comercial, herramientas integradas, soporte empresarial.</div></div>
+  </div>
+  <div class="quote" style="margin-top:14px">Hoy arrancamos con <strong>SQLite</strong>. Es un único archivo <code>.db</code>, no hace falta instalar nada adicional y todo lo que aprendas acá se traslada casi idéntico a PostgreSQL o MySQL mañana.</div>
+</section>
+
+<!-- 7. CONCEPTOS RELACIONALES -->
+<section class="slide">
+  <div class="eyebrow">Modelo relacional</div>
+  <h2 class="stitle">Tabla, fila, columna: el vocabulario mínimo</h2>
+  <div class="two-col">
+    <div class="col">
+      <table class="table">
+        <thead><tr><th>id</th><th>nombre</th><th>email</th><th>ciudad</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Ana Pérez</td><td>ana@example.com</td><td>Buenos Aires</td></tr>
+          <tr><td>2</td><td>Luis Gómez</td><td>luis@example.com</td><td>Córdoba</td></tr>
+          <tr><td>3</td><td>Carla Ruiz</td><td>carla@example.com</td><td>Rosario</td></tr>
+        </tbody>
+      </table>
+      <p class="small" style="margin-top:10px">Tabla <code>clientes</code> — 4 columnas (atributos), 3 filas (registros).</p>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct">Tabla (o relación)</div><div class="cd">Conjunto de datos que describen una entidad del dominio (clientes, productos, pedidos).</div></div>
+        <div class="card"><div class="ct">Columna (o atributo)</div><div class="cd">Una propiedad con tipo y restricciones. Todas las filas comparten las mismas columnas.</div></div>
+        <div class="card"><div class="ct">Fila (o registro, tupla)</div><div class="cd">Una instancia concreta: un cliente particular, un producto particular.</div></div>
+        <div class="card"><div class="ct accent-amber">Clave primaria (PK)</div><div class="cd">Columna que identifica de forma <strong>única</strong> a cada fila. Por convención <code>id</code>.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 8. TIPOS DE DATOS -->
+<section class="slide">
+  <div class="eyebrow">Tipos de datos</div>
+  <h2 class="stitle">Los 5 tipos de almacenamiento de SQLite</h2>
+  <table class="table">
+    <thead><tr><th>Tipo</th><th>Para qué</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td><code>INTEGER</code></td><td>Números enteros (id, stock, edad)</td><td><code>42</code>, <code>-7</code>, <code>0</code></td></tr>
+      <tr><td><code>REAL</code></td><td>Números con decimales (precio, promedio)</td><td><code>1200.50</code>, <code>3.14</code></td></tr>
+      <tr><td><code>TEXT</code></td><td>Cadenas de texto (nombre, email, fecha ISO)</td><td><code>'Ana Pérez'</code>, <code>'2026-04-20'</code></td></tr>
+      <tr><td><code>BLOB</code></td><td>Binarios (imágenes, archivos)</td><td>bytes crudos</td></tr>
+      <tr><td><code>NULL</code></td><td>Ausencia de valor</td><td><code>NULL</code></td></tr>
+    </tbody>
+  </table>
+  <div class="quote" style="margin-top:14px"><strong>Ojo:</strong> SQLite también acepta alias como <code>BOOLEAN</code>, <code>DATE</code>, <code>DATETIME</code>, <code>VARCHAR(n)</code>, pero internamente los mapea a uno de los 5 tipos reales. No hay un tipo fecha nativo: las fechas se guardan como <code>TEXT</code> en formato ISO <code>YYYY-MM-DD</code> o como <code>INTEGER</code> (timestamp Unix).</div>
+</section>
+
+<!-- 9. MODELO DE EJEMPLO -->
+<section class="slide">
+  <div class="eyebrow">Caso de estudio</div>
+  <h2 class="stitle">El dominio que vamos a usar toda la clase: mini e-commerce</h2>
+  <div class="er">
+    <div class="entity">
+      <div class="eh">clientes</div>
+      <div class="er-row"><span class="pk">id</span> PK · INTEGER</div>
+      <div class="er-row">nombre · TEXT</div>
+      <div class="er-row">email · TEXT UNIQUE</div>
+      <div class="er-row">ciudad · TEXT</div>
+    </div>
+    <div class="arrow">1 ──&lt; N</div>
+    <div class="entity">
+      <div class="eh">pedidos</div>
+      <div class="er-row"><span class="pk">id</span> PK · INTEGER</div>
+      <div class="er-row"><span class="fk">cliente_id</span> FK → clientes</div>
+      <div class="er-row">fecha · TEXT</div>
+      <div class="er-row">total · REAL</div>
+    </div>
+    <div class="arrow">1 ──&lt; N</div>
+    <div class="entity">
+      <div class="eh">pedido_detalle</div>
+      <div class="er-row"><span class="pk">id</span> PK · INTEGER</div>
+      <div class="er-row"><span class="fk">pedido_id</span> FK → pedidos</div>
+      <div class="er-row"><span class="fk">producto_id</span> FK → productos</div>
+      <div class="er-row">cantidad · INTEGER</div>
+      <div class="er-row">precio_unitario · REAL</div>
+    </div>
+    <div class="arrow">N &gt;── 1</div>
+    <div class="entity">
+      <div class="eh">productos</div>
+      <div class="er-row"><span class="pk">id</span> PK · INTEGER</div>
+      <div class="er-row">nombre · TEXT</div>
+      <div class="er-row">precio · REAL</div>
+      <div class="er-row">stock · INTEGER</div>
+    </div>
+  </div>
+  <p class="lead" style="margin-top:16px">Un <strong>cliente</strong> puede tener muchos <strong>pedidos</strong>. Cada pedido tiene muchos <strong>detalles</strong>, y cada detalle apunta a un <strong>producto</strong>. Las FK son las que mantienen la integridad del modelo.</p>
+</section>
+
+<!-- 10. CREATE TABLE -->
+<section class="slide">
+  <div class="eyebrow">DDL — Data Definition</div>
+  <h2 class="stitle"><code>CREATE TABLE</code>: definir la estructura</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">schema.sql</span>
+<pre><span class="k">CREATE TABLE</span> clientes (
+  id      <span class="k">INTEGER PRIMARY KEY AUTOINCREMENT</span>,
+  nombre  <span class="k">TEXT NOT NULL</span>,
+  email   <span class="k">TEXT UNIQUE NOT NULL</span>,
+  ciudad  <span class="k">TEXT</span>
+);
+
+<span class="k">CREATE TABLE</span> productos (
+  id       <span class="k">INTEGER PRIMARY KEY AUTOINCREMENT</span>,
+  nombre   <span class="k">TEXT NOT NULL</span>,
+  precio   <span class="k">REAL NOT NULL CHECK</span> (precio &gt;= <span class="v">0</span>),
+  stock    <span class="k">INTEGER NOT NULL DEFAULT</span> <span class="v">0</span>
+);
+
+<span class="k">CREATE TABLE</span> pedidos (
+  id          <span class="k">INTEGER PRIMARY KEY AUTOINCREMENT</span>,
+  cliente_id  <span class="k">INTEGER NOT NULL</span>,
+  fecha       <span class="k">TEXT NOT NULL</span>,
+  total       <span class="k">REAL NOT NULL</span>,
+  <span class="k">FOREIGN KEY</span> (cliente_id) <span class="k">REFERENCES</span> clientes(id)
+);</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct"><code>PRIMARY KEY</code></div><div class="cd">Marca la columna identificadora. En SQLite, al combinarla con <code>INTEGER</code> + <code>AUTOINCREMENT</code> el motor asigna IDs automáticamente.</div></div>
+        <div class="card"><div class="ct"><code>NOT NULL</code></div><div class="cd">Prohíbe valores nulos. Si no se da, la inserción falla.</div></div>
+        <div class="card"><div class="ct"><code>UNIQUE</code></div><div class="cd">Exige que no se repita. Clásico para emails, DNIs, códigos.</div></div>
+        <div class="card"><div class="ct"><code>CHECK</code></div><div class="cd">Regla de negocio inline: stock no negativo, edad ≥ 18, etc.</div></div>
+        <div class="card"><div class="ct"><code>DEFAULT</code></div><div class="cd">Valor por defecto si no se especifica al insertar.</div></div>
+        <div class="card"><div class="ct"><code>FOREIGN KEY</code></div><div class="cd">Enlaza con otra tabla. El motor garantiza que el valor existe del otro lado.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. INSERT -->
+<section class="slide">
+  <div class="eyebrow">DML — Data Manipulation</div>
+  <h2 class="stitle"><code>INSERT</code>: agregar filas</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">insert.sql</span>
+<pre><span class="c">-- Forma completa: especificar columnas (recomendado)</span>
+<span class="k">INSERT INTO</span> clientes (nombre, email, ciudad)
+<span class="k">VALUES</span> (<span class="v">'Ana Pérez'</span>, <span class="v">'ana@example.com'</span>, <span class="v">'Buenos Aires'</span>);
+
+<span class="c">-- Múltiples filas en una sola sentencia</span>
+<span class="k">INSERT INTO</span> productos (nombre, precio, stock) <span class="k">VALUES</span>
+  (<span class="v">'Notebook'</span>, <span class="v">1200.00</span>, <span class="v">10</span>),
+  (<span class="v">'Mouse'</span>,    <span class="v">25.50</span>,   <span class="v">100</span>),
+  (<span class="v">'Teclado'</span>,  <span class="v">45.90</span>,   <span class="v">50</span>);
+
+<span class="c">-- El id no se pone: lo asigna AUTOINCREMENT</span>
+<span class="c">-- ciudad no está → queda NULL (no es NOT NULL)</span>
+<span class="k">INSERT INTO</span> clientes (nombre, email)
+<span class="k">VALUES</span> (<span class="v">'Luis Gómez'</span>, <span class="v">'luis@example.com'</span>);</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct accent-amber">⚠ Errores típicos de principiante</div>
+        <ul class="list" style="margin-top:8px">
+          <li>Usar comillas dobles para strings. En SQL estándar son <strong>comillas simples</strong> <code>'texto'</code>.</li>
+          <li>Poner el <code>id</code> cuando es <code>AUTOINCREMENT</code>: no lo toques, dejá que el motor lo asigne.</li>
+          <li>Omitir columnas y confiar en el orden: si mañana agregan una columna, todo se rompe.</li>
+          <li>Insertar un <code>cliente_id</code> que no existe: la FK lo rechaza (si están habilitadas).</li>
+        </ul>
+      </div>
+      <div class="quote">Regla de oro: siempre nombrá las columnas en el <code>INSERT</code>. Tu "yo" del futuro te lo va a agradecer.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. SELECT básico -->
+<section class="slide">
+  <div class="eyebrow">Consultas</div>
+  <h2 class="stitle"><code>SELECT</code>: la sentencia que vas a usar el 80% del tiempo</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">select.sql</span>
+<pre><span class="c">-- Todas las columnas, todas las filas</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> clientes;
+
+<span class="c">-- Proyección: sólo las columnas que necesito</span>
+<span class="k">SELECT</span> nombre, email <span class="k">FROM</span> clientes;
+
+<span class="c">-- Filtrado con WHERE</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> clientes
+<span class="k">WHERE</span> ciudad = <span class="v">'Córdoba'</span>;
+
+<span class="c">-- Operadores de comparación</span>
+<span class="k">SELECT</span> nombre, precio <span class="k">FROM</span> productos
+<span class="k">WHERE</span> precio &gt; <span class="v">100</span> <span class="k">AND</span> stock &gt; <span class="v">0</span>;
+
+<span class="c">-- Búsqueda con LIKE (comodines % y _)</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> clientes
+<span class="k">WHERE</span> nombre <span class="k">LIKE</span> <span class="v">'A%'</span>;    <span class="c">-- empieza con A</span>
+
+<span class="c">-- Conjunto de valores</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> clientes
+<span class="k">WHERE</span> ciudad <span class="k">IN</span> (<span class="v">'Córdoba'</span>, <span class="v">'Rosario'</span>);</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct"><code>SELECT &lt;cols&gt;</code></div><div class="cd">Qué columnas quiero ver. <code>*</code> trae todas — cómodo pero ineficiente en prod.</div></div>
+        <div class="card"><div class="ct"><code>FROM &lt;tabla&gt;</code></div><div class="cd">De dónde las saco.</div></div>
+        <div class="card"><div class="ct"><code>WHERE &lt;cond&gt;</code></div><div class="cd">Qué filas me interesan. Si lo omitís, te traés TODO. Cuidado.</div></div>
+        <div class="card"><div class="ct accent-amber">⚠ NULL no se compara con =</div><div class="cd"><code>ciudad = NULL</code> nunca es true. Se usa <code>IS NULL</code> / <code>IS NOT NULL</code>.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 13. ORDER BY, LIMIT, DISTINCT -->
+<section class="slide">
+  <div class="eyebrow">Consultas</div>
+  <h2 class="stitle">Ordenar, limitar y eliminar duplicados</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">order-limit.sql</span>
+<pre><span class="c">-- Ordenar: ASC (default) o DESC</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> productos
+<span class="k">ORDER BY</span> precio <span class="k">DESC</span>;
+
+<span class="c">-- Orden por múltiples columnas</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> clientes
+<span class="k">ORDER BY</span> ciudad <span class="k">ASC</span>, nombre <span class="k">ASC</span>;
+
+<span class="c">-- Top N: los 3 productos más caros</span>
+<span class="k">SELECT</span> nombre, precio <span class="k">FROM</span> productos
+<span class="k">ORDER BY</span> precio <span class="k">DESC</span>
+<span class="k">LIMIT</span> <span class="v">3</span>;
+
+<span class="c">-- Paginación: página 2, 10 por página</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> productos
+<span class="k">LIMIT</span> <span class="v">10</span> <span class="k">OFFSET</span> <span class="v">10</span>;
+
+<span class="c">-- Sin duplicados</span>
+<span class="k">SELECT DISTINCT</span> ciudad <span class="k">FROM</span> clientes;
+
+<span class="c">-- Alias: renombrar en el resultado</span>
+<span class="k">SELECT</span> nombre <span class="k">AS</span> producto,
+       precio * <span class="v">1.21</span> <span class="k">AS</span> precio_con_iva
+<span class="k">FROM</span> productos;</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct">Orden de cláusulas — fijo</div>
+        <div class="cd" style="margin-top:8px">
+          <code>SELECT</code> → <code>FROM</code> → <code>WHERE</code> → <code>GROUP BY</code> → <code>HAVING</code> → <code>ORDER BY</code> → <code>LIMIT</code>
+          <p style="margin-top:10px">El motor no te deja cambiar el orden. Memorizalo.</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct accent-green">Tip mental</div>
+        <div class="cd">Leé el SQL así: <em>"de esta tabla, traé estas columnas, filtrando estas filas, agrupadas así, ordenadas por esto, mostrando solo N."</em></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 14. AGREGACIONES -->
+<section class="slide">
+  <div class="eyebrow">Agregaciones</div>
+  <h2 class="stitle">Contar, sumar, promediar: <code>GROUP BY</code></h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">agregacion.sql</span>
+<pre><span class="c">-- Funciones de agregación sobre TODA la tabla</span>
+<span class="k">SELECT</span>
+  <span class="g">COUNT</span>(*)    <span class="k">AS</span> total_productos,
+  <span class="g">AVG</span>(precio)  <span class="k">AS</span> precio_promedio,
+  <span class="g">MIN</span>(precio)  <span class="k">AS</span> mas_barato,
+  <span class="g">MAX</span>(precio)  <span class="k">AS</span> mas_caro,
+  <span class="g">SUM</span>(stock)   <span class="k">AS</span> unidades_totales
+<span class="k">FROM</span> productos;
+
+<span class="c">-- Agrupando: clientes por ciudad</span>
+<span class="k">SELECT</span> ciudad, <span class="g">COUNT</span>(*) <span class="k">AS</span> cantidad
+<span class="k">FROM</span> clientes
+<span class="k">GROUP BY</span> ciudad
+<span class="k">ORDER BY</span> cantidad <span class="k">DESC</span>;
+
+<span class="c">-- HAVING: filtro DESPUÉS de agrupar</span>
+<span class="k">SELECT</span> ciudad, <span class="g">COUNT</span>(*) <span class="k">AS</span> cantidad
+<span class="k">FROM</span> clientes
+<span class="k">GROUP BY</span> ciudad
+<span class="k">HAVING</span> <span class="g">COUNT</span>(*) &gt; <span class="v">1</span>;</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct"><code>COUNT(*)</code></div><div class="cd">Cuenta filas. <code>COUNT(columna)</code> cuenta solo las no nulas.</div></div>
+        <div class="card"><div class="ct"><code>SUM / AVG / MIN / MAX</code></div><div class="cd">Operan sobre columnas numéricas.</div></div>
+        <div class="card"><div class="ct accent-amber">WHERE vs HAVING</div><div class="cd"><code>WHERE</code> filtra filas <strong>antes</strong> de agrupar. <code>HAVING</code> filtra los grupos resultantes.</div></div>
+        <div class="card"><div class="ct accent-red">⚠ Regla crítica</div><div class="cd">Si hay <code>GROUP BY</code>, en el <code>SELECT</code> sólo pueden aparecer las columnas agrupadas o funciones de agregación. Nada más.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 15. JOIN -->
+<section class="slide">
+  <div class="eyebrow">Relaciones</div>
+  <h2 class="stitle"><code>JOIN</code>: la razón de ser del modelo relacional</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">joins.sql</span>
+<pre><span class="c">-- INNER JOIN: solo las filas que matchean en ambas tablas</span>
+<span class="k">SELECT</span>
+  p.id,
+  c.nombre    <span class="k">AS</span> cliente,
+  p.fecha,
+  p.total
+<span class="k">FROM</span> pedidos p
+<span class="k">INNER JOIN</span> clientes c <span class="k">ON</span> p.cliente_id = c.id;
+
+<span class="c">-- LEFT JOIN: todos los clientes, tengan o no pedidos</span>
+<span class="k">SELECT</span>
+  c.nombre,
+  <span class="g">COUNT</span>(p.id) <span class="k">AS</span> cantidad_pedidos
+<span class="k">FROM</span> clientes c
+<span class="k">LEFT JOIN</span> pedidos p <span class="k">ON</span> p.cliente_id = c.id
+<span class="k">GROUP BY</span> c.id, c.nombre;
+
+<span class="c">-- Varios JOINs encadenados: el detalle completo de un pedido</span>
+<span class="k">SELECT</span>
+  c.nombre   <span class="k">AS</span> cliente,
+  pr.nombre  <span class="k">AS</span> producto,
+  d.cantidad,
+  d.precio_unitario
+<span class="k">FROM</span> pedido_detalle d
+<span class="k">INNER JOIN</span> pedidos  p  <span class="k">ON</span> d.pedido_id   = p.id
+<span class="k">INNER JOIN</span> clientes c  <span class="k">ON</span> p.cliente_id = c.id
+<span class="k">INNER JOIN</span> productos pr <span class="k">ON</span> d.producto_id = pr.id;</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct accent-blue"><code>INNER JOIN</code></div><div class="cd">Devuelve sólo las filas donde la condición <code>ON</code> coincide en ambas tablas.</div></div>
+        <div class="card"><div class="ct accent-green"><code>LEFT JOIN</code></div><div class="cd">Todas las filas de la izquierda + los matches de la derecha. Sin match → NULL.</div></div>
+        <div class="card"><div class="ct"><code>RIGHT / FULL</code></div><div class="cd">Simétricos. SQLite no soporta RIGHT/FULL directamente; se simulan dando vuelta el LEFT.</div></div>
+        <div class="card"><div class="ct accent-amber">Alias cortos</div><div class="cd">Usá alias de tabla (<code>c</code>, <code>p</code>) para consultas legibles cuando hay varios JOINs.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 16. UPDATE -->
+<section class="slide">
+  <div class="eyebrow">DML</div>
+  <h2 class="stitle"><code>UPDATE</code>: modificar filas existentes</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">update.sql</span>
+<pre><span class="c">-- Subir precio de un producto específico</span>
+<span class="k">UPDATE</span> productos
+<span class="k">SET</span> precio = <span class="v">1350.00</span>
+<span class="k">WHERE</span> id = <span class="v">1</span>;
+
+<span class="c">-- Actualizar varias columnas de una</span>
+<span class="k">UPDATE</span> clientes
+<span class="k">SET</span> ciudad = <span class="v">'Mendoza'</span>,
+    email  = <span class="v">'carla.ruiz@example.com'</span>
+<span class="k">WHERE</span> id = <span class="v">3</span>;
+
+<span class="c">-- Aumento del 10% a todos los productos</span>
+<span class="k">UPDATE</span> productos
+<span class="k">SET</span> precio = precio * <span class="v">1.10</span>;
+
+<span class="c">-- Descontar stock cuando sale un pedido</span>
+<span class="k">UPDATE</span> productos
+<span class="k">SET</span> stock = stock - <span class="v">1</span>
+<span class="k">WHERE</span> id = <span class="v">2</span> <span class="k">AND</span> stock &gt; <span class="v">0</span>;</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct accent-red">⚠ La regla que más se olvida</div>
+        <div class="cd" style="margin-top:8px">
+          <strong>Un <code>UPDATE</code> sin <code>WHERE</code> modifica TODAS las filas.</strong>
+          <p style="margin-top:10px">Antes de ejecutar un UPDATE, probá la condición con un SELECT:</p>
+          <p style="margin-top:6px;font-family:var(--mono);font-size:.82rem;color:var(--amber)">SELECT * FROM productos WHERE id = 1;</p>
+          <p style="margin-top:6px">Si ese SELECT devuelve lo que esperás actualizar, recién ahí convertilo a UPDATE.</p>
+        </div>
+      </div>
+      <div class="quote">En producción, envolvé siempre los UPDATE en una <strong>transacción</strong> (<code>BEGIN</code> … <code>COMMIT</code>/<code>ROLLBACK</code>) para poder deshacer si algo sale mal.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 17. DELETE -->
+<section class="slide">
+  <div class="eyebrow">DML</div>
+  <h2 class="stitle"><code>DELETE</code>: borrar filas (con más cuidado todavía)</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">delete.sql</span>
+<pre><span class="c">-- Borrar un producto por id</span>
+<span class="k">DELETE FROM</span> productos
+<span class="k">WHERE</span> id = <span class="v">5</span>;
+
+<span class="c">-- Borrar productos sin stock</span>
+<span class="k">DELETE FROM</span> productos
+<span class="k">WHERE</span> stock = <span class="v">0</span>;
+
+<span class="c">-- Borrar pedidos viejos</span>
+<span class="k">DELETE FROM</span> pedidos
+<span class="k">WHERE</span> fecha &lt; <span class="v">'2024-01-01'</span>;
+
+<span class="c">-- ✗ PELIGROSO: vacía toda la tabla</span>
+<span class="k">DELETE FROM</span> productos;</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct">Checklist antes de un DELETE</div>
+        <ul class="list" style="margin-top:8px">
+          <li>¿Probé el <code>WHERE</code> con un <code>SELECT</code> primero?</li>
+          <li>¿Hay backup reciente de la base?</li>
+          <li>¿Estoy dentro de una transacción (<code>BEGIN</code>…<code>ROLLBACK</code> si algo falla)?</li>
+          <li>¿Las FKs que dependen de esta fila están configuradas con <code>ON DELETE CASCADE</code> o debo borrarlas antes?</li>
+        </ul>
+      </div>
+      <div class="card">
+        <div class="ct accent-violet">Alternativa pro: soft delete</div>
+        <div class="cd">En muchos sistemas no se borra, se marca: <code>activo = 0</code> o <code>deleted_at = ...</code>. Permite auditar y revertir.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 18. FECHAS -->
+<section class="slide">
+  <div class="eyebrow">Fechas</div>
+  <h2 class="stitle">Funciones de fecha: <code>date</code>, <code>datetime</code>, <code>strftime</code></h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">fechas.sql</span>
+<pre><span class="c">-- Fecha y hora actuales</span>
+<span class="k">SELECT</span> <span class="g">date</span>(<span class="v">'now'</span>);          <span class="c">-- 2026-04-20</span>
+<span class="k">SELECT</span> <span class="g">time</span>(<span class="v">'now'</span>);          <span class="c">-- 14:30:05</span>
+<span class="k">SELECT</span> <span class="g">datetime</span>(<span class="v">'now'</span>);      <span class="c">-- 2026-04-20 14:30:05</span>
+
+<span class="c">-- Modificadores: aritmética sobre fechas</span>
+<span class="k">SELECT</span> <span class="g">date</span>(<span class="v">'now'</span>, <span class="v">'+7 days'</span>);
+<span class="k">SELECT</span> <span class="g">date</span>(<span class="v">'now'</span>, <span class="v">'-1 month'</span>);
+<span class="k">SELECT</span> <span class="g">date</span>(<span class="v">'now'</span>, <span class="v">'start of month'</span>);
+<span class="k">SELECT</span> <span class="g">date</span>(<span class="v">'now'</span>, <span class="v">'+1 year'</span>, <span class="v">'-1 day'</span>);
+
+<span class="c">-- strftime: formato a medida</span>
+<span class="k">SELECT</span> <span class="g">strftime</span>(<span class="v">'%d/%m/%Y'</span>, <span class="v">'now'</span>);
+<span class="k">SELECT</span> <span class="g">strftime</span>(<span class="v">'%Y'</span>, fecha) <span class="k">AS</span> anio,
+       <span class="g">SUM</span>(total)            <span class="k">AS</span> ventas
+<span class="k">FROM</span>   pedidos
+<span class="k">GROUP BY</span> anio;
+
+<span class="c">-- Filtrar por rango de fechas</span>
+<span class="k">SELECT</span> * <span class="k">FROM</span> pedidos
+<span class="k">WHERE</span> fecha <span class="k">BETWEEN</span> <span class="v">'2026-01-01'</span>
+              <span class="k">AND</span> <span class="v">'2026-12-31'</span>;</pre>
+    </div>
+    <div class="col">
+      <table class="table">
+        <thead><tr><th>Especificador</th><th>Qué devuelve</th></tr></thead>
+        <tbody>
+          <tr><td><code>%Y</code></td><td>Año 4 dígitos (2026)</td></tr>
+          <tr><td><code>%m</code></td><td>Mes con 2 dígitos (01-12)</td></tr>
+          <tr><td><code>%d</code></td><td>Día con 2 dígitos (01-31)</td></tr>
+          <tr><td><code>%H:%M:%S</code></td><td>Hora completa 24h</td></tr>
+          <tr><td><code>%w</code></td><td>Día semana (0=dom)</td></tr>
+          <tr><td><code>%j</code></td><td>Día del año (001-366)</td></tr>
+        </tbody>
+      </table>
+      <div class="quote" style="margin-top:14px">Las fechas se guardan como <code>TEXT</code> en formato ISO <strong><code>YYYY-MM-DD</code></strong>. Guardadas así se ordenan bien con <code>ORDER BY</code> lexicográfico.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 19. DUDAS COMUNES -->
+<section class="slide">
+  <div class="eyebrow">Errores frecuentes</div>
+  <h2 class="stitle">Las 6 dudas que te van a pegar en las primeras semanas</h2>
+  <div class="grid g3">
+    <div class="card"><div class="ct accent-red">1. Comillas</div><div class="cd">Strings en SQL → comillas <strong>simples</strong> <code>'texto'</code>. Las dobles las usa para identificadores.</div></div>
+    <div class="card"><div class="ct accent-red">2. Mayúsculas</div><div class="cd">SQL no distingue <code>SELECT</code> de <code>select</code>, pero por convención las palabras clave van en MAYÚSCULAS y los identificadores en minúsculas.</div></div>
+    <div class="card"><div class="ct accent-red">3. <code>NULL</code></div><div class="cd"><code>= NULL</code> no funciona. Siempre <code>IS NULL</code> o <code>IS NOT NULL</code>.</div></div>
+    <div class="card"><div class="ct accent-red">4. Sin WHERE</div><div class="cd"><code>UPDATE</code>/<code>DELETE</code> sin <code>WHERE</code> tocan toda la tabla. Probar primero con <code>SELECT</code>.</div></div>
+    <div class="card"><div class="ct accent-red">5. GROUP BY</div><div class="cd">Si agrupás, en el SELECT sólo van columnas agrupadas o agregaciones. Nada de mezclar.</div></div>
+    <div class="card"><div class="ct accent-red">6. FK sin activar</div><div class="cd">En SQLite las FK están desactivadas por defecto. Activalas con <code>PRAGMA foreign_keys = ON;</code></div></div>
+  </div>
+</section>
+
+<!-- 20. TRANSACCIONES -->
+<section class="slide">
+  <div class="eyebrow">Integridad</div>
+  <h2 class="stitle">Transacciones: todo o nada</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">transaccion.sql</span>
+<pre><span class="c">-- Escenario: transferencia de stock entre 2 productos</span>
+<span class="k">BEGIN TRANSACTION</span>;
+
+<span class="k">UPDATE</span> productos
+   <span class="k">SET</span> stock = stock - <span class="v">5</span>
+ <span class="k">WHERE</span> id = <span class="v">1</span>;
+
+<span class="k">UPDATE</span> productos
+   <span class="k">SET</span> stock = stock + <span class="v">5</span>
+ <span class="k">WHERE</span> id = <span class="v">2</span>;
+
+<span class="c">-- Si todo salió bien</span>
+<span class="k">COMMIT</span>;
+
+<span class="c">-- Si algo falló</span>
+<span class="c">-- ROLLBACK;</span></pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct accent-amber">ACID en 4 palabras</div>
+        <ul class="list" style="margin-top:8px">
+          <li><strong>A</strong>tomicidad — todo o nada, nunca parcial.</li>
+          <li><strong>C</strong>onsistencia — de un estado válido a otro válido.</li>
+          <li><strong>I</strong>solación — dos transacciones no se ven a medias.</li>
+          <li><strong>D</strong>urabilidad — commiteado = en disco, sobrevive a cortes.</li>
+        </ul>
+      </div>
+      <div class="quote">Sin transacciones, un pago podría debitar de una cuenta pero no acreditar en la otra. Las transacciones son la diferencia entre "casi funciona" y "sistema confiable".</div>
+    </div>
+  </div>
+</section>
+
+<!-- 21. CLI SQLITE -->
+<section class="slide">
+  <div class="eyebrow">Herramienta</div>
+  <h2 class="stitle">El CLI de SQLite: tu primer laboratorio</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">bash / cmd</span>
+<pre><span class="c"># Abrir (o crear) una base</span>
+$ sqlite3 ejemplo.db
+
+<span class="c"># Dentro del prompt sqlite&gt; …</span>
+sqlite&gt; .tables              <span class="c">-- listar tablas</span>
+sqlite&gt; .schema clientes     <span class="c">-- estructura</span>
+sqlite&gt; .headers on          <span class="c">-- mostrar nombres col</span>
+sqlite&gt; .mode column         <span class="c">-- salida tabular</span>
+sqlite&gt; .mode box            <span class="c">-- salida bonita</span>
+sqlite&gt; .read script.sql     <span class="c">-- ejecutar archivo</span>
+sqlite&gt; .quit                <span class="c">-- salir</span>
+
+<span class="c"># Luego, SQL normal:</span>
+sqlite&gt; SELECT * FROM clientes;</pre>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct accent-green">Comandos internos (empiezan con punto)</div>
+        <div class="cd" style="margin-top:8px">
+          <span class="chip chip-amber">.help</span>
+          <span class="chip chip-amber">.tables</span>
+          <span class="chip chip-amber">.schema</span>
+          <span class="chip chip-amber">.headers on</span>
+          <span class="chip chip-amber">.mode box</span>
+          <span class="chip chip-amber">.open archivo.db</span>
+          <span class="chip chip-amber">.read script.sql</span>
+          <span class="chip chip-amber">.quit</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">Siempre recordá</div>
+        <div class="cd">Los comandos con <code>.</code> (punto) son del CLI y <strong>no llevan</strong> <code>;</code> al final. Las sentencias SQL sí terminan en <code>;</code>.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 22. NODE.JS + SQLITE SETUP -->
+<section class="slide">
+  <div class="eyebrow">Node.js</div>
+  <h2 class="stitle">Conectar Node.js a SQLite: proyecto desde cero</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">terminal</span>
+<pre><span class="c"># 1. Crear carpeta y entrar</span>
+$ mkdir demo-sqlite && cd demo-sqlite
+
+<span class="c"># 2. Inicializar package.json</span>
+$ npm init -y
+
+<span class="c"># 3. Habilitar ES Modules (package.json)</span>
+$ npm pkg set type=module
+
+<span class="c"># 4. Instalar better-sqlite3</span>
+$ npm install better-sqlite3
+
+<span class="c"># 5. Copiar la BD de ejemplo a esta carpeta</span>
+<span class="c">#    → ejemplo_sqlite.db</span>
+
+<span class="c"># 6. Crear el script</span>
+$ touch app.js</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct accent-amber">¿Por qué <code>better-sqlite3</code>?</div><div class="cd">API <strong>síncrona</strong> (perfecta para aprender), rápida, sin callbacks ni promesas, pensada para scripts y apps de escritorio.</div></div>
+        <div class="card"><div class="ct accent-blue">Alternativas</div><div class="cd"><code>sqlite3</code> (async con callbacks), <code>sqlite</code> (wrapper con promesas), <code>node:sqlite</code> (módulo nativo experimental desde Node 22.5+).</div></div>
+        <div class="card"><div class="ct accent-green">Qué estamos haciendo</div><div class="cd">Crear un proyecto Node moderno (ES Modules), traer la lib que habla con SQLite y preparar nuestro primer script JS que consulte una BD real.</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 23. NODE.JS CÓDIGO -->
+<section class="slide">
+  <div class="eyebrow">Node.js</div>
+  <h2 class="stitle">Traer todos los clientes y mostrarlos en consola</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">app.js</span>
+<pre><span class="c">// Importamos la librería (ES Modules)</span>
+<span class="k">import</span> Database <span class="k">from</span> <span class="v">'better-sqlite3'</span>;
+
+<span class="c">// Abrimos la BD (se crea si no existe)</span>
+<span class="k">const</span> db = <span class="k">new</span> Database(<span class="v">'ejemplo_sqlite.db'</span>);
+
+<span class="c">// Activar integridad referencial (FKs)</span>
+db.<span class="g">pragma</span>(<span class="v">'foreign_keys = ON'</span>);
+
+<span class="c">// Preparar la consulta (parametrizable, reutilizable)</span>
+<span class="k">const</span> stmt = db.<span class="g">prepare</span>(<span class="v">'SELECT id, nombre, email, ciudad FROM clientes'</span>);
+
+<span class="c">// Ejecutar y traer TODAS las filas</span>
+<span class="k">const</span> clientes = stmt.<span class="g">all</span>();
+
+<span class="c">// Mostrar en consola</span>
+console.<span class="g">log</span>(<span class="v">`Total: ${clientes.length} clientes\n`</span>);
+console.<span class="g">table</span>(clientes);
+
+<span class="c">// Cerrar la conexión (buena práctica al final del script)</span>
+db.<span class="g">close</span>();</pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">terminal → salida</span>
+<pre>$ node app.js
+Total: 3 clientes
+
+┌─────────┬────┬──────────────┬──────────────────────┬────────────────┐
+│ (index) │ id │ nombre       │ email                │ ciudad         │
+├─────────┼────┼──────────────┼──────────────────────┼────────────────┤
+│ 0       │ 1  │ 'Ana Pérez'  │ 'ana@example.com'    │ 'Buenos Aires' │
+│ 1       │ 2  │ 'Luis Gómez' │ 'luis@example.com'   │ 'Córdoba'      │
+│ 2       │ 3  │ 'Carla Ruiz' │ 'carla@example.com'  │ 'Rosario'      │
+└─────────┴────┴──────────────┴──────────────────────┴────────────────┘</pre>
+      <div class="quote" style="margin-top:14px">Cada fila es un <strong>objeto JavaScript</strong> donde las claves son los nombres de columna. Eso es lo que nos permite usar <code>console.table()</code>, <code>JSON.stringify</code>, <code>map/filter</code>, pasar a Express… sin fricción.</div>
+    </div>
+  </div>
+</section>
+
+<!-- 24. NODE.JS PARAMS Y OPERACIONES -->
+<section class="slide">
+  <div class="eyebrow">Node.js</div>
+  <h2 class="stitle">Consultas parametrizadas + INSERT / UPDATE / DELETE</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">app-completo.js</span>
+<pre><span class="k">import</span> Database <span class="k">from</span> <span class="v">'better-sqlite3'</span>;
+<span class="k">const</span> db = <span class="k">new</span> Database(<span class="v">'ejemplo_sqlite.db'</span>);
+
+<span class="c">// Buscar UNO con parámetros nombrados (anti SQL-injection)</span>
+<span class="k">const</span> porCiudad = db.<span class="g">prepare</span>(
+  <span class="v">'SELECT * FROM clientes WHERE ciudad = ?'</span>
+);
+<span class="k">const</span> cordobeses = porCiudad.<span class="g">all</span>(<span class="v">'Córdoba'</span>);
+
+<span class="c">// Insertar y obtener el id recién generado</span>
+<span class="k">const</span> insert = db.<span class="g">prepare</span>(
+  <span class="v">'INSERT INTO productos (nombre, precio, stock) VALUES (?, ?, ?)'</span>
+);
+<span class="k">const</span> info = insert.<span class="g">run</span>(<span class="v">'Webcam'</span>, <span class="v">85.50</span>, <span class="v">30</span>);
+console.<span class="g">log</span>(<span class="v">'ID nuevo:'</span>, info.lastInsertRowid);
+
+<span class="c">// Update / Delete devuelven cuántas filas afectaron</span>
+<span class="k">const</span> up = db.<span class="g">prepare</span>(<span class="v">'UPDATE productos SET stock = ? WHERE id = ?'</span>);
+<span class="k">const</span> r  = up.<span class="g">run</span>(<span class="v">0</span>, <span class="v">5</span>);
+console.<span class="g">log</span>(<span class="v">'Filas modificadas:'</span>, r.changes);
+
+db.<span class="g">close</span>();</pre>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card"><div class="ct accent-amber">⚠ NUNCA concatenar SQL</div><div class="cd">Jamás hacer <code>'SELECT … WHERE id = ' + userInput</code>. Usá placeholders <code>?</code> o <code>:nombre</code> — eso te protege contra <strong>SQL injection</strong>.</div></div>
+        <div class="card"><div class="ct">Los 3 métodos clave</div><div class="cd"><code>.all()</code> → array de filas · <code>.get()</code> → una fila (o undefined) · <code>.run()</code> → para INSERT/UPDATE/DELETE, devuelve <code>{changes, lastInsertRowid}</code>.</div></div>
+        <div class="card"><div class="ct accent-green">Transacciones en JS</div><div class="cd"><code>const tx = db.transaction((items) =&gt; { items.forEach(x =&gt; insert.run(x)) }); tx(lista);</code></div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 25. EJERCITACIÓN -->
+<section class="slide">
+  <div class="eyebrow">Manos a la obra</div>
+  <h2 class="stitle">Ejercitación propuesta — <code>guia_ejercitacion_sql.md</code></h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct accent-amber">Bloque 1 · Setup</div><div class="cd">Instalar SQLite, abrir <code>ejemplo_sqlite.db</code>, explorar con <code>.tables</code>, <code>.schema</code>, <code>.mode box</code>.</div></div>
+    <div class="card"><div class="ct accent-blue">Bloque 2 · SELECTs</div><div class="cd">Listar clientes, filtrar por ciudad, top 3 productos más caros, productos con stock bajo, buscar por <code>LIKE</code>.</div></div>
+    <div class="card"><div class="ct accent-cyan">Bloque 3 · INSERT/UPDATE/DELETE</div><div class="cd">Cargar 5 productos nuevos, subir precios un 15%, eliminar productos sin stock.</div></div>
+    <div class="card"><div class="ct accent-green">Bloque 4 · JOINs y agregaciones</div><div class="cd">Pedidos con nombre de cliente, total vendido por cliente, productos más vendidos, ventas por mes.</div></div>
+    <div class="card"><div class="ct accent-violet">Bloque 5 · Node.js</div><div class="cd">Crear proyecto, conectar a la BD, listar clientes con <code>console.table</code>, insertar desde JS.</div></div>
+    <div class="card"><div class="ct accent-orange">Desafío</div><div class="cd">Reporte completo: top 3 clientes por monto facturado, con total, cantidad de pedidos y última compra.</div></div>
+  </div>
+  <div class="quote" style="margin-top:14px">La guía paso a paso funciona igual en Windows, Linux y macOS. Está en el archivo <code>guia_ejercitacion_sql.md</code> de la carpeta de la clase.</div>
+</section>
+
+<!-- 26. PREGUNTAS REPASO -->
+<section class="slide">
+  <div class="eyebrow">Repaso</div>
+  <h2 class="stitle">Preguntas para consolidar</h2>
+  <div class="grid g2">
+    <div class="card"><div class="ct">¿Por qué una BD y no un archivo JSON?</div><div class="cd">Concurrencia, integridad, consultas eficientes, transacciones ACID. El filesystem no te da nada de eso.</div></div>
+    <div class="card"><div class="ct">¿Qué es una clave foránea?</div><div class="cd">Una referencia desde una tabla a la PK de otra. Garantiza que no existan "huérfanos" (pedidos sin cliente).</div></div>
+    <div class="card"><div class="ct">¿Qué diferencia hay entre <code>WHERE</code> y <code>HAVING</code>?</div><div class="cd"><code>WHERE</code> filtra filas antes de agrupar. <code>HAVING</code> filtra los grupos después de <code>GROUP BY</code>.</div></div>
+    <div class="card"><div class="ct">¿Por qué usar consultas parametrizadas desde Node?</div><div class="cd">Para prevenir SQL injection y permitir que el motor cachee y reutilice el plan de ejecución.</div></div>
+    <div class="card"><div class="ct">¿Qué hace <code>.all()</code> vs <code>.get()</code> vs <code>.run()</code>?</div><div class="cd"><code>.all</code> retorna array (para SELECT múltiples), <code>.get</code> una fila, <code>.run</code> para mutaciones.</div></div>
+    <div class="card"><div class="ct">¿Cómo se guarda una fecha en SQLite?</div><div class="cd">Como <code>TEXT</code> ISO (<code>YYYY-MM-DD</code>) o <code>INTEGER</code> (timestamp Unix). Con ISO se ordenan bien alfabéticamente.</div></div>
+  </div>
+</section>
+
+<!-- 27. CIERRE -->
+<section class="slide">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">¿Qué se llevan hoy?</h2>
+  <ul class="list" style="max-width:880px;font-size:1.03rem">
+    <li>Una BD no es "un lugar para guardar datos": es una herramienta con garantías (ACID, integridad, concurrencia).</li>
+    <li>El modelo relacional se basa en tablas relacionadas por claves. PK identifica, FK conecta.</li>
+    <li>SQL se divide en DDL (<code>CREATE</code>, <code>ALTER</code>, <code>DROP</code>) y DML (<code>SELECT</code>, <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code>).</li>
+    <li><code>WHERE</code> antes de agrupar, <code>HAVING</code> después. <code>ORDER BY</code> al final. <code>LIMIT</code> para la página.</li>
+    <li><code>JOIN</code> es la razón de ser del modelo relacional: permite preguntas que en un JSON necesitan código.</li>
+    <li>Desde Node.js, <code>better-sqlite3</code> + <code>.prepare().all()</code> y ya tenemos datos como objetos JS.</li>
+    <li>Siempre usar consultas parametrizadas. Nunca concatenar strings con input del usuario.</li>
+    <li>El siguiente paso natural: un servidor Express que exponga esas consultas como endpoints REST.</li>
+  </ul>
+  <div class="footer-note" style="margin-top:20px">DDS · Introducción a Bases de Datos · Material: <code>DDS_BaseDatos.html</code> · Ejercitación: <code>guia_ejercitacion_sql.md</code></div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">◀</button>
+  <div id="num">1 / 27</div>
+  <button id="next">▶</button>
+</div>
+
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let i=0;
+const num=document.getElementById('num');
+const progress=document.getElementById('progress');
+function show(n){
+  slides.forEach((s,idx)=>{
+    s.classList.remove('active','out');
+    if(idx<n)s.classList.add('out');
+    if(idx===n)s.classList.add('active');
+  });
+  i=n;
+  num.textContent=`${i+1} / ${slides.length}`;
+  progress.style.width=`${((i+1)/slides.length)*100}%`;
+}
+document.getElementById('prev').onclick=()=>show((i-1+slides.length)%slides.length);
+document.getElementById('next').onclick=()=>show((i+1)%slides.length);
+window.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ')show((i+1)%slides.length);
+  if(e.key==='ArrowLeft')show((i-1+slides.length)%slides.length);
+});
+</script>
+</body>
+</html>

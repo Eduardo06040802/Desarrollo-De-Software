@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DDS · Node.js + NPM</title>
+<style>
+:root{
+  --bg:#08101d; --surf:#101a2b; --surf2:#162338; --line:rgba(255,255,255,.08);
+  --txt:#e6edf6; --muted:#98a6bb; --blue:#4da3ff; --cyan:#56e0ff; --green:#22c55e;
+  --amber:#f59e0b; --red:#ef4444; --violet:#a78bfa; --pink:#f472b6;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);font-family:var(--sans)}
+#progress{position:fixed;top:0;left:0;height:4px;background:linear-gradient(90deg,var(--blue),var(--cyan));width:0;z-index:999}
+#deck{position:relative;width:100%;height:100vh}
+.slide{
+  position:absolute; inset:0; padding:46px 62px 74px;
+  display:flex; flex-direction:column; justify-content:center;
+  opacity:0; pointer-events:none; transform:translateX(50px);
+  transition:opacity .4s ease, transform .4s ease;
+}
+.slide.active{opacity:1; pointer-events:auto; transform:translateX(0)}
+.slide.out{transform:translateX(-50px)}
+.cover{
+  text-align:center;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(77,163,255,.20), transparent 22%),
+    radial-gradient(circle at 80% 35%, rgba(86,224,255,.14), transparent 25%),
+    linear-gradient(180deg,#08101d 0%, #0b1321 100%);
+}
+.dot-bg{position:absolute; inset:0; background-image:radial-gradient(rgba(255,255,255,.07) 1px, transparent 1px); background-size:32px 32px; opacity:.38}
+.cover .h1{
+  position:relative; font-size:clamp(2.7rem, 7vw, 4.8rem); line-height:1;
+  font-weight:900; margin-bottom:18px;
+  background:linear-gradient(135deg,#fff 0%,#b9dcff 48%, #56e0ff 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+}
+.badge{position:relative; display:inline-block; margin-bottom:24px; font-family:var(--mono); font-size:11px; letter-spacing:3px; text-transform:uppercase; color:var(--cyan); border:1px solid rgba(86,224,255,.25); padding:5px 14px; border-radius:999px}
+.cover p{position:relative; color:var(--muted); font-size:1.06rem}
+.cover .meta{position:relative; margin-top:26px; color:var(--muted); font-family:var(--mono); font-size:11px}
+
+.eyebrow{font-family:var(--mono); color:var(--blue); text-transform:uppercase; letter-spacing:2px; font-size:11px; margin-bottom:10px}
+h2.stitle{font-size:2.2rem; line-height:1.14; margin-bottom:22px; font-weight:850}
+h2.stitle::after{content:""; display:block; width:54px; height:3px; margin-top:12px; border-radius:2px; background:linear-gradient(90deg,var(--blue),var(--cyan))}
+p.lead{font-size:1rem; color:var(--muted); line-height:1.6; max-width:1000px; margin-bottom:18px}
+.grid{display:grid; gap:14px; width:100%}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{
+  background:linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+  border:1px solid var(--line); border-radius:16px; padding:18px 18px 16px;
+}
+.card .ct{font-weight:800; margin-bottom:8px; font-size:1rem}
+.card .cd{font-size:.87rem; color:var(--muted); line-height:1.55}
+.icon{font-size:1.45rem; margin-bottom:8px}
+.two-col{display:flex; gap:24px; align-items:stretch; width:100%}
+.col{flex:1; min-width:0}
+.code-tab{display:inline-block; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0}
+pre{
+  width:100%; background:#0b1120; border:1px solid var(--line); border-radius:0 14px 14px 14px;
+  padding:18px; color:#dbeafe; overflow:auto; font-family:var(--mono); font-size:.84rem; line-height:1.6;
+}
+.k{color:#93c5fd}.v{color:#fdba74}.c{color:#94a3b8}.g{color:#86efac}.m{color:#f9a8d4}.s{color:#fde68a}
+.list{display:flex; flex-direction:column; gap:10px; font-size:.95rem; color:var(--txt)}
+.list li{margin-left:20px; line-height:1.5}
+.pill{display:inline-block; padding:4px 10px; font-size:11px; border-radius:999px; font-family:var(--mono); margin:2px 6px 0 0; border:1px solid var(--line); color:var(--muted)}
+.compare{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+.compare .box{border-radius:16px; padding:18px; border:1px solid var(--line)}
+.compare .box.left{background:rgba(77,163,255,.08)}
+.compare .box.right{background:rgba(34,197,94,.08)}
+.compare .box.warn{background:rgba(245,158,11,.08)}
+.table{width:100%; border-collapse:separate; border-spacing:0 8px; font-size:.85rem}
+.table th{font-family:var(--mono); text-transform:uppercase; color:var(--muted); font-size:11px; text-align:left; padding:0 12px 6px}
+.table td{background:var(--surf); border-top:1px solid var(--line); border-bottom:1px solid var(--line); padding:11px 12px}
+.table td:first-child{border-left:1px solid var(--line); border-radius:12px 0 0 12px}
+.table td:last-child{border-right:1px solid var(--line); border-radius:0 12px 12px 0}
+.timeline{display:flex; flex-direction:column; gap:12px}
+.timeline .row{display:grid; grid-template-columns:70px 1fr; gap:14px; align-items:start}
+.timeline .yr{font-family:var(--mono); background:var(--surf2); color:var(--blue); padding:6px 10px; border-radius:999px; text-align:center; font-size:12px; border:1px solid var(--line)}
+.timeline .desc{background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px 16px}
+.mini-flex{display:flex; gap:12px; flex-wrap:wrap}
+.mini-flex .item{flex:1; min-width:160px; background:var(--surf); border:1px solid var(--line); border-radius:14px; padding:14px}
+.quote{padding:18px; border-left:4px solid var(--cyan); background:rgba(86,224,255,.08); border-radius:0 14px 14px 0; color:#d6f8ff; line-height:1.6}
+.footer-note{margin-top:16px; color:var(--muted); font-size:.8rem}
+#nav{
+  position:fixed; bottom:18px; left:50%; transform:translateX(-50%);
+  display:flex; gap:14px; align-items:center; background:rgba(9,15,28,.92);
+  border:1px solid rgba(77,163,255,.18); border-radius:999px; padding:9px 18px; z-index:1000;
+}
+#nav button{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer}
+#nav button:hover{color:var(--cyan)}
+#num{font-family:var(--mono); color:var(--muted); min-width:52px; text-align:center; font-size:11px}
+.small{font-size:.82rem;color:var(--muted)}
+.accent-blue{color:var(--blue)} .accent-cyan{color:var(--cyan)} .accent-green{color:var(--green)}
+.accent-amber{color:var(--amber)} .accent-violet{color:var(--violet)} .accent-red{color:var(--red)}
+.tag{display:inline-block; padding:3px 9px; border-radius:6px; font-family:var(--mono); font-size:11px; margin-right:4px}
+.tag-blue{background:rgba(77,163,255,.15); color:var(--blue); border:1px solid rgba(77,163,255,.3)}
+.tag-green{background:rgba(34,197,94,.12); color:var(--green); border:1px solid rgba(34,197,94,.3)}
+.tag-amber{background:rgba(245,158,11,.12); color:var(--amber); border:1px solid rgba(245,158,11,.3)}
+.tag-red{background:rgba(239,68,68,.12); color:var(--red); border:1px solid rgba(239,68,68,.3)}
+@media (max-width: 1100px){
+  .g4,.g3,.g2,.compare{grid-template-columns:1fr}
+  .two-col{flex-direction:column}
+  h2.stitle{font-size:1.8rem}
+  .slide{padding:34px 28px 80px}
+}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+<div id="deck">
+
+<!-- SLIDE 1: PORTADA -->
+<section class="slide cover active">
+  <div class="dot-bg"></div>
+  <div class="badge">UTN · FRC · Desarrollo de Software</div>
+  <div class="h1">Node.js + NPM</div>
+  <p>Entorno de ejecución, gestión de dependencias, módulos, ESLint y consumo de APIs</p>
+  <div class="meta">DDS · Material basado en Apunte09 · 2025</div>
+</section>
+
+<!-- SLIDE 2: AGENDA -->
+<section class="slide">
+  <div class="eyebrow">Agenda</div>
+  <h2 class="stitle">Hoja de ruta de la clase</h2>
+  <div class="grid g3">
+    <div class="card"><div class="ct">1. Node.js</div><div class="cd">Qué es, para qué sirve y cómo funciona por dentro: V8, Event Loop y arquitectura de un solo hilo.</div></div>
+    <div class="card"><div class="ct">2. NPM</div><div class="cd"><code>npm init</code>, <code>package.json</code>, <code>node_modules</code>, versionado semántico, <code>npm install</code>, scripts.</div></div>
+    <div class="card"><div class="ct">3. Módulos ES6</div><div class="cd"><code>export</code> / <code>import</code> en Node. Diferencias con CommonJS. Configuración en <code>package.json</code>.</div></div>
+    <div class="card"><div class="ct">4. Herramientas de calidad</div><div class="cd">ESLint: concepto de linter, instalación como devDependency y uso en el proyecto.</div></div>
+    <div class="card"><div class="ct">5. Librerías incluidas</div><div class="cd">Módulos nativos de Node: <code>fs</code>, <code>path</code>, <code>http</code>. No necesitan instalarse.</div></div>
+    <div class="card"><div class="ct">6. fetch vs axios</div><div class="cd">Comparativa conceptual y práctica para consumir APIs REST desde Node.</div></div>
+  </div>
+</section>
+
+<!-- SLIDE 3: JS EN EL NAVEGADOR vs STANDALONE -->
+<section class="slide">
+  <div class="eyebrow">Contexto</div>
+  <h2 class="stitle">JavaScript puede vivir fuera del navegador</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue">JS en el Navegador</div>
+      <ul class="list" style="margin-top:8px">
+        <li>✅ Modifica el DOM y los estilos</li>
+        <li>✅ Reacciona a eventos del usuario</li>
+        <li>✅ fetch, localStorage, cookies</li>
+        <li>❌ Sin acceso al sistema de archivos</li>
+        <li>❌ Sandbox con políticas de seguridad</li>
+        <li>❌ Las pestañas no se conocen entre sí</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green">JS en Node.js (servidor)</div>
+      <ul class="list" style="margin-top:8px">
+        <li>✅ Acceso completo al sistema de archivos</li>
+        <li>✅ Manejo de red (HTTP, TCP)</li>
+        <li>✅ Variables de entorno, procesos</li>
+        <li>✅ Sin restricciones de sandbox</li>
+        <li>✅ NPM: ecosistema de 2M+ paquetes</li>
+        <li>✅ Mismo lenguaje en front y back</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:18px">Node.js no es un lenguaje ni un framework: es un <strong>entorno de ejecución</strong> que permite correr JavaScript fuera del navegador, construido sobre el motor V8 de Google Chrome.</div>
+</section>
+
+<!-- SLIDE 4: ARQUITECTURA NODE -->
+<section class="slide">
+  <div class="eyebrow">Node.js · Arquitectura</div>
+  <h2 class="stitle">Stack de Node.js: capas que trabajan juntas</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="timeline">
+        <div class="row"><div class="yr" style="background:rgba(86,224,255,.12);color:var(--cyan)">App</div><div class="desc"><strong>Tu aplicación</strong><div class="small">El código que escribís: <code>index.js</code>, rutas, lógica de negocio.</div></div></div>
+        <div class="row"><div class="yr">API</div><div class="desc"><strong>Node.js API</strong><div class="small">Módulos integrados: <code>fs</code>, <code>http</code>, <code>net</code>, <code>path</code>, <code>timers</code>.</div></div></div>
+        <div class="row"><div class="yr">Bind</div><div class="desc"><strong>Node.js Bindings</strong><div class="small">Puente entre JS y las librerías nativas en C++.</div></div></div>
+        <div class="row"><div class="yr" style="background:rgba(77,163,255,.15);color:var(--blue)">V8</div><div class="desc"><strong>Motor V8 de Google</strong><div class="small">Interpreta y ejecuta el código JavaScript de manera eficiente.</div></div></div>
+        <div class="row"><div class="yr">libuv</div><div class="desc"><strong>libuv · Event Loop</strong><div class="small">Maneja operaciones asíncronas de E/S en un pool de hilos.</div></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct accent-cyan">Single-Threaded + Non-Blocking I/O</div>
+        <div class="cd">Un solo hilo de ejecución para tu código. Las operaciones lentas (leer archivo, llamar API) se delegan a libuv y el hilo sigue ejecutando. Cuando terminan, el <em>Event Loop</em> devuelve el resultado vía callback o promesa.</div>
+      </div>
+      <div class="card">
+        <div class="ct accent-green">Ventajas prácticas</div>
+        <div class="cd">Procesamiento eficiente de muchas solicitudes concurrentes · Bajo consumo de memoria · No necesita crear un hilo por cada request como Java o PHP tradicional.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 5: NPM INTRO -->
+<section class="slide">
+  <div class="eyebrow">NPM</div>
+  <h2 class="stitle">NPM: el gestor de paquetes de Node.js</h2>
+  <p class="lead">Instalado automáticamente junto con Node. Comparable al Play Store / App Store pero para librerías JavaScript. El repositorio público está en <span class="accent-cyan">registry.npmjs.org</span> — más de 2 millones de paquetes disponibles.</p>
+  <div class="grid g3">
+    <div class="card">
+      <div class="icon">📁</div>
+      <div class="ct">Inicializar proyectos</div>
+      <div class="cd"><code>npm init -y</code> crea la estructura básica con <code>package.json</code>. El <code>-y</code> acepta todos los valores por defecto.</div>
+    </div>
+    <div class="card">
+      <div class="icon">📦</div>
+      <div class="ct">Gestionar dependencias</div>
+      <div class="cd"><code>npm install &lt;paquete&gt;</code> descarga e instala desde el registro. Las dependencias quedan en <code>node_modules/</code>.</div>
+    </div>
+    <div class="card">
+      <div class="icon">▶️</div>
+      <div class="ct">Ejecutar scripts</div>
+      <div class="cd"><code>npm run &lt;nombre&gt;</code> ejecuta los comandos configurados en <code>package.json</code>. <code>npm start</code> es el atajo especial.</div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 6: NPM INIT + PACKAGE.JSON -->
+<section class="slide">
+  <div class="eyebrow">NPM · Inicio de proyecto</div>
+  <h2 class="stitle">npm init · El corazón: package.json</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct">Crear un proyecto desde cero</div>
+        <div class="cd" style="font-family:var(--mono); font-size:.85rem; margin-top:6px; color:var(--txt)">
+          mkdir mi-proyecto<br>
+          cd mi-proyecto<br>
+          <span class="accent-cyan">npm init -y</span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct accent-amber">Campos clave del package.json</div>
+        <ul class="list" style="margin-top:6px; font-size:.85rem">
+          <li><code>name</code> — nombre del proyecto (solo minúsculas, sin espacios)</li>
+          <li><code>version</code> — versión semántica (semver.org)</li>
+          <li><code>main</code> — punto de entrada (<code>index.js</code>)</li>
+          <li><code>"type": "module"</code> — habilita ES6 import/export</li>
+          <li><code>scripts</code> — comandos personalizados</li>
+          <li><code>dependencies</code> / <code>devDependencies</code></li>
+        </ul>
+      </div>
+    </div>
+    <div class="col">
+      <span class="code-tab">package.json</span>
+      <pre>{
+  <span class="k">"name"</span>: <span class="s">"mi-proyecto"</span>,
+  <span class="k">"version"</span>: <span class="s">"1.0.0"</span>,
+  <span class="k">"description"</span>: <span class="s">"Primer proyecto Node"</span>,
+  <span class="k">"main"</span>: <span class="s">"index.js"</span>,
+  <span class="k">"type"</span>: <span class="s">"module"</span>,
+  <span class="k">"scripts"</span>: {
+    <span class="k">"start"</span>: <span class="s">"node index.js"</span>,
+    <span class="k">"dev"</span>:   <span class="s">"node --watch index.js"</span>,
+    <span class="k">"lint"</span>:  <span class="s">"eslint ."</span>
+  },
+  <span class="k">"dependencies"</span>: {},
+  <span class="k">"devDependencies"</span>: {}
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 7: VERSIONADO SEMÁNTICO -->
+<section class="slide">
+  <div class="eyebrow">NPM · Versiones</div>
+  <h2 class="stitle">Versionado semántico: MAYOR.MENOR.PARCHE</h2>
+  <p class="lead">Seguir semver.org es un acuerdo de la comunidad que permite saber <em>qué tan grande</em> es un cambio sin leer el código.</p>
+  <table class="table">
+    <thead><tr><th>Cambio</th><th>Dígito</th><th>Regla</th><th>Ejemplo</th></tr></thead>
+    <tbody>
+      <tr><td>Primera versión estable</td><td><span class="accent-green">MAYOR</span></td><td>Comienza en <code>1.0.0</code></td><td><code>1.0.0</code></td></tr>
+      <tr><td>Corrección de bug compatible</td><td><span class="accent-blue">PARCHE</span></td><td>Incrementa el tercer dígito</td><td><code>1.0.1</code></td></tr>
+      <tr><td>Nueva funcionalidad compatible</td><td><span class="accent-amber">MENOR</span></td><td>Incrementa el segundo, resetea el tercero</td><td><code>1.1.0</code></td></tr>
+      <tr><td>Cambio que rompe compatibilidad</td><td><span class="accent-red">MAYOR</span></td><td>Incrementa el primero, resetea los demás</td><td><code>2.0.0</code></td></tr>
+    </tbody>
+  </table>
+  <div class="mini-flex" style="margin-top:16px">
+    <div class="item"><div class="ct"><span class="accent-cyan">^1.0.4</span></div><div class="cd">Acepta la última versión <em>menor</em> de la serie 1.x (ej: instala 1.3.0)</div></div>
+    <div class="item"><div class="ct"><span class="accent-amber">~1.0.4</span></div><div class="cd">Acepta la última versión de <em>parche</em> 1.0.x (ej: instala 1.0.7)</div></div>
+    <div class="item"><div class="ct"><span class="accent-muted">1.0.4</span></div><div class="cd">Versión exacta. Sin símbolo = sin flexibilidad.</div></div>
+  </div>
+</section>
+
+<!-- SLIDE 8: NPM INSTALL + NODE_MODULES -->
+<section class="slide">
+  <div class="eyebrow">NPM · Dependencias</div>
+  <h2 class="stitle">npm install: instalar y compartir dependencias</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="timeline">
+        <div class="row"><div class="yr">01</div><div class="desc"><strong>Instalar una dependencia</strong><div class="small"><code>npm install axios</code> → descarga a <code>node_modules/</code> y registra en <code>dependencies</code>.</div></div></div>
+        <div class="row"><div class="yr">02</div><div class="desc"><strong>Dependencia de desarrollo</strong><div class="small"><code>npm install --save-dev eslint</code> → registra en <code>devDependencies</code>. No se incluye en producción.</div></div></div>
+        <div class="row"><div class="yr">03</div><div class="desc"><strong>Restaurar dependencias</strong><div class="small"><code>npm install</code> (sin nombre) → lee <code>package.json</code> e instala todo. Así compartimos proyectos sin subir <code>node_modules/</code>.</div></div></div>
+        <div class="row"><div class="yr">04</div><div class="desc"><strong>.gitignore obligatorio</strong><div class="small">Siempre agregar <code>node_modules/</code> al <code>.gitignore</code>. El directorio puede tener miles de archivos.</div></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct accent-cyan">package-lock.json</div>
+        <div class="cd">Generado automáticamente. Fija las versiones <em>exactas</em> de todas las dependencias (directas e indirectas) para garantizar builds reproducibles. <strong>Sí debe subirse al repositorio.</strong></div>
+      </div>
+      <div class="card">
+        <div class="ct">dependencies vs devDependencies</div>
+        <div class="cd">
+          <span class="tag tag-blue">dependencies</span> necesarias en producción (ej: <code>axios</code>, <code>express</code>)<br><br>
+          <span class="tag tag-amber">devDependencies</span> solo para desarrollo (ej: <code>eslint</code>, <code>jest</code>, <code>nodemon</code>)
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 9: SCRIPTS NPM RUN -->
+<section class="slide">
+  <div class="eyebrow">NPM · Scripts</div>
+  <h2 class="stitle">npm run: comandos personalizados del proyecto</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">package.json · scripts</span>
+      <pre><span class="k">"scripts"</span>: {
+  <span class="k">"start"</span>:    <span class="s">"node index.js"</span>,
+  <span class="k">"dev"</span>:      <span class="s">"node --watch index.js"</span>,
+  <span class="k">"lint"</span>:     <span class="s">"eslint ."</span>,
+  <span class="k">"lint:fix"</span>: <span class="s">"eslint --fix ."</span>,
+  <span class="k">"test"</span>:     <span class="s">"node --test"</span>
+}</pre>
+      <div style="margin-top:12px">
+        <span class="code-tab">terminal</span>
+        <pre><span class="c"># start es especial → sin "run"</span>
+npm start
+
+<span class="c"># resto requieren "run"</span>
+npm run dev
+npm run lint
+npm run lint:fix</pre>
+      </div>
+    </div>
+    <div class="col">
+      <div class="grid">
+        <div class="card">
+          <div class="ct accent-green">¿Para qué sirven?</div>
+          <div class="cd">Estandarizan cómo se ejecuta el proyecto. Cualquier integrante del equipo usa los mismos comandos sin recordar opciones específicas.</div>
+        </div>
+        <div class="card">
+          <div class="ct"><code>start</code> es especial</div>
+          <div class="cd">Es el único que podés invocar con <code>npm start</code> directamente. El resto siempre necesita <code>npm run &lt;nombre&gt;</code>.</div>
+        </div>
+        <div class="card">
+          <div class="ct accent-amber">node --watch</div>
+          <div class="cd">Equivalente a <em>nodemon</em> incluido desde Node 18. Reinicia automáticamente al guardar cambios — ideal para desarrollo.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 10: MÓDULOS ES6 -->
+<section class="slide">
+  <div class="eyebrow">Módulos</div>
+  <h2 class="stitle">ES Modules: dividir el código en archivos</h2>
+  <p class="lead">Con <code>"type": "module"</code> en <code>package.json</code>, Node usa la sintaxis estándar ES6 de <code>import</code> / <code>export</code>.</p>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">mates.js · exportar</span>
+      <pre><span class="c">// Named exports</span>
+<span class="k">export</span> <span class="k">function</span> <span class="g">sumar</span>(a, b) {
+  <span class="k">return</span> a + b;
+}
+
+<span class="k">export</span> <span class="k">const</span> PI = 3.141592;
+
+<span class="c">// Default export</span>
+<span class="k">export</span> <span class="k">default class</span> <span class="g">Rectangulo</span> {
+  constructor(l1, l2) {
+    <span class="k">this</span>.l1 = l1; <span class="k">this</span>.l2 = l2;
+  }
+  area() { <span class="k">return this</span>.l1 * <span class="k">this</span>.l2; }
+}</pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">app.js · importar</span>
+      <pre><span class="c">// Named imports</span>
+<span class="k">import</span> { sumar, PI } <span class="k">from</span> <span class="s">"./mates.js"</span>;
+
+<span class="c">// Default import (nombre libre)</span>
+<span class="k">import</span> Rectangulo <span class="k">from</span> <span class="s">"./mates.js"</span>;
+
+<span class="c">// Import con alias</span>
+<span class="k">import</span> { sumar <span class="k">as</span> add } <span class="k">from</span> <span class="s">"./mates.js"</span>;
+
+console.log(sumar(5, 3));   <span class="c">// 8</span>
+console.log(PI);            <span class="c">// 3.141592</span>
+
+<span class="k">const</span> r = <span class="k">new</span> Rectangulo(5, 3);
+console.log(r.area());      <span class="c">// 15</span></pre>
+    </div>
+  </div>
+  <div class="footer-note">⚠️ En ES Modules, las rutas relativas siempre necesitan la extensión: <code>./mates.js</code> no <code>./mates</code></div>
+</section>
+
+<!-- SLIDE 11: CommonJS vs ES Modules -->
+<section class="slide">
+  <div class="eyebrow">Módulos · Historia</div>
+  <h2 class="stitle">CommonJS (<code>require</code>) vs ES Modules (<code>import</code>)</h2>
+  <p class="lead">Node nació con su propio sistema de módulos: <strong>CommonJS</strong>. ES Modules es el estándar moderno de JavaScript. Hoy conviven y es importante reconocer ambos.</p>
+  <div class="two-col">
+    <div class="col">
+      <div style="margin-bottom:6px; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0; display:inline-flex; align-items:center; gap:8px;">
+        <span style="color:var(--amber)">●</span> CommonJS · mates.js
+      </div>
+      <pre><span class="c">// exportar — CommonJS</span>
+<span class="k">function</span> <span class="g">sumar</span>(a, b) {
+  <span class="k">return</span> a + b;
+}
+<span class="k">const</span> PI = 3.141592;
+
+module.exports = { sumar, PI };
+
+<span class="c">// o exportar un solo valor:</span>
+module.exports = sumar;</pre>
+      <pre style="margin-top:10px"><span class="c">// importar — CommonJS</span>
+<span class="k">const</span> { sumar, PI } = <span class="g">require</span>(<span class="s">"./mates"</span>);
+
+<span class="c">// sin extensión → Node la resuelve</span>
+<span class="c">// funciona solo con CommonJS</span>
+console.log(sumar(5, 3)); <span class="c">// 8</span></pre>
+    </div>
+    <div class="col">
+      <div style="margin-bottom:6px; font-family:var(--mono); font-size:11px; color:var(--muted); background:var(--surf2); border:1px solid var(--line); border-bottom:none; padding:6px 12px; border-radius:10px 10px 0 0; display:inline-flex; align-items:center; gap:8px;">
+        <span style="color:var(--cyan)">●</span> ES Modules · mates.js
+      </div>
+      <pre><span class="c">// exportar — ES Modules</span>
+<span class="k">export function</span> <span class="g">sumar</span>(a, b) {
+  <span class="k">return</span> a + b;
+}
+<span class="k">export const</span> PI = 3.141592;</pre>
+      <pre style="margin-top:10px"><span class="c">// importar — ES Modules</span>
+<span class="k">import</span> { sumar, PI } <span class="k">from</span> <span class="s">"./mates.js"</span>;
+
+<span class="c">// extensión obligatoria en Node</span>
+<span class="c">// requiere "type":"module" en package.json</span>
+console.log(sumar(5, 3)); <span class="c">// 8</span></pre>
+      <div class="card" style="margin-top:12px">
+        <div class="ct accent-amber">¿Cuándo me encuentro CommonJS?</div>
+        <div class="cd">En proyectos Node más antiguos, tutoriales viejos y muchas librerías de npm. Reconocer <code>require()</code> y <code>module.exports</code> es fundamental para leer código real del ecosistema.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 12: ESLINT -->
+<section class="slide">
+  <div class="eyebrow">Calidad de código</div>
+  <h2 class="stitle">ESLint: el guardián del código consistente</h2>
+  <div class="two-col">
+    <div class="col">
+      <div class="card" style="margin-bottom:14px">
+        <div class="ct">¿Qué es un linter?</div>
+        <div class="cd">Herramienta que analiza el código fuente <strong>sin ejecutarlo</strong>, buscando inconsistencias: errores potenciales, violaciones de estilo, variables no usadas, patrones problemáticos. Es como un corrector ortográfico pero para código.</div>
+      </div>
+      <div class="card">
+        <div class="ct accent-cyan">ESLint en el proyecto</div>
+        <div class="cd" style="font-family:var(--mono); font-size:.83rem; line-height:1.8; color:var(--txt)">
+          <span class="c"># instalar como devDependency</span><br>
+          npm install --save-dev eslint<br><br>
+          <span class="c"># inicializar configuración</span><br>
+          npx eslint --init<br><br>
+          <span class="c"># ejecutar el linter</span><br>
+          npm run lint<br>
+          npm run lint:fix
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card" style="margin-bottom:12px">
+        <div class="ct accent-amber">¿Por qué devDependency?</div>
+        <div class="cd">ESLint solo se necesita mientras desarrollamos. En producción (el servidor real) no tiene ningún rol. Usando <code>--save-dev</code> le decimos a npm que es una herramienta de desarrollo, no parte de la app.</div>
+      </div>
+      <div class="card">
+        <div class="ct">Extensión VSCode recomendada</div>
+        <div class="cd">
+          <span class="tag tag-blue">ESLint</span> — resalta errores en el editor en tiempo real, sin ejecutar nada.<br><br>
+          <span class="tag tag-amber">Error Lens</span> — muestra el mensaje del error al lado de la línea. Muy útil combinado con ESLint.
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 12: LIBRERÍAS NATIVAS DE NODE -->
+<section class="slide">
+  <div class="eyebrow">Node.js · Módulos nativos</div>
+  <h2 class="stitle">Librerías incluidas en Node: no hace falta npm install</h2>
+  <p class="lead">Node provee un conjunto de módulos integrados. Se importan por nombre (sin ruta relativa) y están disponibles en cualquier proyecto.</p>
+  <div class="grid g3">
+    <div class="card">
+      <div class="ct accent-cyan"><code>fs</code> · File System</div>
+      <div class="cd">Leer, escribir, borrar archivos y directorios. Versiones sync y async. Esencial para cualquier app que trabaje con archivos locales.</div>
+      <div class="small" style="margin-top:8px; font-family:var(--mono)">import fs from 'node:fs/promises'</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-green"><code>path</code> · Rutas</div>
+      <div class="cd">Construir rutas de forma multiplataforma. <code>join</code>, <code>resolve</code>, <code>dirname</code>, <code>extname</code>. Evita problemas entre Windows y Linux.</div>
+      <div class="small" style="margin-top:8px; font-family:var(--mono)">import path from 'node:path'</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-amber"><code>http</code> / <code>https</code></div>
+      <div class="cd">Crear servidores HTTP o hacer peticiones de red de bajo nivel. Es la base sobre la que se construye Express.</div>
+      <div class="small" style="margin-top:8px; font-family:var(--mono)">import http from 'node:http'</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-violet"><code>os</code> · Sistema</div>
+      <div class="cd">Información del sistema operativo: plataforma, arquitectura, memoria disponible, directorio home del usuario.</div>
+      <div class="small" style="margin-top:8px; font-family:var(--mono)">import os from 'node:os'</div>
+    </div>
+    <div class="card">
+      <div class="ct"><code>url</code> / <code>querystring</code></div>
+      <div class="cd">Parsear y construir URLs. <code>URL</code> es la implementación estándar WHATWG disponible en Node desde la v10.</div>
+      <div class="small" style="margin-top:8px; font-family:var(--mono)">import { URL } from 'node:url'</div>
+    </div>
+    <div class="card">
+      <div class="ct"><code>crypto</code></div>
+      <div class="cd">Hashing (MD5, SHA256), cifrado y generación de tokens seguros. Muy usado para manejo de contraseñas e identificadores únicos.</div>
+      <div class="small" style="margin-top:8px; font-family:var(--mono)">import crypto from 'node:crypto'</div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 13: FETCH vs AXIOS -->
+<section class="slide">
+  <div class="eyebrow">Consumo de APIs</div>
+  <h2 class="stitle">fetch vs axios: ¿cómo hacemos peticiones HTTP?</h2>
+  <div class="compare">
+    <div class="box left">
+      <div class="ct accent-blue"><code>fetch</code> — nativo del runtime</div>
+      <ul class="list" style="margin-top:8px; font-size:.85rem">
+        <li>✅ Sin instalación. Disponible en Node 18+ y todos los browsers modernos.</li>
+        <li>✅ API estándar. El mismo código funciona en front y back.</li>
+        <li>✅ Basado en Promises. Compatible con async/await.</li>
+        <li>⚠️ No lanza error en HTTP 4xx/5xx (solo en falla de red). Hay que chequear <code>response.ok</code>.</li>
+        <li>⚠️ Sin soporte automático de timeout ni reintentos.</li>
+        <li>⚠️ Hay que llamar <code>.json()</code> explícitamente para parsear.</li>
+      </ul>
+    </div>
+    <div class="box right">
+      <div class="ct accent-green"><code>axios</code> — librería externa</div>
+      <ul class="list" style="margin-top:8px; font-size:.85rem">
+        <li>✅ Lanza error automáticamente en HTTP 4xx/5xx.</li>
+        <li>✅ Parsea JSON automáticamente en <code>response.data</code>.</li>
+        <li>✅ Soporte nativo de timeout, cancelación e interceptores.</li>
+        <li>✅ Funciona igual en Node y en browser.</li>
+        <li>📦 Requiere <code>npm install axios</code>.</li>
+        <li>⚠️ Es una dependencia extra que mantener y actualizar.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="quote" style="margin-top:14px; font-size:.88rem">💡 Para proyectos simples, <code>fetch</code> nativo es suficiente. Para proyectos grandes con muchas llamadas a APIs, los interceptores y manejo de errores de <code>axios</code> ahorran mucho código repetido.</div>
+</section>
+
+<!-- SLIDE 14: FETCH vs AXIOS - código -->
+<section class="slide">
+  <div class="eyebrow">Consumo de APIs · Código</div>
+  <h2 class="stitle">Misma tarea, diferente API</h2>
+  <div class="two-col">
+    <div class="col">
+      <span class="code-tab">fetch — nativo</span>
+      <pre><span class="k">async function</span> <span class="g">getPost</span>(id) {
+  <span class="k">const</span> res = <span class="k">await</span> fetch(
+    <span class="s">`https://jsonplaceholder.typicode.com/posts/${id}`</span>
+  );
+
+  <span class="c">// ⚠️ fetch NO lanza error en 4xx/5xx</span>
+  <span class="k">if</span> (!res.ok) {
+    <span class="k">throw new</span> Error(<span class="s">`HTTP error: ${res.status}`</span>);
+  }
+
+  <span class="c">// hay que llamar .json() explícitamente</span>
+  <span class="k">const</span> data = <span class="k">await</span> res.json();
+  console.log(data.title);
+}
+
+getPost(1);</pre>
+    </div>
+    <div class="col">
+      <span class="code-tab">axios — librería externa</span>
+      <pre><span class="k">import</span> axios <span class="k">from</span> <span class="s">"axios"</span>;
+
+<span class="k">async function</span> <span class="g">getPost</span>(id) {
+  <span class="c">// lanza error automático en 4xx/5xx</span>
+  <span class="k">const</span> { data } = <span class="k">await</span> axios.get(
+    <span class="s">`https://jsonplaceholder.typicode.com/posts/${id}`</span>
+  );
+
+  <span class="c">// data ya viene parseado</span>
+  console.log(data.title);
+}
+
+getPost(1);</pre>
+      <div class="card" style="margin-top:12px">
+        <div class="ct accent-amber">Instalación previa</div>
+        <div class="cd" style="font-family:var(--mono); font-size:.83rem">npm install axios</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SLIDE 15: CIERRE -->
+<section class="slide">
+  <div class="eyebrow">Cierre</div>
+  <h2 class="stitle">¿Qué nos llevamos hoy?</h2>
+  <div class="grid g2">
+    <div class="card">
+      <div class="ct accent-cyan">Node.js</div>
+      <div class="cd">Entorno de ejecución JS fuera del navegador. Motor V8 + libuv. Single-threaded + non-blocking I/O. Más que suficiente para backend real.</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-green">NPM + package.json</div>
+      <div class="cd"><code>npm init</code>, <code>npm install</code>, <code>npm run</code>. El <code>package.json</code> es el contrato del proyecto. El <code>package-lock.json</code> garantiza reproducibilidad.</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-blue">Módulos ES6</div>
+      <div class="cd"><code>export</code> / <code>import</code> con <code>"type":"module"</code>. Dividir el código en archivos es fundamental para proyectos reales. Siempre poner la extensión en las rutas.</div>
+    </div>
+    <div class="card">
+      <div class="ct accent-amber">ESLint + fetch</div>
+      <div class="cd">ESLint como devDependency para mantener calidad de código. <code>fetch</code> nativo disponible desde Node 18 para consumir APIs REST con async/await.</div>
+    </div>
+  </div>
+  <div class="footer-note" style="margin-top:18px">Próximo paso: Express.js — levantar un servidor HTTP con Node y exponer nuestras primeras rutas.</div>
+</section>
+
+</div>
+
+<div id="nav">
+  <button id="prev">◀</button>
+  <div id="num">1 / 15</div>
+  <button id="next">▶</button>
+</div>
+
+<script>
+const slides = [...document.querySelectorAll('.slide')];
+let i = 0;
+const num = document.getElementById('num');
+const progress = document.getElementById('progress');
+
+function show(n){
+  slides.forEach((s, idx) => {
+    s.classList.remove('active','out');
+    if(idx < n) s.classList.add('out');
+    if(idx === n) s.classList.add('active');
+  });
+  i = n;
+  num.textContent = `${i+1} / ${slides.length}`;
+  progress.style.width = `${((i+1)/slides.length)*100}%`;
+}
+document.getElementById('prev').onclick = () => show((i-1+slides.length)%slides.length);
+document.getElementById('next').onclick = () => show((i+1)%slides.length);
+window.addEventListener('keydown', e => {
+  if(['ArrowRight',' ','PageDown'].includes(e.key)){ e.preventDefault(); show((i+1)%slides.length); }
+  if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); show((i-1+slides.length)%slides.length); }
+  if(e.key === 'Home') show(0);
+  if(e.key === 'End') show(slides.length-1);
+});
+show(0);
+</script>
+</body>
+</html>
