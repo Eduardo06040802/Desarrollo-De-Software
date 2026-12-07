@@ -7,15 +7,15 @@
 | Bloque | Contenido estudiado | Dominio demostrado | Estado |
 |---|---:|---:|---|
 | Fundamentos web y JS | 10 % | 5 % | 🟠 |
-| Base de datos y ORM | 25 % | 10 % | 🟠 |
+| Base de datos y ORM | 30 % | 22 % | 🟡 |
 | Backend Express | 0 % | 0 % | 🔴 |
 | Seguridad y testing | 0 % | 0 % | 🔴 |
 | Frontend React | 0 % | 0 % | 🔴 |
 | Integración | 0 % | 0 % | 🔴 |
 | Defensa oral | 0 % | 0 % | 🔴 |
 
-Progreso general: 8 % · Preparación cuestionario: 0 % · práctico: 0 % · defensa oral: 0 %
-Preguntas correctas: 5/10 (+4 parciales, 1 sin responder) · Ejercicios resueltos: 0 · Promedio: 6,2
+Progreso general: 10 % · Preparación cuestionario: 0 % · práctico: 0 % · defensa oral: 0 %
+Preguntas correctas: 5/10 (+4 parciales, 1 sin responder) · Ejercicios resueltos: 0 · Promedio: 6,0
 
 ## Registro de evaluaciones
 | Fecha | Tema | Tipo | Nota | Errores / refuerzo |
@@ -24,6 +24,7 @@ Preguntas correctas: 5/10 (+4 parciales, 1 sin responder) · Ejercicios resuelto
 | 2026-12-06 | Clase 0: cliente-servidor, HTTP, REST | Teórica (4 preguntas) | 8 / 6 / 8 / 5 = 6,75 | Q2: cancelar en finales reales = DELETE (cambia estado); Q4: Express enruta peticiones, no solo "crea servidor" |
 | 2026-12-06 | Clase 1: tablas, modelo, sync, allowNull | Teórica (3 preguntas) | 7 / 8 / 6 = 7,0 | Respuesta 1 casi textual del apunte (explicar con palabras propias); allowNull lanza error de Sequelize, el 400 lo decide la ruta; allowNull no frena cadenas vacías (notEmpty) |
 | 2026-12-07 | Clase 2: CRUD Sequelize, async/await, where opcional | Teórica+código (3) | 5 / 8 / 0 = 4,3 | Q1: no vio que findByPk=null obliga a devolver 404 antes de .save(); Q3 (where con filtros opcionales) sin resolver -> REFORZAR |
+| 2026-12-07 | Refuerzo Clase 2: where opcional + cancelar envío | Código (2) | 6 / 5 = 5,5 | Op.like en minúscula; template string con backticks y ${}; no hizo await findAll ni order; olvidó caso ya CANCELADO; valor 'CANCELADO' como string |
 
 ## Dificultades detectadas
 - Nivel de partida: bajo en todos los bloques. Plan de 7 días reordenado: D1 BD+Sequelize+sync, D2 Express por capas/filtros/CRUD, D3 middlewares/CORS/errores + React base, D4 hooks/props/forms, D5 Router/axios/integración, D6 finales cronometrados + oral, D7 simulacro, D8 examen. Testing/JWT: solo teoría, al final.
