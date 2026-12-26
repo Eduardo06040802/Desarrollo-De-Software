@@ -1,4 +1,4 @@
-# Plan de 14 días (provisorio: base 6 h por día)
+# Plan de 14 días (6 h por día, confirmado)
 
 Cada día: 30 min repaso acumulativo, teoría guiada, práctica y cierre evaluado.
 Ejercicios siempre en tres pasos: guiado, juntos, solo.

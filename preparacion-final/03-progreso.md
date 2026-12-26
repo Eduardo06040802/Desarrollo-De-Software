@@ -1,15 +1,15 @@
 # Registro de progreso (retomar desde acá en otra conversación)
 
 ## Estado actual
-- Fecha de alta: 26/12/2026. Fecha del examen: sin confirmar. Horas por día: sin confirmar.
+- Fecha de alta: 26/12/2026. Fecha del examen: sin confirmar. Horas por día: 6.
 - Punto de partida declarado: desde cero.
 - Diagnóstico inicial: pendiente.
-- Próximo paso: confirmar horas y dar la clase 1.
+- Próximo paso: corregir las preguntas de la clase 1.1 (herramientas); luego 1.2 (cliente, servidor, HTTP).
 
 ## Tablero
 | Bloque | Temas | Estudiado | Dominio |
 |---|---:|---:|---:|
-| Introducción y JavaScript | 12 | 0% | 0% |
+| Introducción y JavaScript | 12 | 8% | 0% |
 | Base de datos | 8 | 0% | 0% |
 | Backend | 10 | 0% | 0% |
 | Frontend | 12 | 0% | 0% |
@@ -19,7 +19,7 @@
 
 Promedio: sin notas. Respuestas correctas: 0. Ejercicios resueltos: 0.
 
-## Temas (todos 🔴)
+## Temas (todos 🔴; herramientas explicado, sin evaluar)
 - **Introducción y JavaScript:** herramientas; web y cliente-servidor; HTTP; REST y JSON; variables y tipos; control de flujo; funciones; objetos; arreglos; módulos y errores; promesas y async; Git.
 - **Base de datos:** modelo relacional; SQL; ORM; modelos y tipos; validaciones; sync y semilla; CRUD y filtros; transacciones y persistencia.
 - **Backend:** Node y npm; Express; rutas; request/response; capas; principios y patrones; middlewares; CORS; errores y logs; Swagger/Postman.
