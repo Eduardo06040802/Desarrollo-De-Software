@@ -5,12 +5,12 @@
 - Punto de partida declarado: desde cero.
 - Preferencia: mostrar el avance general y por tema después de cada devolución.
 - Diagnóstico inicial: pendiente.
-- Próximo paso: corregir las preguntas de la clase 1.3 (JSON, API, REST, monolito y microservicios).
+- Próximo paso: corregir la evaluación de cierre del día 1; luego día 2 (JavaScript I).
 
 ## Tablero
 | Bloque | Temas | Estudiado | Dominio |
 |---|---:|---:|---:|
-| Introducción y JavaScript | 12 | 25% | 18% |
+| Introducción y JavaScript | 12 | 33% | 23% |
 | Base de datos | 8 | 0% | 0% |
 | Backend | 10 | 0% | 0% |
 | Frontend | 12 | 0% | 0% |
@@ -18,9 +18,9 @@
 | Integración | 5 | 0% | 0% |
 | Defensa oral | 5 | 0% | 0% |
 
-Promedio: 8,3. Respuestas correctas: 7 (4 parciales). Ejercicios resueltos: 1. General: estudiado 5%, dominio 4%. 🔵: herramientas, web y cliente-servidor, HTTP.
+Promedio: 8,3. Respuestas correctas: 11 (6 parciales). Ejercicios resueltos: 2. General: estudiado 7%, dominio 5%. 🔵: herramientas, web y cliente-servidor, HTTP, REST y JSON.
 
-## Temas (todos 🔴; herramientas, web y HTTP 🔵)
+## Temas (todos 🔴; herramientas, web, HTTP y REST-JSON 🔵)
 - **Introducción y JavaScript:** herramientas; web y cliente-servidor; HTTP; REST y JSON; variables y tipos; control de flujo; funciones; objetos; arreglos; módulos y errores; promesas y async; Git.
 - **Base de datos:** modelo relacional; SQL; ORM; modelos y tipos; validaciones; sync y semilla; CRUD y filtros; transacciones y persistencia.
 - **Backend:** Node y npm; Express; rutas; request/response; capas; principios y patrones; middlewares; CORS; errores y logs; Swagger/Postman.
@@ -38,3 +38,4 @@ Promedio: 8,3. Respuestas correctas: 7 (4 parciales). Ejercicios resueltos: 1. G
 ## Historial
 - 27/12, clase 1.1: 9, 9, 9, 10, 7 = 8,8. A repasar: por qué falla un texto sin comillas y cómo leer un error.
 - 27/12, clase 1.2: 8, 7, 10, 9, 6, 7 = 7,8. A repasar: host vs puerto; SyntaxError vs ReferenceError; anotar datos concretos de Network.
+- 27/12, clase 1.3: 7, 9, 7, 8, 9, 10 = 8,3. A repasar: filtros con query (no como ruta) y claves JSON exactas.
