@@ -5,7 +5,7 @@
 - Punto de partida declarado: desde cero.
 - Preferencia: mostrar el avance general y por tema después de cada devolución.
 - Diagnóstico inicial: pendiente.
-- Próximo paso: preguntas 9 y 10 del cierre del día 1; luego día 2 (JavaScript I).
+- Próximo paso: corregir la clase 2.1 (variables, tipos, operadores, if); luego 2.2 (ciclos y funciones). Si sostiene los temas del día 1 en el repaso, pasan a 🟢.
 
 ## Tablero
 | Bloque | Temas | Estudiado | Dominio |
@@ -15,10 +15,10 @@
 | Backend | 10 | 0% | 0% |
 | Frontend | 12 | 0% | 0% |
 | Seguridad y testing | 6 | 0% | 0% |
-| Integración | 5 | 0% | 0% |
+| Integración | 5 | 20% | 14% |
 | Defensa oral | 5 | 0% | 0% |
 
-Promedio: 8,6. Respuestas correctas: 18 (7 parciales). Ejercicios resueltos: 2. General: estudiado 7%, dominio 5%. 🔵: herramientas, web y cliente-servidor, HTTP, REST y JSON.
+Promedio: 8,6. Respuestas correctas: 20 (7 parciales). Ejercicios resueltos: 2. General: estudiado 9%, dominio 6%. 🔵: herramientas, web y cliente-servidor, HTTP, REST y JSON.
 
 ## Temas (todos 🔴; herramientas, web, HTTP y REST-JSON 🔵)
 - **Introducción y JavaScript:** herramientas; web y cliente-servidor; HTTP; REST y JSON; variables y tipos; control de flujo; funciones; objetos; arreglos; módulos y errores; promesas y async; Git.
@@ -39,4 +39,4 @@ Promedio: 8,6. Respuestas correctas: 18 (7 parciales). Ejercicios resueltos: 2. 
 - 27/12, clase 1.1: 9, 9, 9, 10, 7 = 8,8. A repasar: por qué falla un texto sin comillas y cómo leer un error.
 - 27/12, clase 1.2: 8, 7, 10, 9, 6, 7 = 7,8. A repasar: host vs puerto; SyntaxError vs ReferenceError; anotar datos concretos de Network.
 - 27/12, clase 1.3: 7, 9, 7, 8, 9, 10 = 8,3. A repasar: filtros con query (no como ruta) y claves JSON exactas.
-- 27/12, cierre día 1 (preguntas 1-8): 9, 9, 10, 9, 10, 10, 10, 7 = 9,3. Pendientes 9 (endpoint) y 10 (recorrido oral). A repasar: false en minúscula en JSON.
+- Cierre día 1: 9, 9, 10, 9, 10, 10, 10, 7, 9, 8 = 9,1. Aprobado. A repasar: false en minúscula en JSON; URL completa y consistente (con /api). Microservicios vs monolito: 🔵.
